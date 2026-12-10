@@ -12,6 +12,17 @@ structure RoleReservation where
   allowed : List Role
   deriving Repr
 
+structure PopupLink where
+  surface : Id
+  usesNullParent : Bool
+  initialCommitted : Bool := false
+  externalParent : Option Id := none
+  deriving Repr
+
+inductive SelectionKind where
+  | clipboard | primary
+  deriving BEq, DecidableEq, Repr
+
 structure Surface where
   version : Nat
   roleObject : Option Id := none
@@ -19,10 +30,16 @@ structure Surface where
   pendingBuffer : Option Bool := none -- none = no attach, some false = null
   buffer : Bool := false
   mapped : Bool := false
+  pendingBufferId : Option Id := none
+  bufferId : Option Id := none
   deriving Repr
 
 def Surface.commit (s : Surface) : Surface :=
-  {s with pendingBuffer := none, buffer := s.pendingBuffer.getD s.buffer}
+  {s with
+    pendingBuffer := none
+    buffer := s.pendingBuffer.getD s.buffer
+    bufferId := if s.pendingBuffer.isSome then s.pendingBufferId else s.bufferId
+    pendingBufferId := none}
 
 inductive Object where
   | compositor (version : Nat)
@@ -41,6 +58,8 @@ structure World (σ : Type) where
   live : List (Id × Object) := []
   dead : List Id := []
   data : σ
+  popups : List (Id × PopupLink) := []
+  selections : (Id × SelectionKind) → Option Id := fun _ => none
 
 def World.get (w : World σ) (id : Id) : Option Object := w.live.lookup id
 
@@ -48,7 +67,11 @@ def World.put (w : World σ) (id : Id) (obj : Object) : World σ :=
   {w with live := (id, obj) :: w.live.filter (fun entry => entry.1 != id)}
 
 def World.kill (w : World σ) (id : Id) : World σ :=
-  {w with live := w.live.filter (fun entry => entry.1 != id), dead := id :: w.dead}
+  {w with
+    live := w.live.filter (fun entry => entry.1 != id)
+    dead := id :: w.dead
+    popups := w.popups.filter (·.1 != id)
+    selections := fun key => (w.selections key).filter (· != id)}
 
 def World.fresh (w : World σ) (id : Id) : Bool :=
   id != 0 && !(w.get id).isSome && !w.dead.contains id
@@ -75,12 +98,32 @@ def World.seatKey (w : World σ) (id : Id) : Option Id := do
   let .seat key ← w.get id | none
   return key
 
+def World.popup (w : World σ) (popup : Id) : Option PopupLink := w.popups.lookup popup
+
+def World.putPopup (w : World σ) (popup : Id) (link : PopupLink) : World σ :=
+  {w with popups := (popup, link) :: w.popups.filter (·.1 != popup)}
+
+def World.selection (w : World σ) (seat : Id) (kind : SelectionKind) : Option Id :=
+  w.selections (seat, kind)
+
 def World.withData (w : World σ) (data : τ) : World τ :=
-  ⟨w.live, w.dead, data⟩
+  {w with data}
 
 inductive InputKind where
   | pointer | keyboard | touch
-  deriving Repr, BEq
+  deriving Repr, BEq, DecidableEq
+
+inductive SerialKind where
+  | pointerEnter | pointerLeave | pointerPress | pointerRelease
+  | keyboardEnter | keyboardLeave | keyPress | keyRelease | modifiers
+  | touchDown | touchUp
+  deriving Repr, BEq, DecidableEq
+
+structure SerialEvidence where
+  seat : Id
+  serial : Serial
+  kind : SerialKind
+  deriving Repr
 
 structure InputSerial where
   seat : Id
@@ -97,6 +140,7 @@ structure PointerGrab where
 
 structure InputState where
   presses : List InputSerial := []
+  serials : List SerialEvidence := []
   focus : List ((Id × InputKind) × Id) := []
   contacts : List ((Id × Int) × Id) := []
   pointerGrabs : List (Id × PointerGrab) := []
@@ -104,8 +148,21 @@ structure InputState where
 def InputState.sawPress (s : InputState) (seat : Id) (serial : Serial) : Bool :=
   s.presses.any fun p => p.seat == seat && p.serial == serial
 
+def InputState.serialIs (s : InputState) (seat : Id) (serial : Serial)
+    (kinds : List SerialKind) : Bool :=
+  s.serials.any fun ev => ev.seat == seat && ev.serial == serial && kinds.contains ev.kind
+
+def InputState.serialKnown (s : InputState) (serial : Serial) : Bool :=
+  s.serials.any fun ev => ev.serial == serial
+
 def InputState.focused (s : InputState) (seat : Id) (kind : InputKind) : Option Id :=
   s.focus.lookup (seat, kind)
+
+def World.focusable (w : World σ) (id : Id) : Bool :=
+  !w.dead.contains id && (w.surface id).any (·.mapped)
+
+def InputState.retainFocus (s : InputState) (w : World σ) : InputState :=
+  {s with focus := s.focus.filter (fun entry => w.focusable entry.2)}
 
 def InputState.touchSurface (s : InputState) (seat : Id) (contact : Int) : Option Id :=
   s.contacts.lookup (seat, contact)
@@ -144,6 +201,7 @@ inductive CoreOp where
   | bind (obj : Object) (version : Nat)
   | createSurface (newId : Id)
   | attach (nonNull : Bool) (x y : Int) | commit
+  | offset (x y : Int)
   | scale (value : Int) | transform (value : Int)
   | foreignRole (surface : Id) (resource : Option Id) (iface : String)
   | destroy | inert
@@ -175,6 +233,22 @@ structure Event where
   messages : List MessagePattern
   coalesce : Option String := none
   description : String := ""
+
+-- The data device and the selection extension source descriptions require
+-- “cancelled” when a source is replaced. A dead resource cannot receive it.
+def selectionCancelled (source : Id) (iface : String) : Event :=
+  {messages := [{object := source, interface := iface, name := "cancelled"}],
+   description := "previous selection source cancelled"}
+
+def World.select (w : World σ) (seat : Id) (kind : SelectionKind)
+    (source : Option Id) : World σ × List Event :=
+  let previous := w.selection seat kind
+  let events := if previous == source then [] else
+    (do
+      let old ← previous
+      let obj ← w.get old
+      return selectionCancelled old obj.iface).toList
+  ({w with selections := fun key => if key = (seat, kind) then source else w.selections key}, events)
 
 structure Fault where
   object : Id
@@ -223,7 +297,7 @@ def coreDecision (s : State σ) (id : Id) (obj : Object) (op : CoreOp) : Decisio
   | .surface wl, .attach b x y =>
     if let some fault := attachError id wl x y then return fault
     -- “wl_surface.attach assigns the given wl_buffer as the pending wl_buffer”
-    return .accept (w.put id (.surface {wl with pendingBuffer := some b}))
+    return .accept (w.put id (.surface {wl with pendingBuffer := some b, pendingBufferId := none}))
   | .surface wl, .commit =>
     -- “wl_surface.commit makes the pending wl_buffer the new surface contents”
     return .accept (w.put id (.surface wl.commit))
@@ -233,6 +307,9 @@ def coreDecision (s : State σ) (id : Id) (obj : Object) (op : CoreOp) : Decisio
   | .surface _, .transform v =>
     -- “a value that is not in the wl_output.transform enum ... invalid_transform”
     return if v < 0 || v > 7 then surfaceError id .invalid_transform else .accept w
+  | .surface wl, .offset _ _ =>
+    -- <request name="offset" since="5">. Rendered offsets are projected out.
+    return if wl.version < 5 then badMethod else .accept w
   | .surface wl, .destroy =>
     -- “they must destroy this role object before the wl_surface, otherwise a
     -- defunct_role_object error is sent”
@@ -265,12 +342,21 @@ def remember (roles : Id → Option Role) (give : Option (Id × Role)) (id : Id)
   (roles id).or (give.bind fun (surface, role) => if id == surface then some role else none)
 
 def resolve (s : State σ) : Decision σ → Outcome σ
-  | .accept w ev role => .ok {s with world := w, roles := remember s.roles role} ev
+  | .accept w ev role =>
+    .ok {s with
+      world := w
+      roles := remember s.roles role
+      input := s.input.retainFocus w} ev
   | .reject error => .protocolError error
   | .gap reason => .unspecified reason
 
-private def checkRoleReservation (s : State σ) (d : Decision σ) : Decision σ := Id.run do
-  let .accept _ _ (some (surface, role)) := d | return d
+private def checkDecision (s : State σ) (d : Decision σ) : Decision σ := Id.run do
+  let .accept w events give := d | return d
+  if events.any (fun e => e.messages.any (fun m => w.dead.contains m.object)) then
+    return .gap {name := "core.eventToDeadObject"}
+  let some (surface, role) := give | return d
+  -- “Once a role is assigned, the surface can never take another role.”
+  if s.roleConflicts surface role then return .gap {name := "core.incompatibleRole", requiresError := true}
   let some reservation := (s.world.surface surface).bind (·.roleReservation) | return d
   -- xdg_surface: “may not be assigned any role not based on xdg_surface”.
   -- The XML names no disposition when another protocol attempts assignment.
@@ -288,11 +374,11 @@ def decideRequest (rules : Rules σ α) (s : State σ) (r : Request α) : Decisi
     | .surface _ => return badMethod
     | _ =>
       let decision := (rules s r.object obj r.action).getD (.accept (s.world.put r.object obj))
-      return checkRoleReservation s decision
+      return checkDecision s decision
   let some obj := s.world.get r.object | return badObject
   if obj.iface != r.interface then return badObject
-  if let some decision := rules s r.object obj r.action then return checkRoleReservation s decision
-  return checkRoleReservation s (match r.action with
+  if let some decision := rules s r.object obj r.action then return checkDecision s decision
+  return checkDecision s (match r.action with
     | .core op => coreDecision s r.object obj op
     | .protocol _ => badMethod)
 

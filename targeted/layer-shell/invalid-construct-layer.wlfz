@@ -1,0 +1,8 @@
+# Layer-shell conformance probe: invalid-construct-layer.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 5
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:4 s:panel
+roundtrip c0
+roundtrip c0

@@ -1,0 +1,13 @@
+# wlfz v1
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 km org_kde_kwin_server_decoration_manager 1
+req comp.create_surface new:s
+req km.create new:k o:s
+req km.create new:q o:s
+roundtrip c0
+roundtrip c0
+req k.request_mode u:1
+req q.request_mode u:2
+roundtrip c0
+roundtrip c0

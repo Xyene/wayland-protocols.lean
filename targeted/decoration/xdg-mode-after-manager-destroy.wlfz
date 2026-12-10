@@ -1,0 +1,19 @@
+# wlfz v1
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 dm zxdg_decoration_manager_v1 2
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req dm.get_toplevel_decoration new:d o:t
+req dm.destroy
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev:x.configure.0
+req d.set_mode u:2
+roundtrip c0
+roundtrip c0
+req d.unset_mode
+roundtrip c0
+roundtrip c0

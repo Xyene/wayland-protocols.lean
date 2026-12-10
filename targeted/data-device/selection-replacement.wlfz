@@ -1,0 +1,37 @@
+# Replace a live clipboard source with a fresh source using a second key press.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+bind c0 seat wl_seat 8
+bind c0 dm wl_data_device_manager 3
+req dm.get_data_device new:dev o:seat
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+req comp.create_surface new:t
+req wm.get_xdg_surface new:tx o:t
+req tx.get_toplevel new:tr
+req t.commit
+roundtrip c0
+req tx.ack_configure u:$ev:tx.configure.0
+req t.attach o:buf i:0 i:0
+req t.commit
+roundtrip c0
+bind c0 vkm zwp_virtual_keyboard_manager_v1 1
+req vkm.create_virtual_keyboard o:seat new:vk
+req vk.keymap u:1 h:keymap u:$keymap_size
+req seat.get_keyboard new:kbd
+roundtrip c0
+req vk.key u:1 u:30 u:1
+roundtrip c0
+req dm.create_data_source new:source
+req source.offer s:text/plain
+req dev.set_selection o:source u:$ev:kbd.key.0
+roundtrip c0
+req vk.key u:2 u:48 u:1
+roundtrip c0
+req dm.create_data_source new:replacement
+req replacement.offer s:text/plain
+req dev.set_selection o:replacement u:$ev:kbd.key.0
+roundtrip c0
+roundtrip c0

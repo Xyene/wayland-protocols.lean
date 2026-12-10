@@ -81,6 +81,7 @@ inductive Op where
   | setPosition (x y : Int)
   | place (reference : Id) (above : Bool)
   | setSync (enabled : Bool)
+  | offset
   deriving Repr
 
 private def writeEntry (entries : List (Id × α)) (id : Id) (value : α) : List (Id × α) :=
@@ -269,6 +270,11 @@ def rules : Rules Data Op := fun s id obj action => Id.run do
     -- is a SCU, otherwise a DCU.”
     let next := w.put id (.surface {wl with pendingBuffer := none})
     return some (.accept (enqueue next id wl.pendingBuffer))
+  | .surface _, .protocol .offset =>
+    -- “The wl_surface.offset request is ignored: clients must use set_position
+    -- instead to move the sub-surface.”
+    if (linkFrom w.data.topology.links id).isSome then return some (.accept w)
+    return none
   | _, _ => return none
 
 -- A shell may own its root surface commit. After that success, observe it

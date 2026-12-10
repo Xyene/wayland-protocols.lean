@@ -31,6 +31,7 @@ structure Cursor where
   surface : Id
   hotspotX : Int
   hotspotY : Int
+  pendingOffset : Option (Int × Int) := none
   deriving BEq, Repr
 
 structure Tool where
@@ -91,6 +92,12 @@ def Resource.iface : Resource → String
   | .group _ => groupIface
   | .axis a => a.kind.iface
 
+def Resource.removed : Resource → Bool
+  | .tablet _ phase => phase == .removed
+  | .tool t => t.phase == .removed
+  | .pad p => p.phase == .removed
+  | _ => false
+
 structure Data where
   resources : List (Id × Resource) := []
   deriving Repr
@@ -107,12 +114,26 @@ def update (w : TabletWorld) (id : Id) (r : Resource) : TabletWorld :=
 def add (w : TabletWorld) (id : Id) (r : Resource) : TabletWorld :=
   update (w.put id (.foreign r.iface)) id r
 
-def remove (w : TabletWorld) (id : Id) : TabletWorld :=
-  (w.kill id).withData ⟨w.data.resources.filter (·.1 != id)⟩
-
 -- The incarnation is part of this role because the XML excludes a different
 -- tool even after the original tool resource or its focus is gone.
 def cursorRole (tool : Id) : Role := s!"zwp_tablet_tool_v2.cursor/{tool}"
+
+def endCursorUse (w : TabletWorld) (cursor : Option Cursor) : TabletWorld :=
+  match cursor.bind (fun c => (w.surface c.surface).map (c.surface, ·)) with
+  | some (id, wl) => w.put id (.surface {wl with mapped := false})
+  | none => w
+
+def destroyResource (w : TabletWorld) (id : Id) (r : Resource) : TabletWorld :=
+  let world := match r with
+    | .tool t => endCursorUse w t.cursor
+    | _ => w
+  (world.kill id).withData ⟨w.data.resources.filter (·.1 != id)⟩
+
+private def cursorFor (w : TabletWorld) (surface : Id) : Option (Id × Tool × Cursor) :=
+  w.data.resources.findSome? fun (id, r) => do
+    let .tool t := r | none
+    let c ← t.cursor
+    if c.surface == surface then some (id, t, c) else none
 
 inductive Op where
   | getSeat (newId wlSeat : Id)
@@ -126,7 +147,8 @@ def cursorDecision (s : TabletState) (id : Id) (t : Tool)
   let w := s.world
   if surface.any (fun sid => (w.surface sid).isNone) then return badObject
   let eligible := t.phase == .ready &&
-    (t.focus.isSome || (surface.isSome && (t.cursor.map (·.surface)) == surface))
+    (t.focus.any (fun f => (w.surface f.2).isSome) ||
+      (surface.isSome && (t.cursor.map (·.surface)) == surface))
   let conflict := surface.any (fun sid => s.roleConflicts sid (cursorRole id))
   -- “This request only takes effect if the tool is in proximity of one
   -- of the requesting client's surfaces or the surface parameter is
@@ -142,15 +164,13 @@ def cursorDecision (s : TabletState) (id : Id) (t : Tool)
   if conflict then return err id toolIface Wire.zwp_tablet_tool_v2.Enum_error.role.value
   -- “If there was a previous surface set with this request it is replaced.
   -- If surface is NULL, the cursor image is hidden.”
-  let cursor := surface.map fun sid => Cursor.mk sid x y
+  let cursor := surface.map fun sid =>
+    {surface := sid, hotspotX := x, hotspotY := y,
+      pendingOffset := (t.cursor.filter (·.surface == sid)).bind (·.pendingOffset)}
   let give := surface.map fun sid => (sid, cursorRole id)
-  let w := match t.cursor with
-    | some old =>
-      if surface == some old.surface then w else
-        match w.surface old.surface with
-        | some wl => w.put old.surface (.surface {wl with mapped := false})
-        | none => w
-    | none => w
+  let w := endCursorUse w (t.cursor.filter (fun old => surface != some old.surface))
+  let w := (surface.bind (fun sid => (w.surface sid).map (sid, ·))).elim w
+    (fun (sid, wl) => w.put sid (.surface {wl with mapped := wl.buffer}))
   return .accept (update w id (.tool {t with cursor})) [] give
 
 def rememberModeSerial (w : TabletWorld) (group : Id) (serial : Serial) : TabletWorld :=
@@ -165,6 +185,26 @@ def rules : Rules Data Op := fun s id obj action => Id.run do
   if let .core (.bind _ _) := action then
     -- “An object that provides access to the graphics tablets available on this system.”
     return if obj.iface == managerIface then some (.accept (add w id .manager)) else none
+  if let .surface wl := obj then
+    match action with
+    | .core (.attach b x y) =>
+      let some (tool, t, cursor) := cursorFor w id | return none
+      if let some fault := attachError id wl x y then return some fault
+      -- “On surface.attach requests to the pointer surface, hotspot_x and
+      -- hotspot_y are decremented by the x and y parameters passed to the
+      -- request. Attach must be confirmed by wl_surface.commit as usual.”
+      let w := w.put id (.surface {wl with pendingBuffer := some b})
+      return some (.accept (update w tool (.tool {t with
+        cursor := some {cursor with pendingOffset := some (x, y)}})))
+    | .core .commit =>
+      let some (tool, t, cursor) := cursorFor w id | return none
+      let (x, y) := cursor.pendingOffset.getD (0, 0)
+      let cursor := {cursor with
+        hotspotX := cursor.hotspotX - x, hotspotY := cursor.hotspotY - y, pendingOffset := none}
+      let next := wl.commit
+      let w := w.put id (.surface {next with mapped := next.buffer})
+      return some (.accept (update w tool (.tool {t with cursor := some cursor})))
+    | _ => return none
   let some r := resource w id | return none
   match r, action with
   | .manager, .protocol (.getSeat fresh seat) =>
@@ -189,7 +229,7 @@ def rules : Rules Data Op := fun s id obj action => Id.run do
     -- Manager, seat, pad, group: “Objects created from this object are
     -- unaffected and should be destroyed separately.” Tablet, tool, ring,
     -- strip, dial: “This destroys the client's resource for this ... object.”
-    return some (.accept (remove w id))
+    return some (.accept (destroyResource w id r))
   | _, _ => return none
 
 inductive Observation where
@@ -236,9 +276,8 @@ private def validAxis (kind : AxisKind) (value : Int) : Bool :=
 
 -- Observation rules validate and apply server-selected hardware observations.
 -- This does not assume that the server must have any particular hardware.
-def observe (w : TabletWorld) (id : Id) (event : Observation) :
+def observePresent (w : TabletWorld) (id : Id) (r : Resource) (event : Observation) :
     Except String TabletWorld := do
-  let some r := resource w id | throw "event on unannounced tablet resource"
   let onTool := fun t => update w id (.tool t)
   let onPad := fun p => update w id (.pad p)
   let onGroup := fun g => update w id (.group g)
@@ -267,9 +306,8 @@ def observe (w : TabletWorld) (id : Id) (event : Observation) :
     -- “This event is sent immediately to signal the end of the initial burst”.
     require (phase == .describing) "tablet done outside initialization"
     pure (update w id (.tablet seat .ready))
-  | .tablet seat phase, .removed =>
+  | .tablet seat _, .removed =>
     -- “This event is sent when the tablet is removed from the system”.
-    require (phase != .removed) "tablet event after removed"
     pure (update w id (.tablet seat .removed))
   | .tool t, .staticDescription name value =>
     -- “These capabilities are sent ... before any actual events from this tool.”
@@ -292,8 +330,8 @@ def observe (w : TabletWorld) (id : Id) (event : Observation) :
   | .tool t, .removed =>
     -- “If the tool is currently in proximity, a proximity_out event will be
     -- sent before the removed event.” The removed tool “will send no further events.”
-    require (t.phase != .removed && t.focus.isNone) "tool removed without leaving proximity, or twice"
-    pure (onTool {t with phase := .removed, cursor := none})
+    require (t.focus.isNone) "tool removed without leaving proximity"
+    pure (update (endCursorUse w t.cursor) id (.tool {t with phase := .removed, cursor := none}))
   | .tool t, .proximityIn serial tablet surface =>
     -- “that this tool is focused on a certain surface”; absent hardware
     -- serial, “the tool is tied to the tablet it first comes into proximity with.”
@@ -312,7 +350,8 @@ def observe (w : TabletWorld) (id : Id) (event : Observation) :
     pure (onTool {t with focus := none})
   | .tool t, .down =>
     -- “Sent whenever the tablet tool comes in contact with the surface of the tablet.”
-    require (t.phase == .ready && t.focus.isSome && !t.tipDown) "unpaired tool down"
+    require (t.phase == .ready && t.focus.isSome && !t.needsMotion && !t.tipDown)
+      "unpaired tool down or missing initial motion"
     pure (onTool {t with tipDown := true})
   | .tool t, .up =>
     -- “Sent whenever the tablet tool stops making contact with the surface”.
@@ -325,12 +364,12 @@ def observe (w : TabletWorld) (id : Id) (event : Observation) :
   | .tool t, .toolButton state =>
     -- “Sent whenever a button on the tool is pressed or released.” The XML
     -- allows a physical release to be deferred across surface focus changes.
-    require (t.phase == .ready && state <= 1) "invalid tool button event"
+    require (t.phase == .ready && !t.needsMotion && state <= 1) "invalid tool button event"
     pure w
   | .tool t, .toolAxis name value =>
     -- “One event is sent for each extra capability available on this tool”;
     -- normalized pressure/distance 0..65535, slider -65535..65535.
-    require (t.phase == .ready && t.focus.isSome &&
+    require (t.phase == .ready && t.focus.isSome && !t.needsMotion &&
       t.capabilities.contains (axisCapability name) && validToolAxis name value)
       "undeclared, out-of-range, or unfocused tool axis"
     pure w
@@ -351,7 +390,6 @@ def observe (w : TabletWorld) (id : Id) (event : Observation) :
   | .pad p, .removed =>
     -- “When this event is received, the client must destroy all rings, strips
     -- and groups that were offered by this pad”, then destroy the pad itself.
-    require (p.phase != .removed) "pad removed twice"
     pure (onPad {p with phase := .removed, focus := none})
   | .pad p, .padEnter tablet surface =>
     -- “Notification that this pad is focused on the specified surface.”
@@ -401,5 +439,12 @@ def observe (w : TabletWorld) (id : Id) (event : Observation) :
     require (!a.sourcePending || a.activityPending) "tablet pad source without data in frame"
     pure (onAxis {a with sourcePending := false, activityPending := false})
   | _, _ => throw "unexpected tablet event for resource"
+
+def observe (w : TabletWorld) (id : Id) (event : Observation) : Except String TabletWorld :=
+  match resource w id with
+  | none => .error "event on unannounced tablet resource"
+  | some r =>
+    -- Tool removal explicitly ends events; removed tablets and pads await destruction.
+    if r.removed then .error "event on removed tablet resource" else observePresent w id r event
 
 end Wayland.TabletV2

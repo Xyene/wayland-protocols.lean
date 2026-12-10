@@ -1,0 +1,11 @@
+# commit before ack null.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 out wl_output 4
+bind c0 mgr ext_session_lock_manager_v1 1
+req mgr.lock new:lock
+req comp.create_surface new:s
+req lock.get_lock_surface new:ls o:s o:out
+req s.commit
+roundtrip c0
+roundtrip c0

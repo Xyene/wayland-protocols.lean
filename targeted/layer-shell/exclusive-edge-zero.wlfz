@@ -1,0 +1,14 @@
+# Layer-shell conformance probe: exclusive-edge-zero.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 5
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+req l.set_anchor u:5
+req l.set_exclusive_edge u:0
+req l.set_exclusive_zone i:20
+req l.set_size u:128 u:128
+req s.commit
+roundtrip c0
+roundtrip c0
+roundtrip c0

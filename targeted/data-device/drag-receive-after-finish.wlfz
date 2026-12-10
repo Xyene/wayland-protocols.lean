@@ -1,35 +1,31 @@
 # Receive again after completing a drag offer.
 connect c0
-bind c0 comp wl_compositor 6
-bind c0 wm xdg_wm_base 5
-bind c0 shm wl_shm 1
 bind c0 seat wl_seat 8
 bind c0 vpm zwlr_virtual_pointer_manager_v1 2
 req vpm.create_virtual_pointer o:seat new:vp
 roundtrip c0
 req seat.get_pointer new:ptr
-roundtrip c0
 bind c0 dm wl_data_device_manager 3
 req dm.get_data_device new:dev o:seat
-req shm.create_pool new:pool h:shm:65536:66 i:65536
-req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+bind c0 layer zwlr_layer_shell_v1 5
+bind c0 comp wl_compositor 6
 req comp.create_surface new:t
-req wm.get_xdg_surface new:tx o:t
-req tx.get_toplevel new:tr
+req layer.get_layer_surface new:ly o:t o:null u:2 s:drag-probe
+req ly.set_size u:0 u:40
+req ly.set_anchor u:13
+req ly.set_exclusive_zone i:40
 req t.commit
 roundtrip c0
-req tx.ack_configure u:$ev:tx.configure.0
+req ly.ack_configure u:$ev:ly.configure.0
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:204800:66 i:204800
+req pool.create_buffer new:buf i:0 i:1280 i:40 i:5120 u:1
 req t.attach o:buf i:0 i:0
-req t.damage_buffer i:0 i:0 i:1280 i:800
+req t.damage_buffer i:0 i:0 i:1280 i:40
 req t.commit
 roundtrip c0
-req tx.ack_configure u:$ev:tx.configure.0
-req t.commit
-roundtrip c0
-wait 20
-req vp.motion_absolute u:0 u:100 u:100 u:1280 u:800
+req vp.motion_absolute u:0 u:100 u:20 u:1280 u:800
 req vp.frame
-roundtrip c0
 req vp.motion u:1 f:1 f:1
 req vp.frame
 roundtrip c0

@@ -1,0 +1,14 @@
+# wlfz v1
+# fractional-lifetime
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+
+bind c0 fs wp_fractional_scale_manager_v1 1
+req fs.get_fractional_scale new:f o:s
+
+req fs.destroy
+req s.destroy
+req f.destroy
+roundtrip c0
+roundtrip c0

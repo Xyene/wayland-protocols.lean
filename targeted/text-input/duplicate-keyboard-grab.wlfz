@@ -1,0 +1,13 @@
+# Observe the disposition of two simultaneous grab constructors.
+connect c0
+bind c0 seat wl_seat 8
+bind c0 imgr zwp_input_method_manager_v2 1
+req imgr.get_input_method o:seat new:im
+req im.grab_keyboard new:first
+roundtrip c0
+req im.grab_keyboard new:second
+roundtrip c0
+req second.release
+roundtrip c0
+req first.release
+roundtrip c0

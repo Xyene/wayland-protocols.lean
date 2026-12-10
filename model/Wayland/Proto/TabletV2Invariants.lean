@@ -53,28 +53,53 @@ theorem destroyKeepsChild (other : child ≠ id)
     (parent : resource s.world id = some r) :
     ∃ w, rules s id (.foreign r.iface) (.core .destroy) = some (.accept w) ∧
       resource w child = resource s.world child := by
-  refine ⟨remove s.world id, ?_, ?_⟩
+  refine ⟨destroyResource s.world id r, ?_, ?_⟩
   · simp [rules, parent, Id.run, pure]
   · exact lookup_filter_other other
 
 theorem proximityRequiresLeave
     (tool : resource w id = some (.tool t))
+    (live : (t.phase == .removed) = false)
     (inProximity : t.focus.isSome = true) :
     observe w id (.proximityIn serial tablet surface) =
       .error "proximity_in crossed lifecycle, focus, or tablet seat" := by
   cases h : t.focus <;>
-    simp [h, observe, tool, require] at inProximity ⊢
+    simp [h, observe, tool, Resource.removed, live, observePresent, require] at inProximity ⊢
   rfl
 
 theorem axisFrameResetsSource
     (axis : resource w id = some (.axis a))
     (frame : observe w id .frame = .ok next) :
     resource next id = some (.axis {a with sourcePending := false, activityPending := false}) := by
-  simp [observe, axis, require] at frame
+  simp [observe, axis, Resource.removed, observePresent, require] at frame
   split at frame
   · cases frame
     simp [resource, update, World.withData]
   · contradiction
+
+theorem removedToolNeverObserved
+    (tool : resource w id = some (.tool t)) (removed : t.phase = .removed) :
+    observe w id event = .error "event on removed tablet resource" := by
+  have self : (Phase.removed == Phase.removed) = true := rfl
+  simp [observe, tool, Resource.removed, removed, self]
+
+theorem proximityRecordsSerial
+    (tool : resource w id = some (.tool t))
+    (entered : observe w id (.proximityIn serial tablet surface) = .ok next) :
+    ∃ t', resource next id = some (.tool t') ∧ t'.serial = some serial := by
+  by_cases removed : (t.phase == .removed) = true
+  · simp [observe, tool, Resource.removed, removed] at entered
+  · simp [observe, tool, Resource.removed, removed, observePresent, require] at entered
+    split at entered
+    · cases entered
+      let entry : Tool := {t with
+        firstTablet := t.firstTablet.or (some tablet)
+        focus := some (tablet, surface)
+        serial := some serial
+        needsMotion := true}
+      refine ⟨entry, ?_, rfl⟩
+      simp [entry, resource, update, World.withData]
+    · contradiction
 
 #print axioms cursorRolePermanent
 #print axioms destroyedTabletRequestNeverAccepted
@@ -82,5 +107,7 @@ theorem axisFrameResetsSource
 #print axioms destroyKeepsChild
 #print axioms proximityRequiresLeave
 #print axioms axisFrameResetsSource
+#print axioms removedToolNeverObserved
+#print axioms proximityRecordsSerial
 
 end Wayland.TabletV2

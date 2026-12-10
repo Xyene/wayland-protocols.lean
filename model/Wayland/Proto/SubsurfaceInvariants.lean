@@ -55,9 +55,14 @@ theorem syncCommitQueuesContent (w : World Data) (surface : Id) (attach : Option
     (enqueue w surface attach).data.queue.length = w.data.queue.length + 1 := by
   simp [enqueue, mode, refreshPreservesData, World.withData]
 
+theorem syncCommitPreservesAppliedLayout (w : World Data) (surface : Id) (attach : Option Bool)
+    (mode : synchronized w.data surface = true) :
+    (enqueue w surface attach).data.applied = w.data.applied := by
+  simp [enqueue, mode, refreshPreservesData, World.withData]
+
 theorem localSyncIsEffective (d : Data) (edge : Link)
     (found : linkFrom d.topology.links edge.surface = some edge)
-    (mode : !d.desynchronized.contains edge.resource = true) :
+    (mode : (!d.desynchronized.contains edge.resource) = true) :
     synchronized d edge.surface = true := by
   unfold synchronized
   cases shape : d.topology.links with
@@ -66,13 +71,16 @@ theorem localSyncIsEffective (d : Data) (edge : Link)
   | cons first rest =>
     -- There is at least one edge, so the first hop observes the local mode.
     simp only [shape, List.length_cons, synchronized.go]
-    rw [← shape, found, mode]
+    rw [← shape, found]
+    change ((!d.desynchronized.contains edge.resource) || _) = true
+    rw [mode]
     rfl
 
 #print axioms parentForest
 #print axioms permanentRole
 #print axioms retiredRoleRejectsRequests
 #print axioms syncCommitQueuesContent
+#print axioms syncCommitPreservesAppliedLayout
 #print axioms localSyncIsEffective
 
 end Wayland.Subsurface

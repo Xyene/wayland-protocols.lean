@@ -1,0 +1,18 @@
+# Check the popup role-resource link after destroying its input method parent.
+connect c0
+bind c0 seat wl_seat 8
+bind c0 imgr zwp_input_method_manager_v2 1
+bind c0 comp wl_compositor 6
+req imgr.get_input_method o:seat new:im
+req comp.create_surface new:surface
+req im.get_input_popup_surface new:popup o:surface
+req im.grab_keyboard new:grab
+roundtrip c0
+req im.destroy
+roundtrip c0
+req surface.destroy
+roundtrip c0
+req popup.destroy
+req grab.release
+roundtrip c0
+roundtrip c0

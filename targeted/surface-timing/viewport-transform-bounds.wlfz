@@ -1,0 +1,21 @@
+# wlfz v1
+# viewport-transform-bounds
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+
+bind c0 v wp_viewporter 1
+req v.get_viewport new:vp o:s
+
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:32768:66 i:32768
+req pool.create_buffer new:b i:0 i:128 i:64 i:512 u:1
+
+req s.set_buffer_transform i:1
+req s.set_buffer_scale i:2
+req vp.set_source f:0 f:0 f:64 f:32
+req vp.set_destination i:32 i:16
+req s.attach o:b i:0 i:0
+req s.commit
+roundtrip c0
+roundtrip c0

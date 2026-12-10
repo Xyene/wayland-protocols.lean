@@ -1,0 +1,7 @@
+# wlfz v1
+# presentation-clock
+connect c0
+bind c0 p wp_presentation 1
+bind c0 q wp_presentation 2
+roundtrip c0
+roundtrip c0

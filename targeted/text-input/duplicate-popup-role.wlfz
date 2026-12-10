@@ -1,0 +1,13 @@
+# Cannot grant a second popup role to the same surface.
+connect c0
+bind c0 seat wl_seat 8
+bind c0 imgr zwp_input_method_manager_v2 1
+bind c0 comp wl_compositor 6
+req imgr.get_input_method o:seat new:im
+req comp.create_surface new:surface
+req im.get_input_popup_surface new:popup o:surface
+req popup.destroy
+roundtrip c0
+req im.get_input_popup_surface new:second o:surface
+roundtrip c0
+roundtrip c0

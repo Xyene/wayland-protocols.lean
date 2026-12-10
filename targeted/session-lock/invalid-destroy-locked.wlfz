@@ -1,0 +1,21 @@
+# invalid destroy locked.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 out wl_output 4
+bind c0 mgr ext_session_lock_manager_v1 1
+req mgr.lock new:lock
+req comp.create_surface new:s
+req lock.get_lock_surface new:ls o:s o:out
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:4096000:33 i:4096000
+req pool.create_buffer new:buf i:0 i:1280 i:800 i:5120 u:1
+roundtrip c0
+req ls.ack_configure u:$ev!:ls.configure.0
+req s.attach o:buf i:0 i:0
+req s.damage_buffer i:0 i:0 i:1280 i:800
+req s.commit
+wait 100
+roundtrip c0
+req lock.destroy
+roundtrip c0
+roundtrip c0

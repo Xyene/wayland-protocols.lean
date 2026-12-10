@@ -1,0 +1,13 @@
+# subsurface role conflict.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 out wl_output 4
+bind c0 mgr ext_session_lock_manager_v1 1
+req mgr.lock new:lock
+bind c0 sc wl_subcompositor 1
+req comp.create_surface new:parent
+req comp.create_surface new:s
+req sc.get_subsurface new:ss o:s o:parent
+req lock.get_lock_surface new:ls o:s o:out
+roundtrip c0
+roundtrip c0

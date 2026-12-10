@@ -1,0 +1,13 @@
+# wlfz v1
+# presentation-destroy-submitted
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+
+bind c0 p wp_presentation 2
+
+req p.feedback o:s new:f1
+req s.commit
+req s.destroy
+roundtrip c0
+roundtrip c0

@@ -1,0 +1,16 @@
+# A redundant association gets only unavailable; its parent manager has no ownership.
+connect c0
+bind c0 seat wl_seat 8
+bind c0 imgr zwp_input_method_manager_v2 1
+req imgr.get_input_method o:seat new:primary
+req imgr.get_input_method o:seat new:second
+roundtrip c0
+req second.commit_string s:ignored
+req second.commit u:0
+req second.destroy
+req imgr.destroy
+req primary.commit_string s:inactive
+req primary.commit u:0
+req primary.destroy
+roundtrip c0
+roundtrip c0

@@ -20,12 +20,13 @@ structure Message where
   seat : Option Id
   version : Option Nat
   raw : Json
+  globalKey : Option Nat := none
 
 def Message.ofJson (j : Json) : Message :=
   let f := field j
   ⟨str (f "kind"), num (f "op"), num (f "id"), str (f "iface"),
    str (f "name"), (f "args").getArr?.toOption.getD #[],
-   nullable (f "seat"), nullable (f "version"), j⟩
+   nullable (f "seat"), nullable (f "version"), j, nullable (f "global")⟩
 
 def Message.arg (m : Message) (i : Nat) : Json := m.args[i]?.getD .null
 
@@ -36,7 +37,9 @@ structure Protocol (σ α : Type) where
   rules : Rules σ α
   decode : State σ → Message → List Message → Option α := fun _ _ _ => none
   lookAhead : Message → Bool := fun _ => false
+  beforeRequest : State σ → Message → Option (Decision σ) := fun _ _ => none
   afterRequest : State σ → Message → State σ → State σ := fun _ _ after => after
+  observeRequest : World σ → Message → World σ := fun w _ => w
   observe : World σ → Message → World σ := fun w _ => w
   validateEvent : State σ → Message → Option String := fun _ _ => none
   coverage : Message → Option String := fun _ => none
@@ -62,12 +65,21 @@ def Protocol.product (a : Protocol σ α) (b : Protocol τ β) :
     ((a.decode (s.withData s.world.data.1) msg look).map Sum.inl).or
       ((b.decode (s.withData s.world.data.2) msg look).map Sum.inr)
   lookAhead msg := a.lookAhead msg || b.lookAhead msg
+  beforeRequest s msg :=
+    ((a.beforeRequest (s.withData s.world.data.1) msg).map
+      (·.withData fun data => (data, s.world.data.2))).or
+    ((b.beforeRequest (s.withData s.world.data.2) msg).map
+      (·.withData fun data => (s.world.data.1, data)))
   afterRequest before msg after :=
     let aNext := a.afterRequest (before.withData before.world.data.1) msg
       (after.withData after.world.data.1)
     let bNext := b.afterRequest (before.withData before.world.data.2) msg
       (aNext.withData after.world.data.2)
     bNext.withData (aNext.world.data, bNext.world.data)
+  observeRequest w msg :=
+    let w₁ := a.observeRequest (w.withData w.data.1) msg
+    let w₂ := b.observeRequest (w₁.withData w.data.2) msg
+    w₂.withData (w₁.data, w₂.data)
   observe w msg :=
     let w₁ := a.observe (w.withData w.data.1) msg
     let w₂ := b.observe (w₁.withData w.data.2) msg
@@ -108,16 +120,37 @@ def toCoreOp (m : Message) : Option CoreOp :=
   | "wl_compositor", "create_surface" => some (.createSurface (a 0))
   | "wl_surface", "attach" => some (.attach (o 0).isSome (i 1) (i 2))
   | "wl_surface", "commit" => some .commit
+  | "wl_surface", "offset" => some (.offset (i 0) (i 1))
   | "wl_surface", "set_buffer_scale" => some (.scale (i 0))
   | "wl_surface", "set_buffer_transform" => some (.transform (i 0))
   | "wl_seat", "release" => some .destroy
   | iface, name => roleProducer iface name m.args
 
--- The transport supplies observed focus and press evidence. Policies for
+private def serialKind (m : Message) : Option SerialKind :=
+  match m.interface, m.name with
+  | "wl_pointer", "enter" => some .pointerEnter
+  | "wl_pointer", "leave" => some .pointerLeave
+  | "wl_pointer", "button" => match num (m.arg 3) with
+    | 0 => some .pointerRelease
+    | 1 => some .pointerPress
+    | _ => none
+  | "wl_keyboard", "enter" => some .keyboardEnter
+  | "wl_keyboard", "leave" => some .keyboardLeave
+  | "wl_keyboard", "key" => match num (m.arg 3) with
+    | 0 => some .keyRelease
+    | 1 => some .keyPress
+    | _ => none
+  | "wl_keyboard", "modifiers" => some .modifiers
+  | "wl_touch", "down" => some .touchDown
+  | "wl_touch", "up" => some .touchUp
+  | _, _ => none
+
+-- The transport supplies observed focus and serial evidence. Policies for
 -- freshness, consumption and eligible serial kinds belong to protocol rules.
 def inputEvent (s : InputState) (m : Message) : InputState := Id.run do
   let some seat := m.seat | return s
   let serial := num (m.arg 0)
+  let s := (serialKind m).elim s fun kind => {s with serials := ⟨seat, serial, kind⟩ :: s.serials}
   if m.interface == "wl_touch" then
     match m.name with
     | "down" =>
@@ -292,7 +325,8 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
     let (owes, matched) := payEvent m c.owes
     let (cancelled, remaining) := owes.partition (fun due => p.cancelOn m due.event)
     checkOwed c op cancelled
-    let next := {c.state with world := p.observe c.state.world m, input := inputEvent c.state.input m}
+    let world := p.observe c.state.world m
+    let next := {c.state with world, input := (inputEvent c.state.input m).retainFocus world}
     return {c with state := next, owes := remaining, matched := c.matched + matched}
   if tag != "bind" && tag != "request" then return c
   if c.prediction.isSome then return c -- the model's next response is terminal
@@ -317,7 +351,9 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
     log c "COVERAGE" s!"{source.render}; role assignment outside the projection"
     return {c with stopped := true}
   let some action := request |
-    return {c with skipped := (iface ++ "." ++ name) :: c.skipped}
+    return {c with
+      skipped := (iface ++ "." ++ name) :: c.skipped
+      state := {c.state with world := p.observeRequest c.state.world m}}
   let world := c.state.world
   -- A projected external constructor may be on an object not being checked
   -- (e.g. a lock object constructed by another unmodeled request).
@@ -328,7 +364,11 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
         | _ => c.state
       else c.state
     | _ => c.state
-  match step p.rules state ⟨id, iface, action⟩ with
+  let guardedRules s id obj action := match p.beforeRequest s m with
+    | some (.reject f) => some (.reject f)
+    | some (.gap g) => some (.gap g)
+    | _ => p.rules s id obj action
+  match step guardedRules state ⟨id, iface, action⟩ with
   | .ok new events =>
     let remaining ← if destructor then do
       let (cancelled, remaining) := c.owes.partition fun due => concerns id due.event
@@ -336,7 +376,14 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
       pure remaining
     else pure c.owes
     let owes := events.foldl (fun l e => enqueue l source e) remaining
-    return {c with state := p.afterRequest state m new, owes, applied := c.applied + 1}
+    let new := match action, new.world.surface id with
+      | .core (.attach ..), some wl =>
+        {new with world := new.world.put id (.surface {wl with pendingBufferId := nullable (m.arg 0)})}
+      | _, _ => new
+    let next := p.afterRequest state m new
+    let world := p.observeRequest next.world m
+    let next := {next with world, input := next.input.retainFocus world}
+    return {c with state := next, owes, applied := c.applied + 1}
   | .protocolError fault =>
     let isDestr := destructor && fault.object == id
     return {c with prediction := some ⟨source, some fault, c.skipped, isDestr⟩}

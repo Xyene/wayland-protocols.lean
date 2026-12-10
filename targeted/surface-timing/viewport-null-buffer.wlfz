@@ -1,0 +1,14 @@
+# wlfz v1
+# viewport-null-buffer
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+
+bind c0 v wp_viewporter 1
+req v.get_viewport new:vp o:s
+
+req vp.set_source f:96 f:32 f:64 f:32
+req s.attach o:null i:0 i:0
+req s.commit
+roundtrip c0
+roundtrip c0

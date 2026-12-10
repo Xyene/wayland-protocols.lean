@@ -1,0 +1,19 @@
+# wlfz v1
+# viewport-manager-lifetime
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+
+bind c0 v wp_viewporter 1
+req v.get_viewport new:vp o:s
+
+req v.destroy
+req vp.set_source f:0 f:0 f:1 f:1
+req s.commit
+req vp.destroy
+bind c0 v2 wp_viewporter 1
+req v2.get_viewport new:vp2 o:s
+req vp2.set_destination i:24 i:16
+req s.commit
+roundtrip c0
+roundtrip c0

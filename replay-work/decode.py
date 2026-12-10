@@ -180,6 +180,7 @@ class Object:
     events: dict = field(default_factory=dict)
     uncertain_events: set = field(default_factory=set)
     seat: int | None = None
+    global_key: int | None = None
 
 
 @dataclass(eq=False)
@@ -462,8 +463,10 @@ class Replay:
                 else:
                     version = None
         obj = self.new_object(client, iface, version, wire, alias)
-        if iface == "wl_seat" and not client.missing_history and k < len(globals_for_iface):
-            obj.seat = globals_for_iface[k][0]
+        if not client.missing_history and k < len(globals_for_iface):
+            obj.global_key = globals_for_iface[k][0]
+            if iface == "wl_seat":
+                obj.seat = obj.global_key
         self.emit_bind(obj)
 
     def emit_bind(self, obj):
@@ -471,7 +474,8 @@ class Replay:
             if obj.version is None:
                 self.opaque(obj.client.name, f"negotiated bind version unavailable for {obj.iface}")
             else:
-                self.emit_object("bind", obj, version=obj.version, seat=obj.seat)
+                self.emit_object("bind", obj, version=obj.version, seat=obj.seat,
+                                 **{"global": obj.global_key})
 
     def event_ref(self, expr):
         alias, event, slot = expr.rsplit(":", 1)[1].split(".")
@@ -594,8 +598,10 @@ class Replay:
             values[i] = child
         if iface == "wl_registry" and name == "bind" and children:
             child = values[children[0][0]]
-            if child.iface == "wl_seat" and isinstance(values[0], int):
-                child.seat = values[0]
+            if isinstance(values[0], int):
+                child.global_key = values[0]
+                if child.iface == "wl_seat":
+                    child.seat = child.global_key
             self.emit_bind(child)
         elif self.modeled(iface):
             effect = {"effect": EFFECT[iface, name]} if (iface, name) in EFFECT else {}

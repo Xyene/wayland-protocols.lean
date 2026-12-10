@@ -1,0 +1,12 @@
+# wlfz v1
+# fractional-duplicate
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+
+bind c0 fs wp_fractional_scale_manager_v1 1
+req fs.get_fractional_scale new:f o:s
+bind c0 second wp_fractional_scale_manager_v1 1
+req second.get_fractional_scale new:f2 o:s
+roundtrip c0
+roundtrip c0

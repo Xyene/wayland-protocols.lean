@@ -1,0 +1,12 @@
+# wlfz v1
+# viewport-duplicate
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+
+bind c0 v wp_viewporter 1
+req v.get_viewport new:vp o:s
+bind c0 v2 wp_viewporter 1
+req v2.get_viewport new:vp2 o:s
+roundtrip c0
+roundtrip c0
