@@ -1,0 +1,66 @@
+
+connect c0
+bind c0 c0_wm xdg_wm_base 5
+bind c0 c0_comp wl_compositor 6
+req c0_comp.create_surface new:w0
+req c0_wm.get_xdg_surface new:w0_xs o:w0
+req w0_xs.get_toplevel new:w0_t
+req w0_t.set_title s:"str0046"
+req w0_t.set_app_id s:"str0006"
+req w0.commit
+roundtrip c0
+req c0_wm.pong u:$ev:c0_wm.ping.0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+bind c0 c0_shm wl_shm 2
+req c0_shm.create_pool new:w0_buf_pool h:shm:160000:80 i:160000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:200 i:200 i:800 u:1
+req w0.attach o:w0_buf i:0 i:0
+req w0.damage_buffer i:0 i:0 i:200 i:200
+req w0.commit
+roundtrip c0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+req c0_wm.create_positioner new:pos
+wait 100
+req pos.set_size i:50 i:50
+req pos.set_anchor_rect i:0 i:0 i:10 i:10
+req pos.set_anchor u:8
+req pos.set_gravity u:8
+req pos.set_constraint_adjustment u:0
+req w0_t.destroy
+req w0_xs.destroy
+bind c0 u0_shm wl_shm 2
+req u0_shm.create_pool new:u0_pool h:shm:94208:80 i:94208
+req u0_pool.create_buffer new:u0_g0 i:0 i:64 i:100 i:256 u:1
+req u0_pool.create_buffer new:u0_g1 i:28672 i:128 i:24 i:512 u:1
+req u0_pool.create_buffer new:u0_b0 i:40960 i:319 i:30 i:638 u:909199170
+req u0_pool.create_buffer new:u0_b1 i:61440 i:63 i:240 i:126 u:909199170
+req w0.attach o:u0_b1 i:0 i:0
+req w0.damage_buffer i:0 i:0 i:63 i:240
+req w0.frame new:u0_cb1
+req w0.commit
+roundtrip c0
+req w0.attach o:u0_g0 i:0 i:0
+req w0.damage_buffer i:0 i:0 i:64 i:100
+req w0.commit
+roundtrip c0
+req w0.attach o:u0_b0 i:0 i:0
+req w0.damage_buffer i:0 i:0 i:319 i:30
+req w0.commit
+req w0.attach o:u0_b1 i:0 i:0
+req w0.damage_buffer i:0 i:0 i:63 i:240
+req w0.frame new:u0_cb2
+req w0.commit
+roundtrip c0
+req w0.attach o:u0_b1 i:0 i:0
+req w0.damage_buffer i:0 i:0 i:63 i:240
+req w0.commit
+roundtrip c0
+wait 17
+roundtrip c0
+roundtrip c0
+req c0_comp.create_surface new:ps
+req c0_wm.get_xdg_surface new:pxs o:ps
+rawreq pxs 2 new:pp o:w0_xs o:pos
+req ps.commit
+roundtrip c0

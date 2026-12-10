@@ -1,0 +1,1 @@
+compositor ok | ops=102/174 | protocol_errors=xdg_wm_base:4

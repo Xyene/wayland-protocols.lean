@@ -1,0 +1,349 @@
+
+connect c0
+bind c0 c0_vpr wp_viewporter 1
+bind c0 c0_tear wp_tearing_control_manager_v1 1
+bind c0 c0_ctype wp_content_type_manager_v1 1
+bind c0 c0_alpha wp_alpha_modifier_v1 1
+bind c0 c0_kdeco org_kde_kwin_server_decoration_manager 1
+bind c0 c0_crep wp_color_representation_manager_v1 1
+bind c0 c0_pres wp_presentation 2
+bind c0 c0_ksi zwp_keyboard_shortcuts_inhibit_manager_v1 1
+bind c0 c0_iinh zwp_idle_inhibit_manager_v1 1
+bind c0 c0_tag xdg_toplevel_tag_manager_v1 1
+connect c3
+bind c3 u2_comp wl_compositor 6
+bind c3 u2_shm wl_shm 2
+req u2_shm.create_pool new:u2_pool h:shm:425984:80 i:425984
+req u2_pool.create_buffer new:u2_g0 i:0 i:320 i:64 i:1280 u:0
+req u2_pool.create_buffer new:u2_g1 i:81920 i:200 i:240 i:800 u:1
+req u2_pool.create_buffer new:u2_b0 i:274432 i:319 i:48 i:638 u:909199170
+req u2_pool.create_buffer new:u2_b1 i:307200 i:199 i:240 i:398 u:909199170
+req u2_pool.create_buffer new:u2_g565 i:405504 i:100 i:100 i:200 u:909199170
+bind c3 u2_wm xdg_wm_base 5
+req u2_comp.create_surface new:u2_surf
+req u2_wm.get_xdg_surface new:u2_surf_xs o:u2_surf
+req u2_surf_xs.get_toplevel new:u2_surf_tl
+req u2_surf_tl.set_title s:"str0020"
+req u2_surf.commit
+roundtrip c3
+req u2_surf_xs.ack_configure u:$ev!:u2_surf_xs.configure.0
+bind c3 u2_vpr wp_viewporter 1
+req u2_vpr.get_viewport new:u2_vp o:u2_surf
+req u2_surf.attach o:u2_g565 i:0 i:0
+req u2_surf.damage_buffer i:0 i:0 i:100 i:100
+req u2_surf.commit
+roundtrip c3
+req u2_surf.attach o:u2_b1 i:0 i:0
+req u2_surf.damage_buffer i:0 i:0 i:199 i:240
+req u2_vp.set_source f:0 f:0 f:199 f:240
+req u2_surf.frame new:u2_cb1
+req u2_surf.commit
+roundtrip c3
+req u2_surf_xs.ack_configure u:$ev!:u2_surf_xs.configure.0
+req u2_surf.attach o:u2_g565 i:0 i:0
+req u2_surf.damage_buffer i:0 i:0 i:100 i:100
+req u2_vp.set_source f:0 f:0 f:100 f:100
+req u2_surf.commit
+roundtrip c3
+req u2_surf.attach o:u2_g565 i:0 i:0
+req u2_surf.damage_buffer i:0 i:0 i:100 i:100
+req u2_vp.set_source f:25 f:25 f:50 f:50
+req u2_vp.set_destination i:100 i:30
+req u2_surf.frame new:u2_cb2
+req u2_surf.commit
+roundtrip c3
+wait 17
+req u2_vp.set_source f:25 f:25 f:50 f:50
+req u2_surf.commit
+roundtrip c3
+req u2_surf_xs.ack_configure u:$ev!:u2_surf_xs.configure.0
+req u2_surf.attach o:u2_b1 i:0 i:0
+req u2_surf.damage_buffer i:0 i:0 i:199 i:240
+req u2_vp.set_destination i:300 i:40
+req u2_surf.commit
+roundtrip c3
+req u2_surf_xs.ack_configure u:$ev!:u2_surf_xs.configure.0
+req u2_surf.attach o:u2_g565 i:0 i:0
+req u2_surf.damage_buffer i:0 i:0 i:100 i:100
+req u2_vp.set_source f:0 f:0 f:100 f:100
+req u2_vp.set_destination i:640 i:400
+req u2_surf.commit
+roundtrip c3
+roundtrip c3
+bind c0 c0_exp2 zxdg_exporter_v2 1
+bind c0 c0_wm xdg_wm_base 5
+req c0_alpha.get_surface new:o5 o:c0_ctype
+wait 100
+bind c0 c0_comp wl_compositor 6
+req c0_comp.create_surface new:w0
+req c0_wm.get_xdg_surface new:w0_xs o:w0
+bind c0 manager0 org_kde_kwin_server_decoration_manager 1
+req w0_xs.get_toplevel new:w0_t
+req c0_vpr.get_viewport new:vw o:w0
+req w0_t.set_app_id s:"str0006"
+req c0_tear.get_tearing_control new:o4 o:w0
+bind c0 c0_deco zxdg_decoration_manager_v1 2
+req c0_tag.set_toplevel_tag o:w0_t s:"ksks"
+req c0_deco.get_toplevel_decoration new:w0_deco o:w0_t
+req w0_deco.set_mode u:2
+req w0.commit
+roundtrip c0
+req c0_wm.pong u:1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+bind c0 c0_seat wl_seat 9
+req c0_tear.get_tearing_control new:tc o:w0_deco
+req c0_ctype.get_surface_content_type new:ctp o:w0
+req c0_alpha.get_surface new:am o:c0_crep
+req c0_crep.get_surface new:crs o:w0
+req c0_iinh.create_inhibitor new:ii o:w0
+req c0_ksi.inhibit_shortcuts new:ks o:w0 o:c0_seat
+req c0_exp2.export_toplevel new:ex o:w0
+req c0_pres.feedback o:w0 new:pf
+req tc.set_presentation_hint u:255
+bind c0 v20 zwp_input_method_manager_v2 1
+req ctp.set_content_type u:2
+req am.set_multiplier u:3000000000
+req crs.set_alpha_mode u:0
+ipc "fullscreen enable"
+req w0.set_buffer_scale i:2
+connect c1
+bind c1 u0_comp wl_compositor 6
+bind c1 u0_shm wl_shm 2
+req u0_shm.create_pool new:u0_pool h:shm:344064:80 i:344064
+req u0_pool.create_buffer new:u0_g0 i:0 i:256 i:240 i:1024 u:0
+req u0_pool.create_buffer new:u0_g1 i:245760 i:200 i:48 i:800 u:0
+req u0_pool.create_buffer new:u0_b0 i:286720 i:33 i:240 i:66 u:909199186
+req u0_pool.create_buffer new:u0_b1 i:303104 i:127 i:150 i:254 u:909199170
+bind c1 u0_wm xdg_wm_base 5
+req u0_comp.create_surface new:u0_par
+req u0_wm.get_xdg_surface new:u0_par_xs o:u0_par
+req u0_par_xs.get_toplevel new:u0_par_tl
+req u0_par_tl.set_title s:"str0020"
+req u0_par.commit
+roundtrip c1
+req u0_par_xs.ack_configure u:$ev!:u0_par_xs.configure.0
+req u0_par.attach o:u0_g0 i:0 i:0
+req u0_par.damage_buffer i:0 i:0 i:256 i:240
+req u0_par.commit
+roundtrip c1
+req u0_par_xs.ack_configure u:$ev!:u0_par_xs.configure.0
+req u0_par.commit
+roundtrip c1
+req u0_wm.create_positioner new:u0_pos
+req u0_pos.set_size i:256 i:240
+req u0_pos.set_anchor_rect i:0 i:0 i:10 i:10
+req u0_pos.set_anchor u:4
+req u0_pos.set_constraint_adjustment u:63
+req u0_comp.create_surface new:u0_surf
+req u0_wm.get_xdg_surface new:u0_surf_xs o:u0_surf
+req u0_surf_xs.get_popup new:u0_popup o:u0_par_xs o:u0_pos
+req u0_surf.commit
+roundtrip c1
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_surf.attach o:u0_g0 i:0 i:0
+req u0_surf.damage_buffer i:0 i:0 i:256 i:240
+req u0_surf.commit
+roundtrip c1
+bind c1 u0_subc wl_subcompositor 1
+req u0_comp.create_surface new:u0_child
+req u0_subc.get_subsurface new:u0_sub o:u0_child o:u0_surf
+req u0_sub.set_position i:0 i:-5
+bind c1 u0_vpr wp_viewporter 1
+req u0_vpr.get_viewport new:u0_vp o:u0_child
+req u0_child.attach o:u0_g0 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:256 i:240
+req u0_vp.set_destination i:100 i:30
+req u0_child.commit
+req u0_surf.commit
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_child.attach o:u0_g0 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:256 i:240
+req u0_child.frame new:u0_cb1
+req u0_child.commit
+req u0_surf.commit
+roundtrip c1
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_child.attach o:null i:0 i:0
+req u0_child.commit
+req u0_surf.commit
+roundtrip c1
+req u0_child.attach o:u0_g1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:200 i:48
+req u0_vp.set_source f:0 f:0 f:200 f:48
+req u0_vp.set_destination i:100 i:30
+req u0_child.frame new:u0_cb2
+req u0_child.commit
+req u0_surf.commit
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_child.attach o:u0_b1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:127 i:150
+req u0_vp.set_source f:31 f:37 f:63 f:75
+req u0_vp.set_destination i:200 i:150
+req u0_child.frame new:u0_cb3
+req u0_child.commit
+req u0_surf.commit
+roundtrip c1
+roundtrip c1
+bind c0 c0_shm wl_shm 2
+req c0_shm.create_pool new:w0_buf_pool h:shm:480000:80 i:480000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:400 i:300 i:1600 u:1
+req w0.commit
+req w0.commit
+req w0.commit
+req w0.commit
+req w0.attach o:w0_buf i:0 i:0
+req w0.damage_buffer i:0 i:0 i:400 i:300
+req w0.commit
+roundtrip c0
+req w0.commit
+req w0.commit
+req w0.commit
+req w0.commit
+roundtrip c0
+req c0_tag.set_toplevel_tag o:w0_t s:"str0017"
+req w0.commit
+req ex.destroy
+req w0.commit
+req ks.destroy
+req w0.commit
+req w0.commit
+req w0_t.set_title s:"str0064"
+req w0_t.set_app_id s:"str0065"
+bind c0 sp2 zwp_pointer_constraints_v1 1
+req c0_comp.create_surface new:sp2x
+req w0.commit
+req w0.commit
+rawreq ii 0
+req w0.commit
+req c0_comp.create_surface new:surf1
+req c0_wm.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c0
+req surf1.set_buffer_scale i:7
+req surf1.commit
+roundtrip c0
+req crs.destroy
+req am.destroy
+roundtrip c0
+req c0_comp.create_surface new:sp1
+req c0_shm.create_pool new:sp1x h:shm:1024:ff i:1024
+req sp1x.create_buffer new:sp1xx i:0 i:16 i:16 i:64 u:0
+req c0_comp.create_surface new:surf2
+req c0_wm.get_xdg_surface new:xs2 o:surf2
+req xs2.get_toplevel new:tl2
+req surf2.commit
+roundtrip c0
+req surf2.set_buffer_scale i:7
+req surf2.commit
+roundtrip c0
+req w0.commit
+req ctp.destroy
+req w0.commit
+req tc.destroy
+req w0.commit
+req c0_alpha.get_surface new:o1 o:w0
+req c0_pres.feedback o:w0 new:sp0
+req w0.commit
+req w0.attach o:null i:0 i:0
+req w0.commit
+req c0_crep.get_surface new:o0 o:w0
+req w0.commit
+req w0_deco.destroy
+req w0.commit
+roundtrip c0
+bind c0 c0_frac wp_fractional_scale_manager_v1 1
+req w0.attach o:null i:0 i:0
+req c0_ctype.get_surface_content_type new:o3 o:w0
+req w0.commit
+connect c2
+bind c2 u1_comp wl_compositor 6
+bind c2 u1_shm wl_shm 2
+req u1_shm.create_pool new:u1_pool h:shm:86016:80 i:86016
+req u1_pool.create_buffer new:u1_g0 i:0 i:200 i:24 i:800 u:0
+req u1_pool.create_buffer new:u1_g1 i:20480 i:100 i:100 i:400 u:1
+req u1_pool.create_buffer new:u1_b0 i:61440 i:127 i:48 i:254 u:909199170
+req u1_pool.create_buffer new:u1_b1 i:73728 i:63 i:24 i:126 u:909199186
+req u1_pool.create_buffer new:u1_g565 i:77824 i:100 i:24 i:200 u:909199170
+bind c2 u1_wm xdg_wm_base 5
+req u1_comp.create_surface new:u1_par
+req u1_wm.get_xdg_surface new:u1_par_xs o:u1_par
+req u1_par_xs.get_toplevel new:u1_par_tl
+req u1_par_tl.set_title s:"str0020"
+req u1_par.commit
+roundtrip c2
+req u1_par_xs.ack_configure u:$ev!:u1_par_xs.configure.0
+req u1_par.attach o:u1_g0 i:0 i:0
+req u1_par.damage_buffer i:0 i:0 i:200 i:24
+req u1_par.commit
+roundtrip c2
+req u1_par_xs.ack_configure u:$ev!:u1_par_xs.configure.0
+req u1_par.commit
+roundtrip c2
+req u1_wm.create_positioner new:u1_pos
+req u1_pos.set_size i:200 i:24
+req u1_pos.set_anchor_rect i:0 i:0 i:10 i:10
+req u1_pos.set_anchor u:4
+req u1_pos.set_constraint_adjustment u:15
+req u1_comp.create_surface new:u1_surf
+req u1_wm.get_xdg_surface new:u1_surf_xs o:u1_surf
+req u1_surf_xs.get_popup new:u1_popup o:u1_par_xs o:u1_pos
+req u1_surf.commit
+roundtrip c2
+req u1_surf_xs.ack_configure u:$ev!:u1_surf_xs.configure.0
+req u1_surf.attach o:u1_g0 i:0 i:0
+req u1_surf.damage_buffer i:0 i:0 i:200 i:24
+req u1_surf.commit
+roundtrip c2
+bind c2 u1_subc wl_subcompositor 1
+req u1_comp.create_surface new:u1_child
+req u1_subc.get_subsurface new:u1_sub o:u1_child o:u1_surf
+req u1_sub.set_position i:-5 i:10
+bind c2 u1_vpr wp_viewporter 1
+req u1_vpr.get_viewport new:u1_vp o:u1_child
+req u1_child.attach o:u1_b0 i:0 i:0
+req u1_child.damage_buffer i:0 i:0 i:127 i:48
+req u1_child.commit
+req u1_surf.commit
+roundtrip c2
+wait 17
+req u1_child.attach o:u1_g565 i:0 i:0
+req u1_child.damage_buffer i:0 i:0 i:100 i:24
+req u1_vp.set_source f:25 f:6 f:50 f:12
+req u1_vp.set_destination i:100 i:30
+req u1_child.commit
+req u1_surf.commit
+roundtrip c2
+wait 17
+req u1_child.attach o:u1_b0 i:0 i:0
+req u1_child.damage_buffer i:0 i:0 i:127 i:48
+req u1_vp.set_source f:0 f:0 f:127 f:48
+req u1_vp.set_destination i:-1 i:-1
+req u1_child.commit
+req u1_surf.commit
+roundtrip c2
+req u1_surf_xs.ack_configure u:$ev!:u1_surf_xs.configure.0
+req u1_child.attach o:u1_g565 i:0 i:0
+req u1_child.damage_buffer i:0 i:0 i:100 i:24
+req u1_vp.set_source f:-1 f:-1 f:-1 f:-1
+req u1_child.commit
+req u1_surf.commit
+roundtrip c2
+wait 17
+roundtrip c2
+req c0_tear.get_tearing_control new:o6 o:surf2
+wait 5
+req c0_deco.get_toplevel_decoration new:o2 o:w0_t
+req w0.commit
+req vw.set_destination i:640 i:480
+req w0.set_buffer_scale i:3
+req o2.set_mode u:100
+req o2.set_mode u:100
+req c0_comp.create_surface new:surf0
+req c0_wm.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+req surf0.commit
+roundtrip c0
+req surf0.set_buffer_scale i:7
+req surf0.commit
+roundtrip c0

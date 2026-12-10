@@ -1,0 +1,444 @@
+{
+ "stopped": false,
+ "status": null,
+ "client": [
+  {
+   "program": "programs/0052.wlfz",
+   "exit_code": 0,
+   "client_timeout": false,
+   "elapsed_ms": 28,
+   "stderr": "_pointer_manager_v1\", 2)\n  [ev c1] wl_registry#2.global(50, \"zwp_keyboard_shortcuts_inhibit_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(51, \"zwp_pointer_gestures_v1\", 3)\n  [ev c1] wl_registry#2.global(52, \"ext_transient_seat_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(53, \"wl_seat\", 9)\n  [ev c1] wl_registry#2.global(54, \"zwp_primary_selection_device_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(55, \"wl_output\", 4)\n[17] line 19: bind\n    bound zwp_text_input_manager_v3 v1 as c1_tim#3\n[18] line 20: bind\n    bound wl_seat v9 as c1_seat#4\n[19] line 21: req\n[20] line 22: req\n[21] line 23: bind\n    bound zwp_input_method_manager_v2 v1 as c0_imm#4\n[22] line 24: req\n    -> skip:unknown_name\n[23] line 25: bind\n    bound wl_compositor v6 as c1_comp#7\n[24] line 26: bind\n    bound wl_compositor v6 as c1_comp#8\n[25] line 27: ctl\n[26] line 28: req\n[27] line 29: bind\n    bound xdg_wm_base v5 as c1_wm#9\n[28] line 30: req\n[29] line 31: req\n[30] line 32: req\n[31] line 33: req\n[32] line 34: req\n[33] line 35: req\n[34] line 36: req\n    -> skip:unknown_name\n[35] line 37: req\n    -> skip:unknown_name\n[36] line 38: req\n[37] line 39: req\n[38] line 40: bind\n    -> skip:no_client\n[39] line 41: req\n[40] line 42: req\n    -> skip:dead\n[41] line 43: req\n    -> skip:unknown_name\n[42] line 44: bind\n    bound ext_workspace_manager_v1 v1 as v15#16\n[43] line 45: req\n    -> skip:unknown_name\n[44] line 46: req\n    -> skip:unknown_name\n[45] line 47: req\n    -> skip:unknown_name\n[46] line 48: req\n[47] line 49: roundtrip\n[48] line 50: req\n    -> skip:unknown_name\n[49] line 51: req\n    -> skip:unknown_name\n[50] line 52: req\n    -> skip:unknown_name\n[51] line 53: roundtrip\n[52] line 54: rawreq\n[53] line 55: req\n[54] line 56: roundtrip\n  [ev c1] wl_seat#4.name(\"seat0\")\n  [ev c1] wl_seat#4.capabilities(0)\n  [ev c1] xdg_wm_base#9.ping(2)\n  [ev c1] ext_workspace_manager_v1#16.workspace_group(new#4278190080)\n  [ev c1] ext_workspace_group_handle_v1#4278190080.capabilities(1)\n  [ev c1] ext_workspace_manager_v1#16.workspace(new#4278190081)\n  [ev c1] ext_workspace_handle_v1#4278190081.capabilities(9)\n  [ev c1] ext_workspace_handle_v1#4278190081.name(\"1\")\n  [ev c1] ext_workspace_handle_v1#4278190081.state(1)\n  [ev c1] ext_workspace_group_handle_v1#4278190080.workspace_enter(#4278190081)\n  [ev c1] ext_workspace_manager_v1#16.done()\n  [ev c1] ext_workspace_manager_v1#16.done()\n  [ev c1] xdg_toplevel#12.wm_capabilities(array[4])\n  [ev c1] xdg_toplevel#12.configure(0, 0, array[0])\n  [ev c1] xdg_surface#11.configure(3)\n[55] line 57: bind\n    bound zwp_text_input_manager_v3 v1 as sp0#18\n[56] line 58: bind\n    bound wl_seat v9 as sp0#19\n[57] line 59: req\n[58] line 60: req\n[59] line 61: bind\n    bound wl_shm v2 as c1_shm#20\n[60] line 62: req\n[61] line 63: req\n    -> skip:iface\n[62] line 64: req\n    -> skip:unknown_name\n[63] line 65: req\n    -> skip:unknown_name\n[64] line 66: roundtrip\n  [ev c1] wl_seat#19.name(\"seat0\")\n  [ev c1] wl_seat#19.capabilities(0)\n  [ev c1] wl_shm#20.format(892420673)\n  [ev c1] wl_shm#20.format(942948929)\n  [ev c1] wl_shm#20.format(808665665)\n  [ev c1] wl_shm#20.format(842089025)\n  [ev c1] wl_shm#20.format(875708993)\n  [ev c1] wl_shm#20.format(892424769)\n  [ev c1] wl_shm#20.format(808669761)\n  [ev c1] wl_shm#20.format(842093121)\n  [ev c1] wl_shm#20.format(0)\n  [ev c1] wl_shm#20.format(944916290)\n  [ev c1] wl_shm#20.format(909199170)\n  [ev c1] wl_shm#20.format(875710274)\n  [ev c1] wl_shm#20.format(875708738)\n  [ev c1] wl_shm#20.format(875714626)\n  [ev c1] wl_shm#20.format(943867730)\n  [ev c1] wl_shm#20.format(909199186)\n  [ev c1] wl_shm#20.format(875710290)\n  [ev c1] wl_shm#20.format(875708754)\n  [ev c1] wl_shm#20.format(875714642)\n  [ev c1] wl_shm#20.format(892420696)\n  [ev c1] wl_shm#20.format(808665688)\n  [ev c1] wl_shm#20.format(842089048)\n  [ev c1] wl_shm#20.format(875709016)\n  [ev c1] wl_shm#20.format(892424792)\n  [ev c1] wl_shm#20.format(808669784)\n  [ev c1] wl_shm#20.format(842093144)\n  [ev c1] wl_shm#20.format(1)\n[65] line 67: req\n[66] line 68: req\n[67] line 69: roundtrip\n[68] line 70: req\n[69] line 71: req\n[70] line 72: req\n[71] line 73: req\n[72] line 74: req\n[73] line 75: req\n[74] line 76: req\n[75] line 77: req\n[76] line 78: req\n[77] line 79: req\n[78] line 80: roundtrip\n  [ev c1] wl_surface#10.preferred_buffer_scale(1)\n  [ev c1] xdg_toplevel#12.configure(1276, 773, array[20])\n  [ev c1] xdg_surface#11.configure(4)\n[79] line 81: req\n[80] line 82: req\n[81] line 83: roundtrip\n[82] line 84: req\n[83] line 85: rawreq\n[84] line 86: roundtrip\n[85] line 87: connect\n  [ev c2] wl_registry#2.global(1, \"wl_fixes\", 1)\n  [ev c2] wl_registry#2.global(2, \"wl_shm\", 2)\n  [ev c2] wl_registry#2.global(3, \"wl_compositor\", 6)\n  [ev c2] wl_registry#2.global(4, \"wl_subcompositor\", 1)\n  [ev c2] wl_registry#2.global(5, \"wl_data_device_manager\", 3)\n  [ev c2] wl_registry#2.global(6, \"zwlr_gamma_control_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(7, \"zxdg_output_manager_v1\", 3)\n  [ev c2] wl_registry#2.global(8, \"ext_idle_notifier_v1\", 2)\n  [ev c2] wl_registry#2.global(9, \"zwp_idle_inhibit_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(10, \"zwlr_layer_shell_v1\", 5)\n  [ev c2] wl_registry#2.global(11, \"xdg_wm_base\", 5)\n  [ev c2] wl_registry#2.global(12, \"zwp_tablet_manager_v2\", 1)\n  [ev c2] wl_registry#2.global(13, \"org_kde_kwin_server_decoration_manager\", 1)\n  [ev c2] wl_registry#2.global(14, \"zxdg_decoration_manager_v1\", 2)\n  [ev c2] wl_registry#2.global(15, \"zwp_relative_pointer_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(16, \"zwp_pointer_constraints_v1\", 1)\n  [ev c2] wl_registry#2.global(17, \"wp_presentation\", 2)\n  [ev c2] wl_registry#2.global(18, \"wp_alpha_modifier_v1\", 1)\n  [ev c2] wl_registry#2.global(19, \"zwlr_output_manager_v1\", 4)\n  [ev c2] wl_registry#2.global(20, \"zwlr_output_power_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(21, \"zwp_input_method_manager_v2\", 1)\n  [ev c2] wl_registry#2.global(22, \"zwp_text_input_manager_v3\", 1)\n  [ev c2] wl_registry#2.global(23, \"ext_foreign_toplevel_list_v1\", 1)\n  [ev c2] wl_registry#2.global(24, \"zwlr_foreign_toplevel_manager_v1\", 3)\n  [ev c2] wl_registry#2.global(25, \"ext_session_lock_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(26, \"ext_workspace_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(27, \"zwlr_export_dmabuf_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(28, \"zwlr_screencopy_manager_v1\", 3)\n  [ev c2] wl_registry#2.global(29, \"ext_image_copy_capture_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(30, \"zwlr_data_control_manager_v1\", 2)\n  [ev c2] wl_registry#2.global(31, \"ext_data_control_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(32, \"wp_security_context_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(33, \"wp_viewporter\", 1)\n  [ev c2] wl_registry#2.global(34, \"wp_single_pixel_buffer_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(35, \"wp_content_type_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(36, \"wp_fractional_scale_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(37, \"ext_output_image_capture_source_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(38, \"ext_foreign_toplevel_image_capture_source_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(39, \"wp_tearing_control_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(40, \"zxdg_exporter_v1\", 1)\n  [ev c2] wl_registry#2.global(41, \"zxdg_importer_v1\", 1)\n  [ev c2] wl_registry#2.global(42, \"zxdg_exporter_v2\", 1)\n  [ev c2] wl_registry#2.global(43, \"zxdg_importer_v2\", 1)\n  [ev c2] wl_registry#2.global(44, \"xdg_activation_v1\", 1)\n  [ev c2] wl_registry#2.global(45, \"xdg_toplevel_tag_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(46, \"wp_cursor_shape_manager_v1\", 2)\n  [ev c2] wl_registry#2.global(47, \"wp_color_representation_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(48, \"zwp_virtual_keyboard_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(49, \"zwlr_virtual_pointer_manager_v1\", 2)\n  [ev c2] wl_registry#2.global(50, \"zwp_keyboard_shortcuts_inhibit_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(51, \"zwp_pointer_gestures_v1\", 3)\n  [ev c2] wl_registry#2.global(52, \"ext_transient_seat_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(53, \"wl_seat\", 9)\n  [ev c2] wl_registry#2.global(54, \"zwp_primary_selection_device_manager_v1\", 1)\n  [ev c2] wl_registry#2.global(55, \"wl_output\", 4)\n[86] line 88: bind\n    bound zwp_text_input_manager_v3 v1 as c2_tim#3\n[87] line 89: bind\n    bound zwp_text_input_manager_v3 v1 as c2_tim#4\n[88] line 90: ctl\n[89] line 91: req\n[90] line 92: rawreq\n[91] line 93: bind\n    bound wl_seat v9 as c2_seat#5\n[92] line 94: bind\n    bound wl_seat v9 as c2_seat#6\n[93] line 95: bind\n    bound zwlr_data_control_manager_v1 v2 as v12#27\n[94] line 96: ctl\n[95] line 97: bind!\n    bound zxdg_importer_v1 v0 as bad1#4\n[96] line 98: req\n    -> skip:dead\n[97] line 99: bind\n    bound xdg_wm_base v5 as c2_wm#7\n[98] line 100: bind\n    bound wl_compositor v6 as c2_comp#8\n[99] line 101: req\n  [libwayland] wl_display#1: error 0: invalid object 4\n    dispatch_pending: Invalid argument\n    !! c2 protocol error wl_display#1 code 0: invalid object 4\n[100] line 102: req\n    -> skip:conn_dead\n[101] line 103: roundtrip\n    -> skip:conn_dead\n[102] line 104: ctl\n[103] line 105: req\n    -> skip:unknown_name\n[104] line 106: rawreq\n    -> skip:unknown_name\n[105] line 107: req\n    -> skip:conn_dead\n[106] line 108: bind\n    -> skip:conn_dead\n[107] line 109: ctl\n[108] line 110: req\n    -> skip:unknown_name\n[109] line 111: req\n    -> skip:unknown_name\n[110] line 112: disconnect\n  [libwayland] wl_display#1: error 0: invalid object 3\n    dispatch_pending: Invalid argument\n    !! c3 protocol error wl_display#1 code 0: invalid object 3\n[111] line 113: bind\n    -> skip:conn_dead\n[112] line 114: req\n    -> skip:conn_dead\n[113] line 115: req\n    -> skip:unknown_name\n[114] line 116: rawreq\n    -> skip:unknown_name\n[115] line 117: rawreq\n    -> skip:conn_dead\n[116] line 118: req\n    -> skip:unknown_name\n[117] line 119: req\n    -> skip:unknown_name\n[118] line 120: req\n    -> skip:unknown_name\n[119] line 121: roundtrip\n    -> skip:conn_dead\n[120] line 122: req\n    -> skip:unknown_name\n[121] line 123: roundtrip\n    -> skip:conn_dead\n[122] line 124: req\n    -> skip:conn_dead\n[123] line 125: req\n    -> skip:conn_dead\n[124] line 126: roundtrip\n    -> skip:conn_dead\n[125] line 127: req\n    -> skip:conn_dead\n[126] line 128: roundtrip\n    -> skip:conn_dead\n[127] line 129: req\n    -> skip:unknown_name\n[128] line 130: bind\n    -> skip:conn_dead\n[129] line 131: req\n    -> skip:unknown_name\n[130] line 132: req\n    -> skip:unknown_name\n[131] line 133: roundtrip\n    -> skip:conn_dead\n[132] line 134: roundtrip\n  [libwayland] wl_seat#3: error 0: wl_seat.get_touch called when no touch capability has existed\n    dispatch_pending: Protocol error\n    !! c0 protocol error wl_seat#3 code 0: wl_seat.get_touch called when no touch capability has existed\n[133] line 135: disconnect\n[134] line 136: bind\n    -> skip:conn_dead\n[135] line 137: req\n[136] line 138: req\n    -> skip:conn_dead\n[137] line 139: req\n    -> skip:unknown_name\n[138] line 140: req\n    -> skip:unknown_name\n[139] line 141: req\n    -> skip:unknown_name\n[140] line 142: req\n    -> skip:unknown_name\n[141] line 143: req\n    -> skip:unknown_name\n[142] line 144: req\n    -> skip:unknown_name\n[143] line 145: roundtrip\n    -> skip:conn_dead\n[144] line 146: req\n    -> skip:unknown_name\n[145] line 147: req\n    -> skip:unknown_name\n[146] line 148: roundtrip\n    -> skip:conn_dead\n[147] line 149: roundtrip\n    -> skip:no_client\n[148] line 150: req\n    -> skip:unknown_name\n[149] line 151: req\n    -> skip:unknown_name\n[150] line 152: req\n    -> skip:unknown_name\n[151] line 153: roundtrip\n    -> skip:no_client\n[152] line 154: bind\n    -> skip:no_client\n[153] line 155: req\n    -> skip:unknown_name\n[154] line 156: bind\n    -> skip:conn_dead\n[155] line 157: roundtrip\n  [ev c1] xdg_toplevel#12.configure(1276, 748, array[20])\n  [ev c1] xdg_surface#11.configure(8)\n[156] line 158: bind\n    -> skip:conn_dead\n[157] line 159: ctl\n[158] line 160: req\n[159] line 161: req\n    -> skip:unknown_name\n[160] line 162: roundtrip\n    -> skip:conn_dead\n[161] line 163: req\n    -> skip:unknown_name\n[162] line 164: rawreq\n    -> skip:unknown_name\n[163] line 165: req\n    -> skip:unknown_name\n[164] line 166: req\n    -> skip:unknown_name\n[165] line 167: ctl\n[166] line 168: roundtrip\n[167] line 169: ctl\n[168] line 170: ctl\n[169] line 171: roundtrip\n    -> skip:no_client\n[170] line 172: roundtrip\n    -> skip:conn_dead\n[171] line 173: roundtrip\n    -> skip:conn_dead\n[172] line 174: req\n    -> skip:unknown_name\n[173] line 175: req\n[174] line 176: rawreq\n[175] line 177: req\n[176] line 178: ctl\n[177] line 179: roundtrip\n    -> skip:conn_dead\n[178] line 180: roundtrip\n    -> skip:no_client\n[179] line 181: ctl\n[180] line 182: roundtrip\n    -> skip:conn_dead\n[181] line 183: req\n    -> skip:unknown_name\n[182] line 184: disconnect\n[183] line 185: roundtrip\n  [libwayland] wl_display#1: error 0: invalid object 3\n    dispatch_pending: Invalid argument\n    !! c1 protocol error wl_display#1 code 0: invalid object 3\n[184] line 186: req\n    -> skip:conn_dead\n[185] line 187: rawreq\n    -> skip:conn_dead\nresult: {\"program\": \"programs/0052.wlfz\", \"ops_total\": 186, \"ops_executed\": 93, \"skipped\": [[1, \"skip:no_client\"], [2, \"skip:no_client\"], [3, \"skip:unknown_name\"], [4, \"skip:unknown_name\"], [5, \"skip:unknown_name\"], [6, \"skip:unknown_name\"], [7, \"skip:no_client\"], [8, \"skip:unknown_name\"], [9, \"skip:unknown_name\"], [10, \"skip:no_client\"], [11, \"skip:no_client\"], [22, \"skip:unknown_name\"], [34, \"skip:unknown_name\"], [35, \"skip:unknown_name\"], [38, \"skip:no_client\"], [40, \"skip:dead\"], [41, \"skip:unknown_name\"], [43, \"skip:unknown_name\"], [44, \"skip:unknown_name\"], [45, \"skip:unknown_name\"], [48, \"skip:unknown_name\"], [49, \"skip:unknown_name\"], [50, \"skip:unknown_name\"], [61, \"skip:iface\"], [62, \"skip:unknown_name\"], [63, \"skip:unknown_name\"], [96, \"skip:dead\"], [100, \"skip:conn_dead\"], [101, \"skip:conn_dead\"], [103, \"skip:unknown_name\"], [104, \"skip:unknown_name\"], [105, \"skip:conn_dead\"], [106, \"skip:conn_dead\"], [108, \"skip:unknown_name\"], [109, \"skip:unknown_name\"], [111, \"skip:conn_dead\"], [112, \"skip:conn_dead\"], [113, \"skip:unknown_name\"], [114, \"skip:unknown_name\"], [115, \"skip:conn_dead\"], [116, \"skip:unknown_name\"], [117, \"skip:unknown_name\"], [118, \"skip:unknown_name\"], [119, \"skip:conn_dead\"], [120, \"skip:unknown_name\"], [121, \"skip:conn_dead\"], [122, \"skip:conn_dead\"], [123, \"skip:conn_dead\"], [124, \"skip:conn_dead\"], [125, \"skip:conn_dead\"], [126, \"skip:conn_dead\"], [127, \"skip:unknown_name\"], [128, \"skip:conn_dead\"], [129, \"skip:unknown_name\"], [130, \"skip:unknown_name\"], [131, \"skip:conn_dead\"], [134, \"skip:conn_dead\"], [136, \"skip:conn_dead\"], [137, \"skip:unknown_name\"], [138, \"skip:unknown_name\"], [139, \"skip:unknown_name\"], [140, \"skip:unknown_name\"], [141, \"skip:unknown_name\"], [142, \"skip:unknown_name\"], [143, \"skip:conn_dead\"], [144, \"skip:unknown_name\"], [145, \"skip:unknown_name\"], [146, \"skip:conn_dead\"], [147, \"skip:no_client\"], [148, \"skip:unknown_name\"], [149, \"skip:unknown_name\"], [150, \"skip:unknown_name\"], [151, \"skip:no_client\"], [152, \"skip:no_client\"], [153, \"skip:unknown_name\"], [154, \"skip:conn_dead\"], [156, \"skip:conn_dead\"], [159, \"skip:unknown_name\"], [160, \"skip:conn_dead\"], [161, \"skip:unknown_name\"], [162, \"skip:unknown_name\"], [163, \"skip:unknown_name\"], [164, \"skip:unknown_name\"], [169, \"skip:no_client\"], [170, \"skip:conn_dead\"], [171, \"skip:conn_dead\"], [172, \"skip:unknown_name\"], [177, \"skip:conn_dead\"], [178, \"skip:no_client\"], [180, \"skip:conn_dead\"], [181, \"skip:unknown_name\"], [184, \"skip:conn_dead\"], [185, \"skip:conn_dead\"]], \"degraded\": [], \"protocol_errors\": [{\"client\": \"c2\", \"op_index\": 99, \"interface\": \"wl_display\", \"object_id\": 1, \"code\": 0, \"message\": \"invalid object 4\"}, {\"client\": \"c3\", \"op_index\": 110, \"interface\": \"wl_display\", \"object_id\": 1, \"code\": 0, \"message\": \"invalid object 3\"}, {\"client\": \"c0\", \"op_index\": 132, \"interface\": \"wl_seat\", \"object_id\": 3, \"code\": 0, \"message\": \"wl_seat.get_touch called when no touch capability has existed\"}, {\"client\": \"c1\", \"op_index\": 183, \"interface\": \"wl_display\", \"object_id\": 1, \"code\": 0, \"message\": \"invalid object 3\"}], \"events_received\": 271, \"timeout\": false, \"connect_failed\": false, \"elapsed_ms\": 15, \"parse_error\": null, \"client_dead\": [], \"ctl_failed\": [167, 176], \"lock_leaks\": [], \"compositor_responsive\": null, \"tainted\": [], \"target\": \"sway\"}\n",
+   "result": {
+    "program": "programs/0052.wlfz",
+    "ops_total": 186,
+    "ops_executed": 93,
+    "skipped": [
+     [
+      1,
+      "skip:no_client"
+     ],
+     [
+      2,
+      "skip:no_client"
+     ],
+     [
+      3,
+      "skip:unknown_name"
+     ],
+     [
+      4,
+      "skip:unknown_name"
+     ],
+     [
+      5,
+      "skip:unknown_name"
+     ],
+     [
+      6,
+      "skip:unknown_name"
+     ],
+     [
+      7,
+      "skip:no_client"
+     ],
+     [
+      8,
+      "skip:unknown_name"
+     ],
+     [
+      9,
+      "skip:unknown_name"
+     ],
+     [
+      10,
+      "skip:no_client"
+     ],
+     [
+      11,
+      "skip:no_client"
+     ],
+     [
+      22,
+      "skip:unknown_name"
+     ],
+     [
+      34,
+      "skip:unknown_name"
+     ],
+     [
+      35,
+      "skip:unknown_name"
+     ],
+     [
+      38,
+      "skip:no_client"
+     ],
+     [
+      40,
+      "skip:dead"
+     ],
+     [
+      41,
+      "skip:unknown_name"
+     ],
+     [
+      43,
+      "skip:unknown_name"
+     ],
+     [
+      44,
+      "skip:unknown_name"
+     ],
+     [
+      45,
+      "skip:unknown_name"
+     ],
+     [
+      48,
+      "skip:unknown_name"
+     ],
+     [
+      49,
+      "skip:unknown_name"
+     ],
+     [
+      50,
+      "skip:unknown_name"
+     ],
+     [
+      61,
+      "skip:iface"
+     ],
+     [
+      62,
+      "skip:unknown_name"
+     ],
+     [
+      63,
+      "skip:unknown_name"
+     ],
+     [
+      96,
+      "skip:dead"
+     ],
+     [
+      100,
+      "skip:conn_dead"
+     ],
+     [
+      101,
+      "skip:conn_dead"
+     ],
+     [
+      103,
+      "skip:unknown_name"
+     ],
+     [
+      104,
+      "skip:unknown_name"
+     ],
+     [
+      105,
+      "skip:conn_dead"
+     ],
+     [
+      106,
+      "skip:conn_dead"
+     ],
+     [
+      108,
+      "skip:unknown_name"
+     ],
+     [
+      109,
+      "skip:unknown_name"
+     ],
+     [
+      111,
+      "skip:conn_dead"
+     ],
+     [
+      112,
+      "skip:conn_dead"
+     ],
+     [
+      113,
+      "skip:unknown_name"
+     ],
+     [
+      114,
+      "skip:unknown_name"
+     ],
+     [
+      115,
+      "skip:conn_dead"
+     ],
+     [
+      116,
+      "skip:unknown_name"
+     ],
+     [
+      117,
+      "skip:unknown_name"
+     ],
+     [
+      118,
+      "skip:unknown_name"
+     ],
+     [
+      119,
+      "skip:conn_dead"
+     ],
+     [
+      120,
+      "skip:unknown_name"
+     ],
+     [
+      121,
+      "skip:conn_dead"
+     ],
+     [
+      122,
+      "skip:conn_dead"
+     ],
+     [
+      123,
+      "skip:conn_dead"
+     ],
+     [
+      124,
+      "skip:conn_dead"
+     ],
+     [
+      125,
+      "skip:conn_dead"
+     ],
+     [
+      126,
+      "skip:conn_dead"
+     ],
+     [
+      127,
+      "skip:unknown_name"
+     ],
+     [
+      128,
+      "skip:conn_dead"
+     ],
+     [
+      129,
+      "skip:unknown_name"
+     ],
+     [
+      130,
+      "skip:unknown_name"
+     ],
+     [
+      131,
+      "skip:conn_dead"
+     ],
+     [
+      134,
+      "skip:conn_dead"
+     ],
+     [
+      136,
+      "skip:conn_dead"
+     ],
+     [
+      137,
+      "skip:unknown_name"
+     ],
+     [
+      138,
+      "skip:unknown_name"
+     ],
+     [
+      139,
+      "skip:unknown_name"
+     ],
+     [
+      140,
+      "skip:unknown_name"
+     ],
+     [
+      141,
+      "skip:unknown_name"
+     ],
+     [
+      142,
+      "skip:unknown_name"
+     ],
+     [
+      143,
+      "skip:conn_dead"
+     ],
+     [
+      144,
+      "skip:unknown_name"
+     ],
+     [
+      145,
+      "skip:unknown_name"
+     ],
+     [
+      146,
+      "skip:conn_dead"
+     ],
+     [
+      147,
+      "skip:no_client"
+     ],
+     [
+      148,
+      "skip:unknown_name"
+     ],
+     [
+      149,
+      "skip:unknown_name"
+     ],
+     [
+      150,
+      "skip:unknown_name"
+     ],
+     [
+      151,
+      "skip:no_client"
+     ],
+     [
+      152,
+      "skip:no_client"
+     ],
+     [
+      153,
+      "skip:unknown_name"
+     ],
+     [
+      154,
+      "skip:conn_dead"
+     ],
+     [
+      156,
+      "skip:conn_dead"
+     ],
+     [
+      159,
+      "skip:unknown_name"
+     ],
+     [
+      160,
+      "skip:conn_dead"
+     ],
+     [
+      161,
+      "skip:unknown_name"
+     ],
+     [
+      162,
+      "skip:unknown_name"
+     ],
+     [
+      163,
+      "skip:unknown_name"
+     ],
+     [
+      164,
+      "skip:unknown_name"
+     ],
+     [
+      169,
+      "skip:no_client"
+     ],
+     [
+      170,
+      "skip:conn_dead"
+     ],
+     [
+      171,
+      "skip:conn_dead"
+     ],
+     [
+      172,
+      "skip:unknown_name"
+     ],
+     [
+      177,
+      "skip:conn_dead"
+     ],
+     [
+      178,
+      "skip:no_client"
+     ],
+     [
+      180,
+      "skip:conn_dead"
+     ],
+     [
+      181,
+      "skip:unknown_name"
+     ],
+     [
+      184,
+      "skip:conn_dead"
+     ],
+     [
+      185,
+      "skip:conn_dead"
+     ]
+    ],
+    "degraded": [],
+    "protocol_errors": [
+     {
+      "client": "c2",
+      "op_index": 99,
+      "interface": "wl_display",
+      "object_id": 1,
+      "code": 0,
+      "message": "invalid object 4"
+     },
+     {
+      "client": "c3",
+      "op_index": 110,
+      "interface": "wl_display",
+      "object_id": 1,
+      "code": 0,
+      "message": "invalid object 3"
+     },
+     {
+      "client": "c0",
+      "op_index": 132,
+      "interface": "wl_seat",
+      "object_id": 3,
+      "code": 0,
+      "message": "wl_seat.get_touch called when no touch capability has existed"
+     },
+     {
+      "client": "c1",
+      "op_index": 183,
+      "interface": "wl_display",
+      "object_id": 1,
+      "code": 0,
+      "message": "invalid object 3"
+     }
+    ],
+    "events_received": 271,
+    "timeout": false,
+    "connect_failed": false,
+    "elapsed_ms": 15,
+    "parse_error": null,
+    "client_dead": [],
+    "ctl_failed": [
+     167,
+     176
+    ],
+    "lock_leaks": [],
+    "compositor_responsive": null,
+    "tainted": [],
+    "target": "sway"
+   },
+   "settle": "ok"
+  }
+ ],
+ "target": "sway",
+ "exit_status": null
+}

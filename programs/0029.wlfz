@@ -1,0 +1,55 @@
+connect c0
+bind c0 v10 ext_foreign_toplevel_list_v1 1
+bind c0 base0 xdg_wm_base 1
+req base0.pong u:1
+req v10.stop
+roundtrip c0
+req base0.pong u:65535
+req base0.get_xdg_surface new:o0 o:v10
+roundtrip c0
+req v10.stop
+req base0.pong u:1
+roundtrip c0
+req v10.stop
+roundtrip c0
+req o0.get_popup new:o1 o:o0 o:v10
+req o0.get_toplevel new:o2
+req base0.get_xdg_surface new:o3 o:o1
+req o1.reposition o:v10 u:4294967295
+req base0.pong u:7
+roundtrip c0
+req v10.stop
+req base0.pong u:2147483648
+req o3.get_toplevel new:o4
+roundtrip c0
+req v10.stop
+roundtrip c0
+req o1.reposition o:o4 u:3
+roundtrip c0
+req o4.set_title s:"A"
+roundtrip c0
+req base0.create_positioner new:o5
+roundtrip c0
+req v10.stop
+req base0.pong u:1
+req base0.create_positioner new:o6
+req base0.pong u:4294967295
+req base0.pong u:7
+req o3.set_window_geometry i:65535 i:-2147483648 i:2147483647 i:-256
+req o3.get_toplevel new:o7
+req base0.get_xdg_surface new:o8 o:base0
+req o7.set_max_size i:-256 i:2147483647
+req o8.get_popup new:o9 o:o3 o:o6
+req o8.get_toplevel new:o10
+req o1.reposition o:o5 u:0
+roundtrip c0
+req o7.set_parent o:o7
+req v10.stop
+req o5.set_parent_size i:2147483647 i:-2147483648
+req o8.get_popup new:o11 o:o0 o:o6
+req o7.unset_maximized
+req o3.ack_configure u:2147483648
+req o9.grab o:v10 u:4294967295
+req o9.grab o:base0 u:4294967295
+req o3.get_popup new:o12 o:o0 o:o5
+roundtrip c0

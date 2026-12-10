@@ -1,0 +1,1 @@
+compositor ok | ops=82/122 | protocol_errors=wl_shm_pool:1

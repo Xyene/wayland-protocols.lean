@@ -1,0 +1,2 @@
+MISSING_EVENT	c0	op=29 xdg_popup.reposition object=15 wire=15; through sync op=32; stage=0 Wayland.Event.repositioned 15 14 12
+SUMMARY	requests=22	event_sequences=2	errors=0

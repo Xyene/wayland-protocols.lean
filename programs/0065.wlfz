@@ -1,0 +1,172 @@
+
+connect c2
+bind c2 x1 wp_security_context_manager_v1 1
+connect c1
+bind c1 presentation0 wp_presentation 1
+bind c1 x0 zwp_relative_pointer_manager_v1 1
+req x0.get_relative_pointer new:o17 o:x0
+connect c0
+bind c0 v11 zwp_idle_inhibit_manager_v1 1
+bind c0 compositor0 wl_compositor 6
+ipc "sticky enable"
+bind c0 v10 zwlr_gamma_control_manager_v1 1
+req compositor0.create_surface new:o0
+roundtrip c0
+bind c0 v12 zwlr_layer_shell_v1 3
+req v11.create_inhibitor new:o1 o:o0
+roundtrip c2
+ipc "floating toggle"
+roundtrip c0
+req v10.get_gamma_control new:o16 o:v12
+roundtrip c1
+req v12.get_layer_surface new:o2 o:o0 o:null u:0 s:"WL"
+req v12.get_layer_surface new:o3 o:o0 o:null u:0 s:"str0001"
+req v10.get_gamma_control new:o4 o:v11
+req v11.create_inhibitor new:o20 o:o0
+req v10.get_gamma_control new:o5 o:o2
+req o3.get_popup o:o5
+roundtrip c0
+req o3.set_keyboard_interactivity u:3
+bind c0 wm0 xdg_wm_base 5
+req o3.ack_configure u:$serial
+req v11.create_inhibitor new:o13 o:o0
+req compositor0.create_surface new:surf0
+req o3.destroy
+rawreq o3 1
+req o2.set_keyboard_interactivity u:100
+bind c1 v14 zwlr_output_manager_v1 2
+req presentation0.feedback o:v14 new:o19
+req wm0.get_xdg_surface new:xs0 o:surf0
+bind c1 v16 wp_tearing_control_manager_v1 1
+req xs0.get_toplevel new:tl0
+req surf0.commit
+req v11.create_inhibitor new:sp0 o:o0
+req v11.create_inhibitor new:sp0x o:o0
+req v11.create_inhibitor new:sp0xx o:o0
+roundtrip c0
+req o1.destroy
+req surf0.commit
+roundtrip c0
+roundtrip c0
+req o5.set_gamma h:pipe_r
+req v10.get_gamma_control new:o6 o:compositor0
+connect c3
+bind c3 u0_comp wl_compositor 6
+bind c3 u0_shm wl_shm 2
+req u0_shm.create_pool new:u0_pool h:shm:20480:80 i:20480
+req u0_pool.create_buffer new:u0_g0 i:0 i:48 i:32 i:192 u:0
+req u0_pool.create_buffer new:u0_g1 i:8192 i:24 i:32 i:96 u:0
+req u0_pool.create_buffer new:u0_b0 i:12288 i:23 i:32 i:46 u:909199170
+req u0_pool.create_buffer new:u0_b1 i:16384 i:25 i:48 i:50 u:909199186
+bind c3 u0_wm xdg_wm_base 5
+bind c3 u0_seat wl_seat 9
+bind c3 u0_vpm zwlr_virtual_pointer_manager_v1 2
+req u0_vpm.create_virtual_pointer o:u0_seat new:u0_vptr
+roundtrip c3
+req u0_seat.get_pointer new:u0_ptr
+req u0_shm.create_pool new:u0_winpool h:shm:480000:80 i:480000
+req u0_winpool.create_buffer new:u0_winbuf i:0 i:400 i:300 i:1600 u:1
+req u0_comp.create_surface new:u0_win
+req u0_wm.get_xdg_surface new:u0_win_xs o:u0_win
+req u0_win_xs.get_toplevel new:u0_win_tl
+req u0_win_tl.set_title s:"str0020"
+req u0_win.commit
+roundtrip c3
+req u0_win_xs.ack_configure u:$ev!:u0_win_xs.configure.0
+req u0_win.attach o:u0_winbuf i:0 i:0
+req u0_win.damage_buffer i:0 i:0 i:400 i:300
+req u0_win.commit
+roundtrip c3
+req u0_win_xs.ack_configure u:$ev!:u0_win_xs.configure.0
+req u0_win.commit
+roundtrip c3
+req u0_vptr.motion_absolute u:0 u:640 u:200 u:1280 u:800
+req u0_vptr.frame
+roundtrip c3
+req u0_comp.create_surface new:u0_cur
+req u0_ptr.set_cursor u:$ev:u0_ptr.enter.0 o:u0_cur i:24 i:16
+req u0_cur.attach o:u0_g0 i:0 i:0
+req u0_cur.damage_buffer i:0 i:0 i:48 i:32
+req u0_cur.commit
+roundtrip c3
+roundtrip c3
+bind c3 u0_subc wl_subcompositor 1
+req u0_comp.create_surface new:u0_child
+req u0_subc.get_subsurface new:u0_sub o:u0_child o:u0_cur
+req u0_sub.set_position i:0 i:10
+bind c3 u0_vpr wp_viewporter 1
+req u0_vpr.get_viewport new:u0_vp o:u0_child
+req u0_child.attach o:u0_g1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:24 i:32
+req u0_vp.set_destination i:24 i:24
+req u0_child.commit
+req compositor0.create_surface new:surf1
+req wm0.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c0
+req surf1.set_buffer_scale i:7
+req surf1.commit
+roundtrip c0
+req u0_cur.commit
+roundtrip c3
+req u0_vptr.motion u:0 f:-2 f:1
+req u0_vptr.frame
+req u0_child.attach o:u0_g0 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:48 i:32
+req u0_vp.set_destination i:96 i:64
+req u0_child.commit
+req u0_cur.commit
+roundtrip c3
+wait 17
+req u0_vptr.motion u:0 f:-2 f:2
+req u0_vptr.frame
+req u0_child.attach o:u0_g0 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:48 i:32
+req u0_vp.set_source f:-1 f:-1 f:-1 f:-1
+req u0_child.commit
+req u0_cur.commit
+roundtrip c3
+req u0_child.attach o:u0_b1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:25 i:48
+req u0_vp.set_destination i:32 i:32
+req u0_child.commit
+req u0_cur.commit
+roundtrip c3
+req u0_vptr.motion u:0 f:10 f:-1
+req u0_vptr.frame
+roundtrip c3
+bind! c2 bad0 wp_fractional_scale_manager_v1 0
+req o3.ack_configure u:0
+roundtrip c0
+req o5.set_gamma h:devnull
+req v10.get_gamma_control new:o7 o:o5
+req o0.frame new:o8
+req o6.set_gamma h:shm:65536
+req o7.set_gamma h:pipe_r
+req v11.create_inhibitor new:o9 o:o0
+req v11.create_inhibitor new:o9 o:o0
+req o2.set_keyboard_interactivity u:3
+req o2.set_keyboard_interactivity u:3
+req o2.set_keyboard_interactivity u:3
+req o0.destroy
+rawreq o0 6
+bind c0 v15 zwlr_output_power_manager_v1 1
+req o2.set_keyboard_interactivity u:3
+req v12.get_layer_surface new:o10 o:o0 o:null u:100 s:"str0002"
+rawreq x0 16 i:-2147483648 u:4294967295 new:g:wl_output:99 new:g:wl_output:99
+rawreq o2 9 u:0
+req o10.set_margin i:2147483648 i:2147483647 i:255 i:256
+req v10.get_gamma_control new:o11 o:o10
+req v10.get_gamma_control new:o12 o:o5
+req wm0.create_positioner new:o18
+req o6.set_gamma h:pipe_w
+wait 0
+bind c0 v13 zwlr_layer_shell_v1 1
+req o10.set_margin i:7 i:2 i:1 i:-256
+req o12.set_gamma h:shm_ro:4096
+req o4.set_gamma h:shm:65536
+req o4.set_gamma h:shm_ro:4096
+roundtrip c0
+req o17.destroy
+bind c3 viewporter0 wp_viewporter 1

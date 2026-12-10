@@ -1,0 +1,52 @@
+connect c3
+bind c3 x0 ext_workspace_manager_v1 1
+
+connect c0
+bind c0 comp0 wl_compositor 6
+bind c0 wm0 xdg_wm_base 5
+req comp0.create_surface new:surf0
+req wm0.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+roundtrip c0
+req surf0.set_buffer_scale i:-1
+req surf0.commit
+req xs0.get_popup new:o2 o:xs0 o:wm0
+roundtrip c0
+bind c0 c0_icc ext_image_copy_capture_manager_v1 1
+req xs0.ack_configure u:$serial
+bind c0 c0_oics ext_output_image_capture_source_manager_v1 1
+bind c0 v10 zwlr_data_control_manager_v1 2
+bind c0 c0_out wl_output 4
+req c0_oics.create_source new:src o:c0_oics
+req c0_icc.create_session new:ses o:src u:255
+req c0_icc.destroy
+rawreq c0_icc 0
+connect c2
+req ses.create_frame new:o0
+bind c2 c2_seat wl_seat 9
+req tl0.show_window_menu o:o0 u:$serial i:$ev:tl0.configure.0 i:2147483647
+bind c2 c2_vkm zwp_virtual_keyboard_manager_v1 1
+req comp0.create_surface new:surf1
+req wm0.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c0
+req surf1.commit
+roundtrip c0
+req c2_vkm.create_virtual_keyboard o:c2_seat new:c2_vk
+roundtrip c2
+connect c1
+bind c1 c1_seat wl_seat 9
+req c1_seat.get_pointer new:c1_ptr
+bind c1 c1_icc ext_image_copy_capture_manager_v1 1
+bind c1 c1_oics ext_output_image_capture_source_manager_v1 1
+req surf0.damage i:-2147483648 i:2147483647 i:0 i:1
+req surf0.commit
+bind c1 c1_out wl_output 4
+rawreq c2_vk 0 u:1 h:keymap s:"str0047"
+roundtrip c3
+bind c2 v11 ext_foreign_toplevel_list_v1 1
+bind c1 c1_out wl_output 4
+rawreq c1_icc 2 s:null
+req surf0.frame new:o1
+roundtrip c1

@@ -1,0 +1,1 @@
+compositor ok | ops=35/196 | protocol_errors=wl_seat:0,wl_seat:0

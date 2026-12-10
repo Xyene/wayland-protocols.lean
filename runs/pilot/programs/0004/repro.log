@@ -1,0 +1,258 @@
+{
+ "stopped": false,
+ "status": null,
+ "client": [
+  {
+   "program": "programs/0004.wlfz",
+   "exit_code": 0,
+   "client_timeout": false,
+   "elapsed_ms": 44,
+   "stderr": "=== program programs/0004.wlfz (172 ops)\n[0] line 3: connect\n  [ev c0] wl_registry#2.global(1, \"wl_fixes\", 1)\n  [ev c0] wl_registry#2.global(2, \"wl_shm\", 2)\n  [ev c0] wl_registry#2.global(3, \"wl_compositor\", 6)\n  [ev c0] wl_registry#2.global(4, \"wl_subcompositor\", 1)\n  [ev c0] wl_registry#2.global(5, \"wl_data_device_manager\", 3)\n  [ev c0] wl_registry#2.global(6, \"zwlr_gamma_control_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(7, \"zxdg_output_manager_v1\", 3)\n  [ev c0] wl_registry#2.global(8, \"ext_idle_notifier_v1\", 2)\n  [ev c0] wl_registry#2.global(9, \"zwp_idle_inhibit_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(10, \"zwlr_layer_shell_v1\", 5)\n  [ev c0] wl_registry#2.global(11, \"xdg_wm_base\", 5)\n  [ev c0] wl_registry#2.global(12, \"zwp_tablet_manager_v2\", 1)\n  [ev c0] wl_registry#2.global(13, \"org_kde_kwin_server_decoration_manager\", 1)\n  [ev c0] wl_registry#2.global(14, \"zxdg_decoration_manager_v1\", 2)\n  [ev c0] wl_registry#2.global(15, \"zwp_relative_pointer_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(16, \"zwp_pointer_constraints_v1\", 1)\n  [ev c0] wl_registry#2.global(17, \"wp_presentation\", 2)\n  [ev c0] wl_registry#2.global(18, \"wp_alpha_modifier_v1\", 1)\n  [ev c0] wl_registry#2.global(19, \"zwlr_output_manager_v1\", 4)\n  [ev c0] wl_registry#2.global(20, \"zwlr_output_power_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(21, \"zwp_input_method_manager_v2\", 1)\n  [ev c0] wl_registry#2.global(22, \"zwp_text_input_manager_v3\", 1)\n  [ev c0] wl_registry#2.global(23, \"ext_foreign_toplevel_list_v1\", 1)\n  [ev c0] wl_registry#2.global(24, \"zwlr_foreign_toplevel_manager_v1\", 3)\n  [ev c0] wl_registry#2.global(25, \"ext_session_lock_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(26, \"ext_workspace_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(27, \"zwlr_export_dmabuf_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(28, \"zwlr_screencopy_manager_v1\", 3)\n  [ev c0] wl_registry#2.global(29, \"ext_image_copy_capture_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(30, \"zwlr_data_control_manager_v1\", 2)\n  [ev c0] wl_registry#2.global(31, \"ext_data_control_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(32, \"wp_security_context_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(33, \"wp_viewporter\", 1)\n  [ev c0] wl_registry#2.global(34, \"wp_single_pixel_buffer_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(35, \"wp_content_type_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(36, \"wp_fractional_scale_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(37, \"ext_output_image_capture_source_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(38, \"ext_foreign_toplevel_image_capture_source_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(39, \"wp_tearing_control_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(40, \"zxdg_exporter_v1\", 1)\n  [ev c0] wl_registry#2.global(41, \"zxdg_importer_v1\", 1)\n  [ev c0] wl_registry#2.global(42, \"zxdg_exporter_v2\", 1)\n  [ev c0] wl_registry#2.global(43, \"zxdg_importer_v2\", 1)\n  [ev c0] wl_registry#2.global(44, \"xdg_activation_v1\", 1)\n  [ev c0] wl_registry#2.global(45, \"xdg_toplevel_tag_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(46, \"wp_cursor_shape_manager_v1\", 2)\n  [ev c0] wl_registry#2.global(47, \"wp_color_representation_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(48, \"zwp_virtual_keyboard_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(49, \"zwlr_virtual_pointer_manager_v1\", 2)\n  [ev c0] wl_registry#2.global(50, \"zwp_keyboard_shortcuts_inhibit_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(51, \"zwp_pointer_gestures_v1\", 3)\n  [ev c0] wl_registry#2.global(52, \"ext_transient_seat_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(53, \"wl_seat\", 9)\n  [ev c0] wl_registry#2.global(54, \"zwp_primary_selection_device_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(55, \"wl_output\", 4)\n[1] line 4: bind\n    bound xdg_wm_base v5 as c0_wm#3\n[2] line 5: bind\n    bound wl_compositor v6 as c0_comp#4\n[3] line 6: req\n[4] line 7: req\n[5] line 8: req\n[6] line 9: req\n[7] line 10: req\n[8] line 11: req\n[9] line 12: roundtrip\n  [ev c0] xdg_wm_base#3.ping(2)\n  [ev c0] xdg_toplevel#7.wm_capabilities(array[4])\n  [ev c0] xdg_toplevel#7.configure(0, 0, array[0])\n  [ev c0] xdg_surface#6.configure(3)\n[10] line 13: req\n[11] line 14: req\n[12] line 15: bind\n    bound wl_shm v2 as c0_shm#8\n[13] line 16: req\n[14] line 17: req\n[15] line 18: req\n[16] line 19: req\n[17] line 20: req\n[18] line 21: roundtrip\n  [ev c0] wl_shm#8.format(892420673)\n  [ev c0] wl_shm#8.format(942948929)\n  [ev c0] wl_shm#8.format(808665665)\n  [ev c0] wl_shm#8.format(842089025)\n  [ev c0] wl_shm#8.format(875708993)\n  [ev c0] wl_shm#8.format(892424769)\n  [ev c0] wl_shm#8.format(808669761)\n  [ev c0] wl_shm#8.format(842093121)\n  [ev c0] wl_shm#8.format(0)\n  [ev c0] wl_shm#8.format(944916290)\n  [ev c0] wl_shm#8.format(909199170)\n  [ev c0] wl_shm#8.format(875710274)\n  [ev c0] wl_shm#8.format(875708738)\n  [ev c0] wl_shm#8.format(875714626)\n  [ev c0] wl_shm#8.format(943867730)\n  [ev c0] wl_shm#8.format(909199186)\n  [ev c0] wl_shm#8.format(875710290)\n  [ev c0] wl_shm#8.format(875708754)\n  [ev c0] wl_shm#8.format(875714642)\n  [ev c0] wl_shm#8.format(892420696)\n  [ev c0] wl_shm#8.format(808665688)\n  [ev c0] wl_shm#8.format(842089048)\n  [ev c0] wl_shm#8.format(875709016)\n  [ev c0] wl_shm#8.format(892424792)\n  [ev c0] wl_shm#8.format(808669784)\n  [ev c0] wl_shm#8.format(842093144)\n  [ev c0] wl_shm#8.format(1)\n  [ev c0] wl_surface#5.preferred_buffer_scale(1)\n  [ev c0] xdg_toplevel#7.configure(1276, 773, array[20])\n  [ev c0] xdg_surface#6.configure(4)\n[19] line 22: req\n[20] line 23: req\n[21] line 24: req\n[22] line 25: req\n[23] line 26: req\n[24] line 27: req\n[25] line 28: req\n[26] line 29: req\n[27] line 30: req\n[28] line 31: req\n[29] line 32: req\n[30] line 33: req\n[31] line 34: roundtrip\n[32] line 35: req\n[33] line 36: roundtrip\n  [ev c0] xdg_popup#14.configure(-200, -150, 200, 150)\n  [ev c0] xdg_surface#13.configure(5)\n[34] line 37: req\n[35] line 38: req\n[36] line 39: req\n[37] line 40: bind\n    bound wp_tearing_control_manager_v1 v1 as v10#17\n[38] line 41: req\n[39] line 42: req\n[40] line 43: req\n[41] line 44: roundtrip\n  [ev c0] wl_surface#12.preferred_buffer_scale(1)\n[42] line 45: req\n[43] line 46: req\n[44] line 47: req\n[45] line 48: req\n[46] line 49: req\n[47] line 50: req\n[48] line 51: req\n[49] line 52: req\n[50] line 53: roundtrip\n  [ev c0] xdg_popup#14.repositioned(100)\n  [ev c0] xdg_popup#14.configure(978, 750, 300, 200)\n  [ev c0] xdg_surface#13.configure(6)\n[51] line 54: req\n[52] line 55: req\n[53] line 56: req\n[54] line 57: req\n[55] line 58: req\n[56] line 59: req\n[57] line 60: req\n[58] line 61: req\n[59] line 62: req\n[60] line 63: req\n[61] line 64: req\n[62] line 65: req\n[63] line 66: roundtrip\n  [ev c0] xdg_popup#14.repositioned(101)\n  [ev c0] xdg_popup#14.configure(1080, 525, 400, 250)\n  [ev c0] xdg_surface#13.configure(7)\n[64] line 67: req\n[65] line 68: req\n[66] line 69: req\n[67] line 70: req\n[68] line 71: req\n[69] line 72: req\n[70] line 73: req\n[71] line 74: roundtrip\n  [ev c0] xdg_wm_base#3.ping(8)\n  [ev c0] xdg_toplevel#24.wm_capabilities(array[4])\n  [ev c0] xdg_toplevel#24.configure(0, 0, array[0])\n  [ev c0] xdg_surface#23.configure(9)\n[72] line 75: req\n[73] line 76: req\n[74] line 77: roundtrip\n[75] line 78: req\n[76] line 79: req\n[77] line 80: req\n[78] line 81: req\n[79] line 82: req\n[80] line 83: req\n[81] line 84: req\n[82] line 85: req\n[83] line 86: req\n[84] line 87: roundtrip\n  [ev c0] xdg_popup#14.repositioned(102)\n  [ev c0] xdg_popup#14.configure(560, 790, 500, 300)\n  [ev c0] xdg_surface#13.configure(10)\n[85] line 88: req\n[86] line 89: req\n[87] line 90: req\n[88] line 91: req\n[89] line 92: req\n[90] line 93: req\n[91] line 94: req\n[92] line 95: req\n[93] line 96: req\n[94] line 97: req\n[95] line 98: roundtrip\n  [ev c0] xdg_toplevel#28.wm_capabilities(array[4])\n  [ev c0] xdg_toplevel#28.configure(0, 0, array[0])\n  [ev c0] xdg_surface#27.configure(11)\n[96] line 99: req\n[97] line 100: req\n[98] line 101: roundtrip\n[99] line 102: req\n[100] line 103: req\n[101] line 104: req\n[102] line 105: req\n[103] line 106: roundtrip\n  [ev c0] xdg_popup#14.repositioned(103)\n  [ev c0] xdg_popup#14.configure(1140, 410, 600, 350)\n  [ev c0] xdg_surface#13.configure(12)\n[104] line 107: req\n[105] line 108: req\n[106] line 109: req\n[107] line 110: req\n[108] line 111: req\n[109] line 112: req\n[110] line 113: req\n[111] line 114: req\n[112] line 115: req\n[113] line 116: req\n[114] line 117: roundtrip\n  [libwayland] xdg_wm_base#3: error 5: positioner object is not complete\n    dispatch_pending: Protocol error\n    !! c0 protocol error xdg_wm_base#3 code 5: positioner object is not complete\n[115] line 118: req\n    -> skip:conn_dead\n[116] line 119: req\n    -> skip:conn_dead\n[117] line 120: req\n    -> skip:conn_dead\n[118] line 121: req\n    -> skip:unknown_name\n[119] line 122: req\n    -> skip:unknown_name\n[120] line 123: req\n    -> skip:unknown_name\n[121] line 124: req\n    -> skip:unknown_name\n[122] line 125: rawreq\n    -> skip:unknown_name\n[123] line 126: req\n    -> skip:unknown_name\n[124] line 127: req\n    -> skip:unknown_name\n[125] line 128: req\n    -> skip:conn_dead\n[126] line 129: req\n    -> skip:conn_dead\n[127] line 130: roundtrip\n    -> skip:conn_dead\n[128] line 131: req\n    -> skip:conn_dead\n[129] line 132: req\n    -> skip:conn_dead\n[130] line 133: req\n    -> skip:conn_dead\n[131] line 134: req\n    -> skip:unknown_name\n[132] line 135: req\n    -> skip:unknown_name\n[133] line 136: req\n    -> skip:unknown_name\n[134] line 137: req\n    -> skip:unknown_name\n[135] line 138: req\n    -> skip:conn_dead\n[136] line 139: req\n    -> skip:conn_dead\n[137] line 140: req\n    -> skip:unknown_name\n[138] line 141: req\n    -> skip:unknown_name\n[139] line 142: req\n    -> skip:conn_dead\n[140] line 143: req\n    -> skip:unknown_name\n[141] line 144: req\n    -> skip:conn_dead\n[142] line 145: req\n    -> skip:unknown_name\n[143] line 146: req\n    -> skip:conn_dead\n[144] line 147: roundtrip\n    -> skip:conn_dead\n[145] line 148: req\n    -> skip:conn_dead\n[146] line 149: req\n    -> skip:conn_dead\n[147] line 150: req\n    -> skip:conn_dead\n[148] line 151: req\n    -> skip:unknown_name\n[149] line 152: req\n    -> skip:unknown_name\n[150] line 153: req\n    -> skip:unknown_name\n[151] line 154: req\n    -> skip:unknown_name\n[152] line 155: req\n    -> skip:unknown_name\n[153] line 156: req\n    -> skip:unknown_name\n[154] line 157: req\n    -> skip:unknown_name\n[155] line 158: req\n    -> skip:conn_dead\n[156] line 159: roundtrip\n    -> skip:conn_dead\n[157] line 160: req\n    -> skip:conn_dead\n[158] line 161: req\n    -> skip:conn_dead\n[159] line 162: ctl\n[160] line 163: ctl\n[161] line 164: roundtrip\n    -> skip:conn_dead\n[162] line 165: ctl\n[163] line 166: req\n    -> skip:conn_dead\n[164] line 167: req\n    -> skip:conn_dead\n[165] line 168: req\n    -> skip:conn_dead\n[166] line 169: ctl\n[167] line 170: roundtrip\n    -> skip:conn_dead\n[168] line 171: req\n    -> skip:conn_dead\n[169] line 172: ctl\n[170] line 173: req\n    -> skip:conn_dead\n[171] line 174: roundtrip\n    -> skip:conn_dead\nresult: {\"program\": \"programs/0004.wlfz\", \"ops_total\": 172, \"ops_executed\": 120, \"skipped\": [[115, \"skip:conn_dead\"], [116, \"skip:conn_dead\"], [117, \"skip:conn_dead\"], [118, \"skip:unknown_name\"], [119, \"skip:unknown_name\"], [120, \"skip:unknown_name\"], [121, \"skip:unknown_name\"], [122, \"skip:unknown_name\"], [123, \"skip:unknown_name\"], [124, \"skip:unknown_name\"], [125, \"skip:conn_dead\"], [126, \"skip:conn_dead\"], [127, \"skip:conn_dead\"], [128, \"skip:conn_dead\"], [129, \"skip:conn_dead\"], [130, \"skip:conn_dead\"], [131, \"skip:unknown_name\"], [132, \"skip:unknown_name\"], [133, \"skip:unknown_name\"], [134, \"skip:unknown_name\"], [135, \"skip:conn_dead\"], [136, \"skip:conn_dead\"], [137, \"skip:unknown_name\"], [138, \"skip:unknown_name\"], [139, \"skip:conn_dead\"], [140, \"skip:unknown_name\"], [141, \"skip:conn_dead\"], [142, \"skip:unknown_name\"], [143, \"skip:conn_dead\"], [144, \"skip:conn_dead\"], [145, \"skip:conn_dead\"], [146, \"skip:conn_dead\"], [147, \"skip:conn_dead\"], [148, \"skip:unknown_name\"], [149, \"skip:unknown_name\"], [150, \"skip:unknown_name\"], [151, \"skip:unknown_name\"], [152, \"skip:unknown_name\"], [153, \"skip:unknown_name\"], [154, \"skip:unknown_name\"], [155, \"skip:conn_dead\"], [156, \"skip:conn_dead\"], [157, \"skip:conn_dead\"], [158, \"skip:conn_dead\"], [161, \"skip:conn_dead\"], [163, \"skip:conn_dead\"], [164, \"skip:conn_dead\"], [165, \"skip:conn_dead\"], [167, \"skip:conn_dead\"], [168, \"skip:conn_dead\"], [170, \"skip:conn_dead\"], [171, \"skip:conn_dead\"]], \"degraded\": [], \"protocol_errors\": [{\"client\": \"c0\", \"op_index\": 114, \"interface\": \"xdg_wm_base\", \"object_id\": 3, \"code\": 5, \"message\": \"positioner object is not complete\"}], \"events_received\": 111, \"timeout\": false, \"connect_failed\": false, \"elapsed_ms\": 31, \"parse_error\": null, \"client_dead\": [], \"ctl_failed\": [159, 160, 166, 169], \"lock_leaks\": [], \"compositor_responsive\": null, \"tainted\": [], \"target\": \"sway\"}\n",
+   "result": {
+    "program": "programs/0004.wlfz",
+    "ops_total": 172,
+    "ops_executed": 120,
+    "skipped": [
+     [
+      115,
+      "skip:conn_dead"
+     ],
+     [
+      116,
+      "skip:conn_dead"
+     ],
+     [
+      117,
+      "skip:conn_dead"
+     ],
+     [
+      118,
+      "skip:unknown_name"
+     ],
+     [
+      119,
+      "skip:unknown_name"
+     ],
+     [
+      120,
+      "skip:unknown_name"
+     ],
+     [
+      121,
+      "skip:unknown_name"
+     ],
+     [
+      122,
+      "skip:unknown_name"
+     ],
+     [
+      123,
+      "skip:unknown_name"
+     ],
+     [
+      124,
+      "skip:unknown_name"
+     ],
+     [
+      125,
+      "skip:conn_dead"
+     ],
+     [
+      126,
+      "skip:conn_dead"
+     ],
+     [
+      127,
+      "skip:conn_dead"
+     ],
+     [
+      128,
+      "skip:conn_dead"
+     ],
+     [
+      129,
+      "skip:conn_dead"
+     ],
+     [
+      130,
+      "skip:conn_dead"
+     ],
+     [
+      131,
+      "skip:unknown_name"
+     ],
+     [
+      132,
+      "skip:unknown_name"
+     ],
+     [
+      133,
+      "skip:unknown_name"
+     ],
+     [
+      134,
+      "skip:unknown_name"
+     ],
+     [
+      135,
+      "skip:conn_dead"
+     ],
+     [
+      136,
+      "skip:conn_dead"
+     ],
+     [
+      137,
+      "skip:unknown_name"
+     ],
+     [
+      138,
+      "skip:unknown_name"
+     ],
+     [
+      139,
+      "skip:conn_dead"
+     ],
+     [
+      140,
+      "skip:unknown_name"
+     ],
+     [
+      141,
+      "skip:conn_dead"
+     ],
+     [
+      142,
+      "skip:unknown_name"
+     ],
+     [
+      143,
+      "skip:conn_dead"
+     ],
+     [
+      144,
+      "skip:conn_dead"
+     ],
+     [
+      145,
+      "skip:conn_dead"
+     ],
+     [
+      146,
+      "skip:conn_dead"
+     ],
+     [
+      147,
+      "skip:conn_dead"
+     ],
+     [
+      148,
+      "skip:unknown_name"
+     ],
+     [
+      149,
+      "skip:unknown_name"
+     ],
+     [
+      150,
+      "skip:unknown_name"
+     ],
+     [
+      151,
+      "skip:unknown_name"
+     ],
+     [
+      152,
+      "skip:unknown_name"
+     ],
+     [
+      153,
+      "skip:unknown_name"
+     ],
+     [
+      154,
+      "skip:unknown_name"
+     ],
+     [
+      155,
+      "skip:conn_dead"
+     ],
+     [
+      156,
+      "skip:conn_dead"
+     ],
+     [
+      157,
+      "skip:conn_dead"
+     ],
+     [
+      158,
+      "skip:conn_dead"
+     ],
+     [
+      161,
+      "skip:conn_dead"
+     ],
+     [
+      163,
+      "skip:conn_dead"
+     ],
+     [
+      164,
+      "skip:conn_dead"
+     ],
+     [
+      165,
+      "skip:conn_dead"
+     ],
+     [
+      167,
+      "skip:conn_dead"
+     ],
+     [
+      168,
+      "skip:conn_dead"
+     ],
+     [
+      170,
+      "skip:conn_dead"
+     ],
+     [
+      171,
+      "skip:conn_dead"
+     ]
+    ],
+    "degraded": [],
+    "protocol_errors": [
+     {
+      "client": "c0",
+      "op_index": 114,
+      "interface": "xdg_wm_base",
+      "object_id": 3,
+      "code": 5,
+      "message": "positioner object is not complete"
+     }
+    ],
+    "events_received": 111,
+    "timeout": false,
+    "connect_failed": false,
+    "elapsed_ms": 31,
+    "parse_error": null,
+    "client_dead": [],
+    "ctl_failed": [
+     159,
+     160,
+     166,
+     169
+    ],
+    "lock_leaks": [],
+    "compositor_responsive": null,
+    "tainted": [],
+    "target": "sway"
+   },
+   "settle": "ok"
+  }
+ ],
+ "target": "sway",
+ "exit_status": null
+}

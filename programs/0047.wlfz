@@ -1,0 +1,254 @@
+connect c3
+bind c3 x1 zwp_primary_selection_device_manager_v1 1
+disconnect c3
+connect c2
+bind c2 x0 zxdg_decoration_manager_v1 1
+
+connect c1
+bind c1 c1_wm xdg_wm_base 5
+bind c1 c1_comp wl_compositor 6
+bind! c0 bad0 ext_foreign_toplevel_image_capture_source_manager_v1 99
+req c1_comp.create_surface new:w0
+req c1_wm.get_xdg_surface new:w0_xs o:w0
+req c1_comp.create_surface new:o4
+req w0_xs.get_toplevel new:w0_t
+req w0.frame new:o3
+req w0.commit
+roundtrip c1
+req c1_wm.pong u:$ev:c1_wm.ping.0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+bind c1 c1_shm wl_shm 2
+dispatch c1
+req c1_shm.create_pool new:w0_buf_pool h:shm:240000:80 i:240000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:300 i:200 i:1200 u:1
+req w0.attach o:w0_buf i:0 i:0
+bind c1 v12 ext_foreign_toplevel_list_v1 1
+req w0.damage_buffer i:0 i:0 i:300 i:200
+req w0.commit
+roundtrip c1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+req c1_comp.create_surface new:w1
+req c1_wm.get_xdg_surface new:w1_xs o:w1
+req w1_xs.get_toplevel new:w1_t
+req w1_t.set_title s:"str0017"
+req w1_t.set_parent o:w0_t
+req w1.commit
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req c1_shm.create_pool new:w1_buf_pool h:shm:240000:80 i:240000
+req w1_buf_pool.create_buffer new:w1_buf i:0 i:300 i:200 i:1200 u:1
+req w1_buf_pool.create_buffer new:w1_buf i:0 i:300 i:200 i:1200 u:1
+req w0_t.set_app_id s:"str0065"
+req w0_t.set_app_id s:"str0065"
+req w1.attach o:w1_buf i:0 i:0
+req w0.commit
+bind c1 sp0 ext_foreign_toplevel_list_v1 1
+bind c1 sp0x ext_foreign_toplevel_image_capture_source_manager_v1 1
+req w0_t.set_title s:"str0074"
+req w0_t.set_title s:"str0069"
+req w0_t.move o:w1_buf u:$serial
+rawreq w1 9 i:0 o:null i:300 i:200
+req w1.commit
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1_t.set_app_id s:"str0016"
+req w0.commit
+req w1.commit
+req c1_comp.create_surface new:w2
+req c1_wm.get_xdg_surface new:w2_xs o:w2
+req w2_xs.get_toplevel new:w2_t
+req w2_t.set_app_id s:"str0057"
+req w2.commit
+roundtrip c1
+req w2_xs.ack_configure u:$ev:w2_xs.configure.0
+req c1_shm.create_pool new:w2_buf_pool h:shm:240000:80 i:240000
+req w2_buf_pool.create_buffer new:w2_buf i:0 i:300 i:200 i:1200 u:1
+rawreq w2 1 s:null i:0 i:0
+req w2.damage_buffer i:0 i:2147483648 i:300 i:200
+req w2.commit
+req w0_t.set_app_id s:"str0006"
+roundtrip c1
+req w2_xs.ack_configure u:$ev:w2_xs.configure.0
+req w2.commit
+wait 100
+req w1_buf.destroy
+connect c0
+bind c1 v10 ext_foreign_toplevel_list_v1 1
+bind c1 v10 ext_foreign_toplevel_list_v1 1
+bind c0 c0_wftm zwlr_foreign_toplevel_manager_v1 3
+bind c0 c0_seat wl_seat 9
+bind c0 c0_out wl_output 4
+roundtrip c0
+req w1_t.set_app_id s:"A"
+req w1_t.show_window_menu o:c1_wm u:$serial i:$ev:w1_t.configure.0 i:3
+bind c0 c0_comp wl_compositor 6
+req c0_comp.create_surface new:rs
+req c0_comp.create_surface new:rs
+req zwlr_foreign_toplevel_handle_v1_0.activate o:c0_seat
+roundtrip c1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_0.set_maximized
+req w2_t.set_fullscreen o:null
+roundtrip c0
+req c1_shm.release
+rawreq c1_shm 0
+roundtrip c1
+req w0.commit
+req w1.commit
+req w2_t.set_app_id s:"str0075"
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_0.unset_maximized
+req c0_comp.create_region new:o1
+roundtrip c0
+roundtrip c1
+req w0.commit
+req w0_t.set_title s:"str0004"
+req w1.commit
+ipc "title_format %title"
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_1.set_fullscreen o:c0_out
+roundtrip c0
+ipc "move to workspace 2"
+roundtrip c1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+roundtrip c0
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+req w0_t.set_title s:"str0009"
+req w0_t.set_title s:"str0009"
+req w2.commit
+dispatch c0
+req zwlr_foreign_toplevel_handle_v1_1.unset_fullscreen
+roundtrip c0
+roundtrip c1
+rawreq w0 6
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_1.set_fullscreen o:null
+dispatch c2
+roundtrip c1
+req w0.commit
+req w0.commit
+req o1.subtract i:3 i:3 i:2 i:-2147483648
+req w1.commit
+bind c3 fixes0 wl_fixes 1
+req w2.commit
+req w0_t.set_title s:"str0058"
+req zwlr_foreign_toplevel_handle_v1_2.set_minimized
+req c1_comp.create_surface new:surf1
+req c1_wm.get_xdg_surface new:xs1 o:c0_seat
+req xs1.get_toplevel new:tl1
+bind c1 v14 ext_workspace_manager_v1 1
+req surf1.commit
+bind c1 v13 ext_image_copy_capture_manager_v1 1
+roundtrip c1
+req c1_comp.create_surface new:surf2
+req w0_t.set_title s:"../../etc../../etc"
+req c1_wm.get_xdg_surface new:xs2 o:surf2
+req c1_comp.create_surface new:surf3
+req c1_wm.get_xdg_surface new:xs3 o:surf3
+req xs3.get_toplevel new:tl3
+req surf3.commit
+roundtrip c1
+req surf3.set_buffer_scale i:255
+req surf3.commit
+roundtrip c1
+req xs2.get_toplevel new:tl2
+req surf2.commit
+roundtrip c1
+req surf2.set_buffer_scale i:256
+req surf2.commit
+roundtrip c1
+rawreq surf1 8 i:7
+req surf1.commit
+roundtrip c1
+req tl1.move o:w1_buf_pool u:$serial
+roundtrip c0
+roundtrip c1
+req w0.commit
+disconnect c2
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_2.unset_minimized
+roundtrip c0
+roundtrip c1
+req w0.commit
+req w1_t.set_app_id s:"str0016"
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_2.set_rectangle o:rs i:0 i:0 i:50 i:20
+ipc "move scratchpad"
+roundtrip c0
+req c0_comp.create_surface new:surf0
+req c1_wm.get_xdg_surface new:xs0 o:surf0
+bind c1 v11 ext_output_image_capture_source_manager_v1 1
+req w0_t.show_window_menu o:c0_wftm u:$serial i:$ev:w0_t.configure.0 i:$ev:w0_t.configure.0
+ipc "title_format %title"
+req o4.damage_buffer i:0 i:0 i:400 i:300
+bind c1 sp1 zwlr_foreign_toplevel_manager_v1 3
+req o4.commit
+req xs0.get_popup new:o2 o:w1_xs o:tl1
+req xs0.get_toplevel new:tl0
+req surf0.commit
+roundtrip c0
+req surf0.set_buffer_scale i:7
+req tl1.move o:w1_xs u:$serial
+req w0_t.set_app_id s:"wlf"
+req surf0.commit
+roundtrip c0
+roundtrip c1
+req w0.commit
+req w2_t.set_title s:"title"
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_0.activate o:c0_seat
+roundtrip c0
+roundtrip c1
+req w0.commit
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_1.unset_fullscreen
+roundtrip c1
+wait 5
+req w0.commit
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_2.close
+roundtrip c0
+roundtrip c1
+req w2_xs.ack_configure u:$ev:w2_xs.configure.0
+req w0.commit
+wait 100
+req w0.damage_buffer i:0 i:0 i:200 i:150
+req w0.commit
+req w1_xs.ack_configure u:$ev:w2b_xs.configure.0
+req w0.commit
+req w1.commit
+req w2.commit
+req w0_t.set_title s:"renamed"
+req w0_t.set_app_id s:"str0076"
+req w0.commit
+req w1_t.set_parent o:null
+req c1_wm.pong u:$serial
+req w1.commit
+roundtrip c0
+req w2_t.destroy
+roundtrip c1
+roundtrip c0
+req w1_t.set_title s:"str0077"
+req w1_t.set_app_id s:"wlf"
+req c0_seat.get_pointer new:o0
+req zwlr_foreign_toplevel_handle_v1_2.destroy
+req w0_t.set_title s:"../../etc"
+req w1.frame new:o5
+req w0_t.set_title s:"../../etc"
+req zwlr_foreign_toplevel_handle_v1_0.close
+req c0_wftm.stop
+roundtrip c0
+roundtrip c1

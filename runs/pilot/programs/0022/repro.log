@@ -1,0 +1,89 @@
+{
+ "stopped": false,
+ "status": null,
+ "client": [
+  {
+   "program": "programs/0022.wlfz",
+   "exit_code": 0,
+   "client_timeout": false,
+   "elapsed_ms": 18,
+   "stderr": "=== program programs/0022.wlfz (98 ops)\n[0] line 2: connect\n  [ev c0] wl_registry#2.global(1, \"wl_fixes\", 1)\n  [ev c0] wl_registry#2.global(2, \"wl_shm\", 2)\n  [ev c0] wl_registry#2.global(3, \"wl_compositor\", 6)\n  [ev c0] wl_registry#2.global(4, \"wl_subcompositor\", 1)\n  [ev c0] wl_registry#2.global(5, \"wl_data_device_manager\", 3)\n  [ev c0] wl_registry#2.global(6, \"zwlr_gamma_control_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(7, \"zxdg_output_manager_v1\", 3)\n  [ev c0] wl_registry#2.global(8, \"ext_idle_notifier_v1\", 2)\n  [ev c0] wl_registry#2.global(9, \"zwp_idle_inhibit_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(10, \"zwlr_layer_shell_v1\", 5)\n  [ev c0] wl_registry#2.global(11, \"xdg_wm_base\", 5)\n  [ev c0] wl_registry#2.global(12, \"zwp_tablet_manager_v2\", 1)\n  [ev c0] wl_registry#2.global(13, \"org_kde_kwin_server_decoration_manager\", 1)\n  [ev c0] wl_registry#2.global(14, \"zxdg_decoration_manager_v1\", 2)\n  [ev c0] wl_registry#2.global(15, \"zwp_relative_pointer_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(16, \"zwp_pointer_constraints_v1\", 1)\n  [ev c0] wl_registry#2.global(17, \"wp_presentation\", 2)\n  [ev c0] wl_registry#2.global(18, \"wp_alpha_modifier_v1\", 1)\n  [ev c0] wl_registry#2.global(19, \"zwlr_output_manager_v1\", 4)\n  [ev c0] wl_registry#2.global(20, \"zwlr_output_power_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(21, \"zwp_input_method_manager_v2\", 1)\n  [ev c0] wl_registry#2.global(22, \"zwp_text_input_manager_v3\", 1)\n  [ev c0] wl_registry#2.global(23, \"ext_foreign_toplevel_list_v1\", 1)\n  [ev c0] wl_registry#2.global(24, \"zwlr_foreign_toplevel_manager_v1\", 3)\n  [ev c0] wl_registry#2.global(25, \"ext_session_lock_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(26, \"ext_workspace_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(27, \"zwlr_export_dmabuf_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(28, \"zwlr_screencopy_manager_v1\", 3)\n  [ev c0] wl_registry#2.global(29, \"ext_image_copy_capture_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(30, \"zwlr_data_control_manager_v1\", 2)\n  [ev c0] wl_registry#2.global(31, \"ext_data_control_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(32, \"wp_security_context_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(33, \"wp_viewporter\", 1)\n  [ev c0] wl_registry#2.global(34, \"wp_single_pixel_buffer_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(35, \"wp_content_type_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(36, \"wp_fractional_scale_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(37, \"ext_output_image_capture_source_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(38, \"ext_foreign_toplevel_image_capture_source_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(39, \"wp_tearing_control_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(40, \"zxdg_exporter_v1\", 1)\n  [ev c0] wl_registry#2.global(41, \"zxdg_importer_v1\", 1)\n  [ev c0] wl_registry#2.global(42, \"zxdg_exporter_v2\", 1)\n  [ev c0] wl_registry#2.global(43, \"zxdg_importer_v2\", 1)\n  [ev c0] wl_registry#2.global(44, \"xdg_activation_v1\", 1)\n  [ev c0] wl_registry#2.global(45, \"xdg_toplevel_tag_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(46, \"wp_cursor_shape_manager_v1\", 2)\n  [ev c0] wl_registry#2.global(47, \"wp_color_representation_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(48, \"zwp_virtual_keyboard_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(49, \"zwlr_virtual_pointer_manager_v1\", 2)\n  [ev c0] wl_registry#2.global(50, \"zwp_keyboard_shortcuts_inhibit_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(51, \"zwp_pointer_gestures_v1\", 3)\n  [ev c0] wl_registry#2.global(52, \"ext_transient_seat_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(53, \"wl_seat\", 9)\n  [ev c0] wl_registry#2.global(54, \"zwp_primary_selection_device_manager_v1\", 1)\n  [ev c0] wl_registry#2.global(55, \"wl_output\", 4)\n[1] line 3: bind\n    bound xdg_wm_base v5 as c0_wm#3\n[2] line 4: bind\n    bound wl_compositor v6 as c0_comp#4\n[3] line 5: req\n[4] line 6: req\n[5] line 7: req\n[6] line 8: req\n[7] line 9: req\n[8] line 10: roundtrip\n  [ev c0] xdg_wm_base#3.ping(2)\n  [ev c0] xdg_toplevel#7.wm_capabilities(array[4])\n  [ev c0] xdg_toplevel#7.configure(0, 0, array[0])\n  [ev c0] xdg_surface#6.configure(3)\n[9] line 11: req\n[10] line 12: req\n[11] line 13: bind\n    bound wl_shm v2 as c0_shm#8\n[12] line 14: req\n[13] line 15: req\n[14] line 16: req\n[15] line 17: req\n[16] line 18: bind!\n    -> skip:no_client\n[17] line 19: req\n[18] line 20: roundtrip\n  [ev c0] wl_shm#8.format(892420673)\n  [ev c0] wl_shm#8.format(942948929)\n  [ev c0] wl_shm#8.format(808665665)\n  [ev c0] wl_shm#8.format(842089025)\n  [ev c0] wl_shm#8.format(875708993)\n  [ev c0] wl_shm#8.format(892424769)\n  [ev c0] wl_shm#8.format(808669761)\n  [ev c0] wl_shm#8.format(842093121)\n  [ev c0] wl_shm#8.format(0)\n  [ev c0] wl_shm#8.format(944916290)\n  [ev c0] wl_shm#8.format(909199170)\n  [ev c0] wl_shm#8.format(875710274)\n  [ev c0] wl_shm#8.format(875708738)\n  [ev c0] wl_shm#8.format(875714626)\n  [ev c0] wl_shm#8.format(943867730)\n  [ev c0] wl_shm#8.format(909199186)\n  [ev c0] wl_shm#8.format(875710290)\n  [ev c0] wl_shm#8.format(875708754)\n  [ev c0] wl_shm#8.format(875714642)\n  [ev c0] wl_shm#8.format(892420696)\n  [ev c0] wl_shm#8.format(808665688)\n  [ev c0] wl_shm#8.format(842089048)\n  [ev c0] wl_shm#8.format(875709016)\n  [ev c0] wl_shm#8.format(892424792)\n  [ev c0] wl_shm#8.format(808669784)\n  [ev c0] wl_shm#8.format(842093144)\n  [ev c0] wl_shm#8.format(1)\n  [ev c0] wl_surface#5.preferred_buffer_scale(1)\n  [ev c0] xdg_toplevel#7.configure(1276, 773, array[20])\n  [ev c0] xdg_surface#6.configure(4)\n[19] line 21: req\n[20] line 22: req\n[21] line 23: bind\n    bound zxdg_exporter_v1 v1 as c0_exp1#11\n[22] line 24: bind\n    bound zxdg_exporter_v2 v1 as c0_exp2#12\n[23] line 25: req\n[24] line 26: req\n[25] line 27: roundtrip\n  [ev c0] zxdg_exported_v2#13.handle(\"f1bed294a00b521d9106c59809388625\")\n  [ev c0] zxdg_exported_v1#14.handle(\"49326f222b7d73dd2312659f47f5a729\")\n[26] line 28: connect\n  [ev c1] wl_registry#2.global(1, \"wl_fixes\", 1)\n  [ev c1] wl_registry#2.global(2, \"wl_shm\", 2)\n  [ev c1] wl_registry#2.global(3, \"wl_compositor\", 6)\n  [ev c1] wl_registry#2.global(4, \"wl_subcompositor\", 1)\n  [ev c1] wl_registry#2.global(5, \"wl_data_device_manager\", 3)\n  [ev c1] wl_registry#2.global(6, \"zwlr_gamma_control_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(7, \"zxdg_output_manager_v1\", 3)\n  [ev c1] wl_registry#2.global(8, \"ext_idle_notifier_v1\", 2)\n  [ev c1] wl_registry#2.global(9, \"zwp_idle_inhibit_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(10, \"zwlr_layer_shell_v1\", 5)\n  [ev c1] wl_registry#2.global(11, \"xdg_wm_base\", 5)\n  [ev c1] wl_registry#2.global(12, \"zwp_tablet_manager_v2\", 1)\n  [ev c1] wl_registry#2.global(13, \"org_kde_kwin_server_decoration_manager\", 1)\n  [ev c1] wl_registry#2.global(14, \"zxdg_decoration_manager_v1\", 2)\n  [ev c1] wl_registry#2.global(15, \"zwp_relative_pointer_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(16, \"zwp_pointer_constraints_v1\", 1)\n  [ev c1] wl_registry#2.global(17, \"wp_presentation\", 2)\n  [ev c1] wl_registry#2.global(18, \"wp_alpha_modifier_v1\", 1)\n  [ev c1] wl_registry#2.global(19, \"zwlr_output_manager_v1\", 4)\n  [ev c1] wl_registry#2.global(20, \"zwlr_output_power_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(21, \"zwp_input_method_manager_v2\", 1)\n  [ev c1] wl_registry#2.global(22, \"zwp_text_input_manager_v3\", 1)\n  [ev c1] wl_registry#2.global(23, \"ext_foreign_toplevel_list_v1\", 1)\n  [ev c1] wl_registry#2.global(24, \"zwlr_foreign_toplevel_manager_v1\", 3)\n  [ev c1] wl_registry#2.global(25, \"ext_session_lock_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(26, \"ext_workspace_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(27, \"zwlr_export_dmabuf_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(28, \"zwlr_screencopy_manager_v1\", 3)\n  [ev c1] wl_registry#2.global(29, \"ext_image_copy_capture_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(30, \"zwlr_data_control_manager_v1\", 2)\n  [ev c1] wl_registry#2.global(31, \"ext_data_control_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(32, \"wp_security_context_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(33, \"wp_viewporter\", 1)\n  [ev c1] wl_registry#2.global(34, \"wp_single_pixel_buffer_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(35, \"wp_content_type_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(36, \"wp_fractional_scale_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(37, \"ext_output_image_capture_source_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(38, \"ext_foreign_toplevel_image_capture_source_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(39, \"wp_tearing_control_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(40, \"zxdg_exporter_v1\", 1)\n  [ev c1] wl_registry#2.global(41, \"zxdg_importer_v1\", 1)\n  [ev c1] wl_registry#2.global(42, \"zxdg_exporter_v2\", 1)\n  [ev c1] wl_registry#2.global(43, \"zxdg_importer_v2\", 1)\n  [ev c1] wl_registry#2.global(44, \"xdg_activation_v1\", 1)\n  [ev c1] wl_registry#2.global(45, \"xdg_toplevel_tag_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(46, \"wp_cursor_shape_manager_v1\", 2)\n  [ev c1] wl_registry#2.global(47, \"wp_color_representation_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(48, \"zwp_virtual_keyboard_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(49, \"zwlr_virtual_pointer_manager_v1\", 2)\n  [ev c1] wl_registry#2.global(50, \"zwp_keyboard_shortcuts_inhibit_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(51, \"zwp_pointer_gestures_v1\", 3)\n  [ev c1] wl_registry#2.global(52, \"ext_transient_seat_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(53, \"wl_seat\", 9)\n  [ev c1] wl_registry#2.global(54, \"zwp_primary_selection_device_manager_v1\", 1)\n  [ev c1] wl_registry#2.global(55, \"wl_output\", 4)\n[27] line 29: bind\n    bound xdg_wm_base v5 as c1_wm#3\n[28] line 30: bind\n    bound wl_compositor v6 as c1_comp#4\n[29] line 31: req\n[30] line 32: req\n[31] line 33: req\n[32] line 34: req\n    -> skip:iface\n[33] line 35: req\n[34] line 36: req\n[35] line 37: req\n[36] line 38: roundtrip\n  [ev c1] xdg_wm_base#3.ping(5)\n  [ev c1] xdg_toplevel#7.wm_capabilities(array[4])\n  [ev c1] xdg_toplevel#7.configure(0, 0, array[0])\n  [ev c1] xdg_surface#6.configure(6)\n[37] line 39: req\n[38] line 40: req\n[39] line 41: bind\n    bound wl_shm v2 as c1_shm#8\n[40] line 42: req\n[41] line 43: req\n[42] line 44: req\n[43] line 45: req\n[44] line 46: req\n[45] line 47: roundtrip\n  [ev c1] wl_shm#8.format(892420673)\n  [ev c1] wl_shm#8.format(942948929)\n  [ev c1] wl_shm#8.format(808665665)\n  [ev c1] wl_shm#8.format(842089025)\n  [ev c1] wl_shm#8.format(875708993)\n  [ev c1] wl_shm#8.format(892424769)\n  [ev c1] wl_shm#8.format(808669761)\n  [ev c1] wl_shm#8.format(842093121)\n  [ev c1] wl_shm#8.format(0)\n  [ev c1] wl_shm#8.format(944916290)\n  [ev c1] wl_shm#8.format(909199170)\n  [ev c1] wl_shm#8.format(875710274)\n  [ev c1] wl_shm#8.format(875708738)\n  [ev c1] wl_shm#8.format(875714626)\n  [ev c1] wl_shm#8.format(943867730)\n  [ev c1] wl_shm#8.format(909199186)\n  [ev c1] wl_shm#8.format(875710290)\n  [ev c1] wl_shm#8.format(875708754)\n  [ev c1] wl_shm#8.format(875714642)\n  [ev c1] wl_shm#8.format(892420696)\n  [ev c1] wl_shm#8.format(808665688)\n  [ev c1] wl_shm#8.format(842089048)\n  [ev c1] wl_shm#8.format(875709016)\n  [ev c1] wl_shm#8.format(892424792)\n  [ev c1] wl_shm#8.format(808669784)\n  [ev c1] wl_shm#8.format(842093144)\n  [ev c1] wl_shm#8.format(1)\n  [ev c1] wl_surface#5.preferred_buffer_scale(1)\n  [ev c1] xdg_toplevel#7.configure(636, 773, array[20])\n  [ev c1] xdg_surface#6.configure(7)\n[46] line 48: req\n[47] line 49: req\n[48] line 50: bind\n    bound zxdg_importer_v1 v1 as c1_imp1#11\n[49] line 51: bind\n    bound zxdg_importer_v2 v1 as c1_imp2#12\n[50] line 52: req\n[51] line 53: req\n[52] line 54: req\n[53] line 55: req\n[54] line 56: req\n[55] line 57: req\n[56] line 58: req\n[57] line 59: req\n[58] line 60: req\n[59] line 61: roundtrip\n  [ev c1] zxdg_imported_v2#13.destroyed()\n  [ev c1] zxdg_imported_v1#16.destroyed()\n  [ev c1] zxdg_imported_v1#14.destroyed()\n  [ev c1] zxdg_imported_v1#15.destroyed()\n  [ev c1] zxdg_imported_v1#17.destroyed()\n[60] line 62: req\n[61] line 63: roundtrip\n[62] line 64: req\n[63] line 65: roundtrip\n  [ev c1] zxdg_imported_v2#19.destroyed()\n[64] line 66: req\n[65] line 67: req\n[66] line 68: req\n[67] line 69: roundtrip\n[68] line 70: req\n[69] line 71: req\n[70] line 72: req\n[71] line 73: rawreq\n[72] line 74: roundtrip\n[73] line 75: req\n  [libwayland] xdg_wm_base#3: error 0: Cannot reassign role xdg_surface to wl_surface@5, role object still exists\n    dispatch_pending: Protocol error\n    !! c0 protocol error xdg_wm_base#3 code 0: Cannot reassign role xdg_surface to wl_surface@5, role object still exists\n[74] line 76: roundtrip\n    -> skip:conn_dead\n[75] line 77: roundtrip\n[76] line 78: req\n    -> skip:conn_dead\n[77] line 79: roundtrip\n[78] line 80: req\n    -> skip:conn_dead\n[79] line 81: req\n    -> skip:conn_dead\n[80] line 82: roundtrip\n    -> skip:conn_dead\n[81] line 83: roundtrip\n[82] line 84: req\n[83] line 85: req\n[84] line 86: req\n[85] line 87: req\n[86] line 88: roundtrip\n  [ev c1] xdg_wm_base#3.ping(9)\n  [ev c1] xdg_toplevel#22.wm_capabilities(array[4])\n  [ev c1] xdg_toplevel#22.configure(0, 0, array[0])\n  [ev c1] xdg_surface#21.configure(10)\n[87] line 89: req\n[88] line 90: req\n[89] line 91: roundtrip\n[90] line 92: req\n[91] line 93: req\n[92] line 94: req\n[93] line 95: req\n[94] line 96: req\n[95] line 97: req\n    -> skip:conn_dead\n[96] line 98: roundtrip\n  [libwayland] wl_surface#18: error 0: Specified scale value (0) is not positive\n    dispatch_pending: Protocol error\n    !! c1 protocol error wl_surface#18 code 0: Specified scale value (0) is not positive\n[97] line 99: roundtrip\n    -> skip:conn_dead\nresult: {\"program\": \"programs/0022.wlfz\", \"ops_total\": 98, \"ops_executed\": 89, \"skipped\": [[16, \"skip:no_client\"], [32, \"skip:iface\"], [74, \"skip:conn_dead\"], [76, \"skip:conn_dead\"], [78, \"skip:conn_dead\"], [79, \"skip:conn_dead\"], [80, \"skip:conn_dead\"], [95, \"skip:conn_dead\"], [97, \"skip:conn_dead\"]], \"degraded\": [], \"protocol_errors\": [{\"client\": \"c0\", \"op_index\": 73, \"interface\": \"xdg_wm_base\", \"object_id\": 3, \"code\": 0, \"message\": \"Cannot reassign role xdg_surface to wl_surface@5, role object still exists\"}, {\"client\": \"c1\", \"op_index\": 96, \"interface\": \"wl_surface\", \"object_id\": 18, \"code\": 0, \"message\": \"Specified scale value (0) is not positive\"}], \"events_received\": 190, \"timeout\": false, \"connect_failed\": false, \"elapsed_ms\": 9, \"parse_error\": null, \"client_dead\": [], \"ctl_failed\": [], \"lock_leaks\": [], \"compositor_responsive\": null, \"tainted\": [], \"target\": \"sway\"}\n",
+   "result": {
+    "program": "programs/0022.wlfz",
+    "ops_total": 98,
+    "ops_executed": 89,
+    "skipped": [
+     [
+      16,
+      "skip:no_client"
+     ],
+     [
+      32,
+      "skip:iface"
+     ],
+     [
+      74,
+      "skip:conn_dead"
+     ],
+     [
+      76,
+      "skip:conn_dead"
+     ],
+     [
+      78,
+      "skip:conn_dead"
+     ],
+     [
+      79,
+      "skip:conn_dead"
+     ],
+     [
+      80,
+      "skip:conn_dead"
+     ],
+     [
+      95,
+      "skip:conn_dead"
+     ],
+     [
+      97,
+      "skip:conn_dead"
+     ]
+    ],
+    "degraded": [],
+    "protocol_errors": [
+     {
+      "client": "c0",
+      "op_index": 73,
+      "interface": "xdg_wm_base",
+      "object_id": 3,
+      "code": 0,
+      "message": "Cannot reassign role xdg_surface to wl_surface@5, role object still exists"
+     },
+     {
+      "client": "c1",
+      "op_index": 96,
+      "interface": "wl_surface",
+      "object_id": 18,
+      "code": 0,
+      "message": "Specified scale value (0) is not positive"
+     }
+    ],
+    "events_received": 190,
+    "timeout": false,
+    "connect_failed": false,
+    "elapsed_ms": 9,
+    "parse_error": null,
+    "client_dead": [],
+    "ctl_failed": [],
+    "lock_leaks": [],
+    "compositor_responsive": null,
+    "tainted": [],
+    "target": "sway"
+   },
+   "settle": "ok"
+  }
+ ],
+ "target": "sway",
+ "exit_status": null
+}

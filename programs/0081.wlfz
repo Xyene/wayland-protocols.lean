@@ -1,0 +1,138 @@
+
+connect c1
+bind c1 x0 zwlr_data_control_manager_v1 2
+
+connect c0
+bind c0 c0_seat wl_seat 9
+bind c0 c0_vpm zwlr_virtual_pointer_manager_v1 2
+req c0_vpm.create_virtual_pointer o:c0_seat new:c0_vp
+bind c0 c0_vkm zwp_virtual_keyboard_manager_v1 1
+roundtrip c0
+req c0_seat.get_pointer new:c0_ptr
+req c0_seat.get_keyboard new:c0_kbd
+bind c0 c0_wm xdg_wm_base 5
+bind c0 c0_comp wl_compositor 6
+req c0_comp.create_surface new:w0
+req c0_wm.get_xdg_surface new:w0_xs o:w0
+req w0_xs.get_toplevel new:w0_t
+req w0_t.set_title s:"str0095"
+req w0_t.set_app_id s:"str0006"
+req w0.commit
+roundtrip c0
+req c0_wm.pong u:$ev:c0_wm.ping.0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+bind c0 c0_shm wl_shm 2
+req c0_shm.create_pool new:w0_buf_pool h:shm:960000:80 i:960000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:600 i:400 i:2400 u:1
+req w0.attach o:w0_buf i:0 i:0
+req w0.damage_buffer i:0 i:0 i:600 i:400
+req w0.commit
+roundtrip c0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+req c0_vp.motion_absolute u:0 u:150 u:120 u:1280 u:800
+req c0_vp.frame
+req c0_vp.frame
+req c0_vp.motion u:0 f:1 f:1
+req w0_t.show_window_menu o:c0_seat u:$serial i:$ev:w0_t.configure.0 i:$ev:w0_t.configure.0
+req c0_vp.frame
+roundtrip c0
+req c0_vp.button u:1 u:273 u:1
+req c0_vp.button u:1 u:274 u:1
+req c0_vp.frame
+roundtrip c0
+req c0_vp.axis_stop u:2 u:0
+req c0_vp.axis_stop u:2 u:0
+req c0_wm.create_positioner new:pos0
+req c0_vp.axis u:256 u:1 f:-1
+req pos0.set_size i:150 i:200
+req pos0.set_anchor_rect i:100 i:100 i:1 i:1
+req pos0.set_anchor u:8
+req w0_t.show_window_menu o:c0_seat u:$serial i:2147483647 i:256
+req pos0.set_gravity u:8
+req pos0.set_constraint_adjustment u:15
+req w0_buf.destroy
+req c0_comp.create_surface new:m0
+req c0_wm.get_xdg_surface new:m0_xs o:m0
+req m0_xs.get_popup new:m0_p o:w0_xs o:pos0
+req c0_comp.create_region new:o4
+req m0.commit
+roundtrip c0
+req c0_shm.create_pool new:m0_buf_pool h:shm:120000:c0 i:120000
+req m0_buf_pool.create_buffer new:m0_buf i:0 i:150 i:200 i:600 u:1
+req m0.attach o:m0_buf i:0 i:0
+req m0.damage_buffer i:0 i:0 i:150 i:200
+req c0_kbd.release
+roundtrip c0
+req m0_xs.ack_configure u:$ev:m0_xs.configure.0
+req c0_wm.create_positioner new:pos1
+req pos1.set_size i:150 i:100
+bind c1 presentation0 wp_presentation 1
+req pos1.set_anchor_rect i:150 i:20 i:1 i:20
+req pos1.set_anchor u:2
+req w0_t.set_min_size i:2 i:3
+ipc "move up"
+req pos1.set_gravity u:4
+req pos1.set_constraint_adjustment u:15
+req m0.frame new:o1
+req w0.commit
+req c0_comp.create_surface new:m1
+req c0_wm.get_xdg_surface new:m1_xs o:m1
+req m1_xs.get_popup new:m1_p o:m0_xs o:pos1
+req m1_p.grab o:c0_seat u:$ev:c0_ptr.button.0
+req m1.commit
+roundtrip c0
+bind c0 v11 ext_data_control_manager_v1 1
+roundtrip c0
+req m1_xs.ack_configure u:$ev:m1_xs.configure.0
+req m1.damage_buffer i:0 i:0 i:150 i:100
+req m1.commit
+req m0.commit
+roundtrip c0
+req c0_wm.pong u:$serial
+req c0_comp.create_surface new:m2
+req c0_wm.get_xdg_surface new:m2_xs o:m2
+req m2_xs.get_popup new:m2_p o:m1_xs o:pos1
+req m2_p.grab o:c0_seat u:$ev:c0_ptr.button.0
+req m2.commit
+roundtrip c0
+req m2_xs.ack_configure u:$ev:m2_xs.configure.0
+req c0_shm.create_pool new:m2_buf_pool h:shm:60000:c0 i:60000
+bind c1 v12 wp_security_context_manager_v1 1
+req m2_buf_pool.create_buffer new:m2_buf i:0 i:150 i:100 i:600 u:1
+req m2.attach o:m2_buf i:0 i:0
+req m2.damage_buffer i:0 i:0 i:150 i:100
+req m2.commit
+bind c0 v10 ext_foreign_toplevel_list_v1 1
+roundtrip c0
+req m2_p.reposition o:pos0 u:2147483648
+rawreq c0_vp 1 u:0 o:#305419896 o:null u:1280 o:null
+req w0_t.show_window_menu o:c0_seat u:$serial i:$ev:w0_t.configure.0 i:$ev:w0_t.configure.0
+req c0_vp.frame
+req c0_vp.motion u:0 f:1 f:1
+req c0_vp.frame
+roundtrip c0
+req c0_vp.button u:2 u:273 u:0
+req c0_vp.frame
+roundtrip c0
+roundtrip c0
+req m2_p.reposition o:pos1 u:104
+req m2_p.reposition o:pos1 u:104
+req m2_p.reposition o:pos1 u:104
+roundtrip c0
+roundtrip c0
+req m2_p.destroy
+req w0_t.resize o:c0_seat u:$serial u:0
+req c0_vkm.create_virtual_keyboard o:c0_seat new:o3
+req m1_p.destroy
+roundtrip c0
+req m2_xs.get_popup new:o0 o:m0_xs o:pos1
+req m1_xs.get_popup new:o2 o:m0_xs o:pos0
+req o0.grab o:c0_seat u:$serial
+req c0_vp.button u:1 u:272 u:1
+req m0_xs.ack_configure u:$serial
+req c0_vp.frame
+bind c0 viewporter0 wp_viewporter 1
+req c0_vp.button u:2 u:272 u:0
+roundtrip c0
+wait 17

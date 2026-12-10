@@ -1,0 +1,1 @@
+compositor ok | ops=106/171 | protocol_errors=zwlr_layer_shell_v1:0,wl_display:1,wl_registry:0

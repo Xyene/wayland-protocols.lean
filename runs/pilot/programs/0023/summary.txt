@@ -1,0 +1,1 @@
+compositor ok | ops=132/310 | protocol_errors=wl_surface:3,wl_surface:3,wl_surface:3,xdg_wm_base:0

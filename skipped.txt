@@ -1,3 +1,2 @@
-programs/0006.wlfz
 targeted/grab-again.wlfz
 targeted/initial-reposition.wlfz

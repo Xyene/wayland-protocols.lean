@@ -1,0 +1,184 @@
+connect c3
+bind c3 x1 zwlr_virtual_pointer_manager_v1 1
+connect c2
+bind c2 x0 zwlr_foreign_toplevel_manager_v1 3
+
+connect c1
+bind c1 c1_wm xdg_wm_base 5
+bind c1 c1_comp wl_compositor 6
+roundtrip c1
+req c1_wm.pong u:$ev:c1_wm.ping.0
+bind c1 c1_shm wl_shm 2
+req c1_shm.create_pool new:w0_buf_pool h:shm:240000:80 i:240000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:300 i:200 i:1200 u:1
+roundtrip c1
+req c1_comp.create_surface new:o1
+req c1_comp.create_surface new:w1
+req c1_wm.get_xdg_surface new:w1_xs o:w1
+req w1_xs.get_toplevel new:w1_t
+req w1_t.set_app_id s:"str0016"
+req w1.commit
+roundtrip c1
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req c1_shm.create_pool new:w1_buf_pool h:shm:240000:80 i:240000
+req w1_buf_pool.create_buffer new:w1_buf i:0 i:300 i:200 i:1200 u:1
+req w1.attach o:w1_buf i:0 i:0
+req w1.damage_buffer i:0 i:0 i:300 i:200
+req w1.commit
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+req c1_comp.create_surface new:w2
+req c1_wm.get_xdg_surface new:w2_xs o:w2
+req w2_xs.get_toplevel new:w2_t
+req w2_t.set_title s:"str0018"
+req w2_t.set_app_id s:"wlf"
+req w2.commit
+roundtrip c1
+req w2_xs.ack_configure u:$ev:w2_xs.configure.0
+req c1_shm.create_pool new:w2_buf_pool h:shm:240000:80 i:240000
+req w2_buf_pool.create_buffer new:w2_buf i:0 i:300 i:200 i:1200 u:1
+req w2.attach o:w2_buf i:0 i:0
+req w2.damage_buffer i:0 i:0 i:2 i:200
+req o1.commit
+bind c1 v10 zwlr_export_dmabuf_manager_v1 1
+req w2.commit
+roundtrip c1
+req w2_xs.ack_configure u:$ev:w2_xs.configure.0
+connect c0
+dispatch c1
+bind c0 c0_wftm zwlr_foreign_toplevel_manager_v1 3
+bind c0 c0_seat wl_seat 9
+bind c0 c0_out wl_output 4
+bind c0 v12 zxdg_importer_v1 1
+roundtrip c0
+roundtrip c1
+roundtrip c1
+bind c0 c0_comp wl_compositor 6
+req c0_comp.create_surface new:rs
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_0.activate o:c0_seat
+roundtrip c0
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+req w2_xs.ack_configure u:$ev:w2_xs.configure.0
+dispatch c1
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_0.set_maximized
+roundtrip c0
+roundtrip c1
+req o1.frame new:o4
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_0.unset_maximized
+roundtrip c0
+roundtrip c1
+req w1.commit
+req w2.commit
+rawreq zwlr_foreign_toplevel_handle_v1_1 0 o:c0_out
+roundtrip c0
+req w1_buf.destroy
+raw c1 00
+ipc "workspace next"
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_1.unset_fullscreen
+roundtrip c0
+roundtrip c1
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_1.set_fullscreen o:null
+req zwlr_foreign_toplevel_handle_v1_1.set_fullscreen o:null
+req zwlr_foreign_toplevel_handle_v1_1.set_fullscreen o:null
+req c0_comp.create_surface new:surf0
+req c1_wm.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+req surf0.commit
+req c0_comp.create_surface new:surf1
+req c1_wm.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c0
+req surf1.set_buffer_scale i:2147483647
+req surf1.commit
+bind c1 v11 zwp_pointer_gestures_v1 2
+roundtrip c0
+roundtrip c0
+req surf0.set_buffer_scale i:2
+req surf0.commit
+roundtrip c0
+rawreq zwlr_foreign_toplevel_handle_v1_1 0 i:2147483647
+roundtrip c0
+roundtrip c1
+req c1_wm.create_positioner new:sp0
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_2.set_minimized
+roundtrip c0
+req tl1.set_maximized
+roundtrip c1
+req w1.commit
+req w2.commit
+req w2.commit
+req tl0.move o:w0_buf u:$serial
+req zwlr_foreign_toplevel_handle_v1_2.unset_minimized
+roundtrip c0
+roundtrip c1
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_2.set_rectangle o:rs i:0 i:0 i:50 i:20
+roundtrip c0
+roundtrip c1
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_0.activate o:c0_seat
+req zwlr_foreign_toplevel_handle_v1_0.activate o:c0_seat
+req zwlr_foreign_toplevel_handle_v1_0.activate o:c0_seat
+roundtrip c0
+roundtrip c1
+req w1.commit
+req w2.commit
+ipc "layout stacking"
+req zwlr_foreign_toplevel_handle_v1_1.unset_fullscreen
+req w2_xs.ack_configure u:$ev:w0_xs.configure.0
+req zwlr_foreign_toplevel_handle_v1_1.unset_fullscreen
+req zwlr_foreign_toplevel_handle_v1_1.unset_fullscreen
+roundtrip c0
+roundtrip c1
+req xs1.get_popup new:o3 o:w2_xs o:sp0
+req w1.commit
+req w2.commit
+req zwlr_foreign_toplevel_handle_v1_2.close
+roundtrip c0
+roundtrip c1
+req w1.commit
+req c1_comp.create_surface new:surf2
+req c1_wm.get_xdg_surface new:xs2 o:surf2
+req xs2.get_toplevel new:tl2
+req tl2.show_window_menu o:w0_buf_pool u:$serial i:-256 i:2147483647
+req surf2.commit
+roundtrip c1
+req surf2.set_buffer_scale i:3
+req surf2.commit
+roundtrip c1
+req w2.commit
+req w1_t.set_parent o:null
+req w1.commit
+roundtrip c1
+roundtrip c0
+roundtrip c0
+req w2_t.destroy
+roundtrip c1
+roundtrip c0
+req w1_xs.get_toplevel new:o0
+req zwlr_foreign_toplevel_handle_v1_2.destroy
+req zwlr_foreign_toplevel_handle_v1_0.close
+req c0_wftm.stop
+req w0_buf_pool.create_buffer new:o2 i:256 i:7 i:1 i:100 u:2147483648
+roundtrip c0
+req w2.commit
+roundtrip c1

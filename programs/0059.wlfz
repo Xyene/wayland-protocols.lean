@@ -1,0 +1,101 @@
+
+connect c2
+bind c2 x1 wp_security_context_manager_v1 1
+connect c1
+bind c1 presentation0 wp_presentation 1
+bind c1 x0 zwp_relative_pointer_manager_v1 1
+req x0.get_relative_pointer new:o17 o:x0
+connect c0
+bind c0 v11 zwp_idle_inhibit_manager_v1 1
+bind c0 compositor0 wl_compositor 6
+bind c0 v10 zwlr_gamma_control_manager_v1 1
+bind c0 v12 zwlr_layer_shell_v1 3
+req compositor0.create_surface new:o0
+roundtrip c0
+req presentation0.destroy
+rawreq presentation0 1
+req v11.create_inhibitor new:o1 o:o0
+roundtrip c2
+ipc "floating toggle"
+roundtrip c0
+req v10.get_gamma_control new:o16 o:v12
+req v12.get_layer_surface new:o2 o:o0 o:null u:0 s:"str0091"
+req v12.get_layer_surface new:o3 o:o0 o:null u:0 s:"str0001"
+req v10.get_gamma_control new:o4 o:v11
+req v10.get_gamma_control new:o5 o:o2
+req o3.get_popup o:o5
+roundtrip c0
+req o3.set_keyboard_interactivity u:3
+bind c0 wm0 xdg_wm_base 5
+req o3.ack_configure u:$serial
+req v11.create_inhibitor new:o13 o:wm0
+req compositor0.create_surface new:surf0
+req o3.destroy
+rawreq o3 1
+req o2.set_keyboard_interactivity u:100
+req wm0.get_xdg_surface new:xs0 o:surf0
+req o2.set_keyboard_interactivity u:3
+req xs0.get_toplevel new:tl0
+req surf0.commit
+roundtrip c0
+req o1.destroy
+req surf0.commit
+roundtrip c0
+roundtrip c0
+req o5.set_gamma h:pipe_r
+req v10.get_gamma_control new:o6 o:compositor0
+req o3.ack_configure u:0
+roundtrip c0
+req o5.set_gamma h:devnull
+req v10.get_gamma_control new:o7 o:o5
+req o0.frame new:o8
+req o6.set_gamma h:shm:65536
+req o7.set_gamma h:pipe_r
+req v11.create_inhibitor new:o9 o:o0
+req o2.set_keyboard_interactivity u:3
+dispatch c1
+req o2.set_layer u:7
+req o2.set_keyboard_interactivity u:3
+req o2.set_keyboard_interactivity u:3
+req o0.destroy
+rawreq o0 6
+req v12.get_layer_surface new:o10 o:o0 o:null u:100 s:"str0002"
+rawreq o2 9 u:0
+req o10.set_margin i:2147483648 i:2147483647 i:255 i:256
+req v10.get_gamma_control new:o11 o:o10
+req v10.get_gamma_control new:o12 o:o5
+req wm0.create_positioner new:o18
+ipc "fullscreen disable"
+req o6.set_gamma h:pipe_w
+wait 0
+bind c0 v13 zwlr_layer_shell_v1 1
+disconnect c2
+req o10.set_margin i:7 i:2 i:1 i:-256
+req o12.set_gamma h:shm_ro:4096
+req o4.set_gamma h:shm:65536
+req o4.set_gamma h:shm_ro:4096
+roundtrip c0
+req o2.set_anchor u:256
+req o3.set_margin i:3 i:-256 i:7 i:0
+req o9.destroy
+req o18.set_anchor_rect i:2 i:3 i:65535 i:255
+req o0.set_opaque_region o:null
+roundtrip c0
+req o5.set_gamma h:pipe_w
+req o12.set_gamma h:keymap
+req wm0.get_xdg_surface new:sp0 o:surf0
+req sp0.get_toplevel new:sp0x
+req sp0x.set_title s:"str0003"
+req o5.set_gamma h:pipe_r
+req o12.set_gamma h:keymap
+req v11.create_inhibitor new:o15 o:o0
+req v10.get_gamma_control new:o14 o:o10
+req v10.get_gamma_control new:o14 o:o10
+req v10.get_gamma_control new:o14 o:o10
+req o11.set_gamma h:keymap
+req o10.set_keyboard_interactivity u:256
+req o18.destroy
+rawreq o18 5
+req surf0.set_buffer_scale i:7
+req o12.set_gamma h:shm:0
+roundtrip c0

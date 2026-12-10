@@ -1,0 +1,187 @@
+connect c3
+bind c0 comp0 wl_compositor 6
+bind c0 wm0 xdg_wm_base 5
+req comp0.create_surface new:surf1
+req wm0.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c0
+req surf1.set_buffer_scale i:7
+req surf1.commit
+roundtrip c0
+bind! c2 bad0 wp_viewporter 6
+bind c3 x0 zwp_text_input_manager_v3 1
+
+connect c0
+bind c0 c0_seat wl_seat 9
+roundtrip c0
+connect c1
+bind c1 c1_tim zwp_text_input_manager_v3 1
+bind c1 c1_seat wl_seat 9
+req c1_tim.get_text_input new:o0 o:c1_seat
+req c1_tim.get_text_input new:tia o:c1_seat
+bind c0 c0_imm zwp_input_method_manager_v2 1
+req c1_tim.get_text_input new:tia o:tl1
+bind c1 c1_comp wl_compositor 6
+bind c1 c1_comp wl_compositor 6
+ipc "layout tabbed"
+req c0_imm.get_input_method o:c0_seat new:o10
+bind c1 c1_wm xdg_wm_base 5
+req c1_comp.create_surface new:wa
+req c1_wm.get_xdg_surface new:wa_xs o:wa
+req wa_xs.get_toplevel new:wa_t
+req wa_t.set_title s:"str0084"
+req c1_tim.get_text_input new:o4 o:c1_seat
+req c1_tim.get_text_input new:o4 o:c1_seat
+req comp0.create_surface new:o8
+req xs1.get_toplevel new:o5
+req c1_tim.get_text_input new:o4 o:c1_seat
+req wa_t.set_app_id s:"str0012"
+bind c2 v13 wp_alpha_modifier_v1 1
+req x0.destroy
+req x0.destroy
+req comp0.create_surface new:surf5
+bind c1 v15 ext_workspace_manager_v1 1
+req wm0.get_xdg_surface new:xs5 o:surf5
+req xs5.get_toplevel new:tl5
+req surf5.commit
+req c1_wm.create_positioner new:o12
+roundtrip c0
+req wm0.create_positioner new:o13
+req surf5.set_buffer_scale i:2
+req surf5.commit
+roundtrip c0
+rawreq x0 1
+req wa.commit
+roundtrip c1
+bind c1 sp0 zwp_text_input_manager_v3 1
+bind c1 sp0 wl_seat 9
+req c1_wm.pong u:$ev:c1_wm.ping.0
+req wa_xs.ack_configure u:$ev:wa_xs.configure.0
+bind c1 c1_shm wl_shm 2
+req c1_comp.create_surface new:surf2
+req c1_wm.get_xdg_surface new:xs2 o:c1_shm
+req xs1.get_popup new:o11 o:xs1 o:c0_imm
+req xs2.get_toplevel new:tl2
+roundtrip c1
+req surf2.set_buffer_scale i:2147483647
+req surf2.commit
+roundtrip c1
+req c1_shm.create_pool new:wa_buf_pool h:shm:240000:80 i:240000
+req c0_seat.get_touch new:o1
+req wa_buf_pool.create_buffer new:wa_buf i:0 i:300 i:199 i:1200 u:1
+req c1_tim.get_text_input new:o3 o:c1_seat
+req c1_tim.get_text_input new:o3 o:c1_seat
+req c1_tim.get_text_input new:o3 o:c1_seat
+req wa.attach o:wa_buf i:0 i:0
+req c0_seat.get_keyboard new:o6
+req wa.damage_buffer i:0 i:0 i:300 i:200
+req wa.commit
+roundtrip c1
+req wa_xs.ack_configure u:$ev:wa_xs.configure.0
+req wa.commit
+roundtrip c1
+req tia.enable
+rawreq tia 7
+roundtrip c1
+connect c2
+bind c2 c2_tim zwp_text_input_manager_v3 1
+bind c2 c2_tim zwp_text_input_manager_v3 1
+ipc "layout toggle split"
+req c2_tim.destroy
+rawreq c2_tim 1
+bind c2 c2_seat wl_seat 9
+bind c2 c2_seat wl_seat 9
+bind c1 v12 zwlr_data_control_manager_v1 2
+ipc "focus right"
+bind! c3 bad1 zxdg_importer_v1 0
+req c2_tim.get_text_input new:tib o:c2_seat
+bind c2 c2_wm xdg_wm_base 5
+bind c2 c2_comp wl_compositor 6
+req c2_comp.create_surface new:wb
+req wb.commit
+roundtrip c2
+ipc "workspace prev"
+req xs2.destroy
+rawreq xs2 1
+req c2_wm.pong u:$ev:c2_wm.ping.0
+bind c2 c2_shm wl_shm 2
+ipc "focus left"
+req c2_shm.create_pool new:wb_buf_pool h:shm:240000:80 i:240000
+req wb_buf_pool.create_buffer new:wb_buf i:0 i:300 i:200 i:1200 u:1
+disconnect c3
+bind c2 v10 wp_content_type_manager_v1 1
+req wb.attach o:wb_buf i:0 i:0
+req tib.destroy
+rawreq tib 8
+rawreq c2_comp 0 new:surf0:wl_output:99
+req c1_wm.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+req surf0.commit
+roundtrip c2
+req surf0.set_buffer_scale i:7
+roundtrip c2
+req wb.damage_buffer i:0 i:0 i:300 i:200
+req wb.commit
+roundtrip c2
+req wb.commit
+roundtrip c2
+req surf0.commit
+bind c2 v14 wp_tearing_control_manager_v1 1
+req tib.enable
+req tib.commit
+roundtrip c2
+roundtrip c0
+disconnect c2
+bind c0 c0_comp wl_compositor 6
+req o4.set_surrounding_text s:"str0017" i:2 i:2147483647
+req c2_comp.create_surface new:surf3
+req c1_wm.get_xdg_surface new:xs3 o:surf3
+req surf3.commit
+req comp0.create_surface new:surf4
+req c1_wm.get_xdg_surface new:xs4 o:surf4
+req xs4.get_toplevel new:tl4
+req surf4.commit
+roundtrip c0
+req surf4.set_buffer_scale i:7
+req surf4.commit
+roundtrip c0
+roundtrip c2
+req surf3.set_buffer_scale i:0
+req wm0.create_positioner new:o9
+req surf3.commit
+roundtrip c2
+bind c2 v11 zwlr_layer_shell_v1 2
+req c0_comp.create_surface new:ims
+bind c0 c0_shm wl_shm 2
+roundtrip c1
+bind c0 c0_shm wl_shm 2
+ipc "focus right"
+req o0.disable
+req c0_shm.create_pool new:imsb_pool h:shm:12000:f0 i:12000
+roundtrip c0
+req imsb_pool.create_buffer new:imsb i:0 i:100 i:30 i:400 u:1
+rawreq ims 1 o:imsb a: i:0
+req ims.damage_buffer i:16 i:0 i:100 i:30
+req ims.commit
+ipc "focus left"
+roundtrip c1
+ipc "resize grow width 50 px"
+ipc "focus right"
+roundtrip c2
+roundtrip c0
+roundtrip c0
+req xs3.get_toplevel new:tl3
+req c1_tim.destroy
+rawreq c1_tim 1
+req c1_seat.get_touch new:o2
+ipc "resize grow width 50 px"
+roundtrip c0
+roundtrip c2
+ipc "kill"
+roundtrip c0
+req xs3.get_popup new:o7 o:wa_xs o:o4
+disconnect c0
+roundtrip c1
+req sp0.release
+rawreq sp0 65535

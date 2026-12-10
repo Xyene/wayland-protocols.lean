@@ -1,0 +1,1 @@
+compositor ok | ops=220/283 | protocol_errors=wl_display:0,wl_display:0,wl_registry:0

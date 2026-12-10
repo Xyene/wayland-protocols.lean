@@ -1,0 +1,265 @@
+
+connect c3
+bind c3 x1 zwp_relative_pointer_manager_v1 1
+connect c2
+bind c2 x0 xdg_wm_base 1
+ipc "border pixel 2"
+
+connect c0
+ipc "border normal"
+bind c0 c0_wm xdg_wm_base 5
+bind c0 c0_comp wl_compositor 6
+req c0_comp.create_surface new:w0
+req c0_wm.get_xdg_surface new:w0_xs o:w0
+req w0_xs.get_toplevel new:w0_t
+rawreq w0_t 2 o:#305419896
+req w0_t.set_app_id s:"str0060"
+req w0.commit
+roundtrip c0
+req c0_wm.pong u:$ev:c0_wm.ping.0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+bind c0 c0_shm wl_shm 2
+req c0_shm.create_pool new:w0_buf_pool h:shm:240000:80 i:240000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:300 i:200 i:1200 u:1
+req w0.attach o:w0_buf i:0 i:0
+req w0.damage_buffer i:0 i:0 i:7 i:200
+req w0.commit
+roundtrip c0
+req w0_xs.ack_configure u:65535
+req w0.commit
+req c0_comp.create_surface new:w1
+req c0_wm.get_xdg_surface new:w1_xs o:w1
+req w1_xs.get_toplevel new:w1_t
+req w1_t.set_title s:"str0061"
+req w1_t.set_app_id s:"role"
+req w1.commit
+roundtrip c0
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+roundtrip c0
+req c0_shm.create_pool new:w1_buf_pool h:shm:240000:80 i:240000
+req w1_buf_pool.resize i:-1
+req w1_buf_pool.create_buffer new:w1_buf i:0 i:300 i:200 i:1200 u:1
+req w1.attach o:w1_buf i:0 i:0
+roundtrip c0
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w0_xs.ack_configure u:2147483648
+req w1.commit
+connect c1
+bind c1 c1_wm xdg_wm_base 5
+bind c1 v13 ext_data_control_manager_v1 1
+bind c1 c1_comp wl_compositor 6
+req c1_comp.create_surface new:w2
+req c1_wm.get_xdg_surface new:w2_xs o:w2
+req w2_xs.get_toplevel new:w2_t
+req w2_t.set_title s:"str0062"
+req c1_comp.create_surface new:surf4
+req x0.get_xdg_surface new:xs4 o:surf4
+req xs4.get_toplevel new:tl4
+req surf4.commit
+roundtrip c1
+req surf4.set_buffer_scale i:7
+req surf4.commit
+req w0_xs.ack_configure u:$serial
+roundtrip c1
+req w2_t.set_app_id s:"str0063"
+req w2.commit
+wait 20
+roundtrip c1
+req c1_wm.pong u:$ev:c1_wm.ping.0
+req c0_comp.create_surface new:o2
+req w0.frame new:o5
+req w2_xs.ack_configure u:$ev:w2_xs.configure.0
+bind c1 c1_shm wl_shm 2
+ipc "floating enable"
+req w2_t.move o:c1_shm u:$serial
+req c1_shm.create_pool new:w2_buf_pool h:shm:240000:80 i:240000
+bind c1 output0 wl_output 4
+req w2_buf_pool.create_buffer new:w2_buf i:0 i:300 i:200 i:1200 u:1
+disconnect c0
+req w2.attach o:w2_buf i:0 i:0
+req w2.damage_buffer i:0 i:0 i:300 i:200
+req w2.commit
+roundtrip c1
+req c1_comp.create_surface new:surf1
+req c1_wm.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c1
+req surf1.set_buffer_scale i:7
+req surf1.commit
+roundtrip c1
+req w2_xs.ack_configure u:$ev:w2_xs.configure.0
+req w2.commit
+req surf4.set_input_region o:null
+ipc "fullscreen enable"
+ipc "fullscreen enable"
+wait 15
+ipc "floating toggle"
+roundtrip c1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+rawreq w1_xs 4 u:$ev:w1_xs.configure.0
+req w1.commit
+wait 15
+ipc "border none"
+roundtrip c1
+req w0_xs.ack_configure u:3
+req w0.commit
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+ipc "fullscreen disable"
+ipc "border none"
+ipc "border none"
+wait 15
+roundtrip c1
+ipc "border normal"
+ipc "border normal"
+ipc "border normal"
+req w0.commit
+req c1_comp.create_surface new:surf3
+req c1_wm.get_xdg_surface new:xs3 o:surf3
+req xs3.get_toplevel new:tl3
+req surf3.commit
+roundtrip c1
+req surf3.set_buffer_scale i:2
+req surf3.commit
+roundtrip c1
+req w1.commit
+ipc "move container to workspace 2"
+wait 15
+roundtrip c1
+req w0.commit
+req w1.commit
+ipc "workspace 2"
+wait 15
+roundtrip c1
+req w0_buf.destroy
+req w0.commit
+req w1.commit
+req c1_comp.create_surface new:surf0
+req c1_wm.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+bind c1 manager0 wl_data_device_manager 1
+req surf0.commit
+roundtrip c1
+req surf0.set_buffer_scale i:512
+req surf0.commit
+ipc "floating toggle"
+ipc "floating toggle"
+wait 15
+bind c1 v14 ext_session_lock_manager_v1 1
+roundtrip c1
+req w0.commit
+req c0_wm.create_positioner new:o1
+req w1.commit
+ipc "sticky enable"
+wait 15
+ipc "kill"
+roundtrip c1
+req w0.commit
+bind c1 v16 zwp_idle_inhibit_manager_v1 1
+ipc "border normal"
+ipc "border normal"
+req w1.commit
+ipc "workspace 1"
+wait 15
+roundtrip c1
+req w0.commit
+req w1.commit
+ipc "move container to workspace 2"
+wait 15
+roundtrip c1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+ipc "workspace back_and_forth"
+wait 15
+roundtrip c1
+bind c1 shm0 wl_shm 1
+ipc "move to workspace 2"
+ipc "move to workspace 2"
+ipc "move to workspace 2"
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w2_t.set_fullscreen o:output0
+req w1.commit
+ipc "fullscreen toggle"
+ipc "fullscreen toggle"
+wait 15
+roundtrip c1
+req w0.commit
+req xs0.get_popup new:o3 o:xs1 o:xs0
+req w1.commit
+ipc "move left"
+ipc "border normal"
+ipc "move left"
+ipc "move left"
+roundtrip c1
+req w0.commit
+req w1.commit
+req tl3.show_window_menu o:w2_t u:$serial i:$ev:tl3.configure.0 i:$ev:tl3.configure.0
+ipc "swap container with con_id 1"
+wait 15
+ipc "move to workspace 2"
+roundtrip c1
+req w0.commit
+req w1.commit
+ipc "layout tabbed"
+wait 15
+ipc "move right"
+roundtrip c1
+req w0.commit
+ipc "move to workspace 2"
+req w1.commit
+ipc "workspace 3"
+wait 15
+bind c1 v10 zwlr_output_power_manager_v1 1
+roundtrip c1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+ipc "move workspace to output right"
+req o1.destroy
+rawreq o1 9
+wait 5
+ipc "move workspace to output right"
+wait 15
+ipc "workspace number 3"
+ipc "workspace number 3"
+roundtrip c1
+req c1_comp.create_surface new:surf2
+req c1_wm.get_xdg_surface new:xs2 o:surf2
+req xs2.get_toplevel new:tl2
+req surf2.commit
+roundtrip c1
+req surf2.set_buffer_scale i:-1
+req surf2.commit
+ipc "workspace number 3"
+roundtrip c1
+req w0.commit
+req w1.commit
+req c1_wm.get_xdg_surface new:sp1 o:surf0
+req sp1.get_toplevel new:sp1x
+roundtrip c1
+ipc "workspace 1"
+wait 15
+roundtrip c1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+bind c2 v17 zwp_pointer_constraints_v1 1
+req w0.commit
+req w1.commit
+ipc "kill"
+wait 100
+bind c1 sp0 wl_shm 2
+req sp0.create_pool new:sp0 h:shm:240000:80 i:240000
+req sp0.create_buffer new:sp0 i:0 i:300 i:200 i:1200 u:1
+req surf3.set_buffer_transform i:5
+req w0.attach o:sp0 i:0 i:0
+wait 15
+roundtrip c1
+req w2_buf_pool.create_buffer new:o0 i:-1 i:1 i:255 i:65535 u:2
+req w2_buf_pool.create_buffer new:o4 i:100 i:-1 i:3 i:2147483647 u:808670798
+req w0.commit
+rawreq w1 6

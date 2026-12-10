@@ -1,0 +1,198 @@
+
+connect c3
+bind c3 x0 zwlr_foreign_toplevel_manager_v1 3
+dispatch c3
+
+connect c2
+bind c2 c2_seat wl_seat 9
+bind c3 v10 wp_tearing_control_manager_v1 1
+bind c2 c2_vpm zwlr_virtual_pointer_manager_v1 2
+req x0.stop
+req c2_vpm.create_virtual_pointer o:c2_seat new:c2_vp
+wait 5
+req c2_seat.get_pointer new:o11
+roundtrip c2
+connect c0
+bind c0 c0_ddm wl_data_device_manager 3
+connect c1
+bind c1 c1_ddm wl_data_device_manager 3
+bind c0 c0_seat wl_seat 9
+req c0_seat.get_pointer new:c0_ptr
+req c0_seat.get_keyboard new:c0_kbd
+bind c1 c1_seat wl_seat 9
+ipc "layout stacking"
+req c1_seat.get_pointer new:c1_ptr
+req c1_seat.get_keyboard new:c1_kbd
+req c1_ddm.get_data_device new:o13 o:c1_seat
+req c1_ddm.get_data_device new:o3 o:c1_seat
+req c1_ddm.get_data_device new:o3 o:c1_seat
+req c1_ddm.get_data_device new:o3 o:c1_seat
+req c1_ddm.get_data_device new:o3 o:c1_seat
+req c1_ddm.get_data_device new:o3 o:c1_seat
+req c0_ddm.get_data_device new:dd0 o:c0_seat
+req c0_ddm.get_data_device new:dd0 o:c0_seat
+req c1_ddm.get_data_device new:dd1 o:c1_seat
+bind c0 c0_comp wl_compositor 6
+req c0_comp.create_surface new:w0
+rawreq w0 6
+roundtrip c0
+roundtrip c0
+bind c0 c0_shm wl_shm 2
+req c0_shm.create_pool new:w0_buf_pool h:shm:240000:80 i:240000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:300 i:200 i:1200 u:1
+req w0.attach o:w0_buf i:0 i:0
+req w0.damage_buffer i:0 i:0 i:300 i:200
+req c2_seat.get_pointer new:o12
+req c1_ddm.get_data_device new:o8 o:c1_seat
+req w0.commit
+roundtrip c0
+req w0.commit
+req c1_kbd.release
+roundtrip c0
+req c1_ddm.get_data_device new:o2 o:c1_seat
+req c1_ddm.get_data_device new:o2 o:v10
+req c1_ddm.get_data_device new:o2 o:c1_seat
+req c1_ddm.get_data_device new:o2 o:c1_seat
+req dd0.set_selection o:null u:$serial
+bind c1 c1_comp wl_compositor 6
+bind c1 c1_wm xdg_wm_base 5
+req c1_comp.create_surface new:w1
+req c1_wm.get_xdg_surface new:w1_xs o:w1
+req dd1.set_selection o:null u:$serial
+req w1_xs.get_toplevel new:w1_t
+bind c1 v13 zwlr_export_dmabuf_manager_v1 1
+req w1_t.set_title s:"str0081"
+req w1_t.set_app_id s:"str0016"
+req w1.commit
+roundtrip c1
+req c1_wm.pong u:65536
+req c0_comp.create_surface new:surf4
+req surf4.commit
+roundtrip c0
+req surf4.set_buffer_scale i:7
+req surf4.commit
+roundtrip c0
+req c1_comp.create_surface new:surf1
+req c1_kbd.release
+ipc "border pixel 2"
+req c0_ddm.get_data_device new:dd0 o:c0_seat
+req c1_ddm.get_data_device new:o4 o:c1_seat
+req c1_ddm.get_data_device new:o4 o:c1_seat
+req w0.offset i:-1 i:-256
+req surf1.commit
+roundtrip c1
+rawreq surf1 8 i:3
+req surf1.commit
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+bind c1 c1_shm wl_shm 2
+req c1_shm.create_pool new:w1_buf_pool h:shm:240000:80 i:240000
+req c0_comp.create_region new:o0
+req c2_vp.axis u:65535 u:0 f:1
+req w1_buf_pool.create_buffer new:w1_buf i:0 i:300 i:200 i:1200 u:1
+req w1.attach o:w1_buf i:0 i:0
+bind c1 v12 ext_foreign_toplevel_image_capture_source_manager_v1 1
+req w1.damage_buffer i:0 i:0 i:300 i:200
+req w1.commit
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1_buf.destroy
+req w1.commit
+roundtrip c1
+req c0_ddm.create_data_source new:src0
+roundtrip c1
+bind c1 u0_comp wl_compositor 6
+bind c1 u0_shm wl_shm 2
+req u0_shm.create_pool new:u0_pool h:shm:364544:80 i:364544
+req u0_pool.create_buffer new:u0_g0 i:0 i:320 i:48 i:1280 u:0
+req u0_pool.create_buffer new:u0_g1 i:61440 i:200 i:240 i:800 u:1
+req u0_pool.create_buffer new:u0_b0 i:253952 i:199 i:30 i:398 u:909199170
+req u0_pool.create_buffer new:u0_b1 i:266240 i:241 i:200 i:482 u:909199186
+bind c1 u0_wm xdg_wm_base 5
+req u0_comp.create_surface new:u0_surf
+req u0_wm.get_xdg_surface new:u0_surf_xs o:u0_surf
+req u0_surf_xs.get_toplevel new:u0_surf_tl
+req u0_surf_tl.set_title s:"str0020"
+req u0_surf.commit
+roundtrip c1
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_surf.attach o:u0_g0 i:0 i:0
+req u0_surf.damage_buffer i:0 i:0 i:320 i:48
+req u0_surf.commit
+roundtrip c1
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_surf.commit
+roundtrip c1
+bind c1 u0_subc wl_subcompositor 1
+req u0_comp.create_surface new:u0_child
+req u0_subc.get_subsurface new:u0_sub o:u0_child o:u0_surf
+req u0_sub.set_position i:40 i:0
+req u0_sub.set_desync
+bind c1 u0_vpr wp_viewporter 1
+req u0_vpr.get_viewport new:u0_vp o:u0_child
+req u0_child.attach o:u0_g1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:200 i:240
+req u0_child.commit
+req u0_surf.commit
+roundtrip c1
+req u0_child.attach o:u0_b1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:241 i:200
+req u0_vp.set_destination i:1280 i:30
+req u0_child.commit
+req u0_surf.commit
+roundtrip c1
+wait 17
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+roundtrip c1
+req src0.offer s:"text/plain;charset=utf-8"
+req src0.offer s:"str0082"
+req src0.offer s:"str0019"
+req dd0.set_selection o:src0 u:$ev:c0_kbd.enter.0
+ipc "focus up"
+roundtrip c0
+req c0_comp.create_surface new:surf3
+req w0_buf_pool.create_buffer new:o10 i:65535 i:2147483648 i:255 i:-1 u:842224199
+rawreq surf4 11
+req c1_comp.create_region new:o5
+bind! c1 bad0 wp_color_representation_manager_v1 0
+disconnect c0
+req surf3.commit
+req c1_ddm.get_data_device new:o6 o:c1_seat
+ipc "focus left"
+req surf3.set_buffer_scale i:0
+req surf3.commit
+disconnect c2
+roundtrip c1
+rawreq wl_data_offer_0 0 o:null a:
+req dd1.set_selection o:o3 u:$serial
+roundtrip c1
+req c0_comp.create_surface new:surf2
+req o8.set_selection o:c1_seat u:$serial
+req o8.set_selection o:null u:65535
+req surf2.commit
+req surf2.set_buffer_scale i:7
+req surf2.commit
+req w1_xs.get_popup new:o9 o:w1_xs o:o4
+req wl_data_offer_0.receive s:"str0083" h:pipe_w
+req wl_data_offer_0.receive s:"str0019" h:pipe_w
+req c1_ddm.create_data_source new:src1
+roundtrip c1
+req src1.offer s:"text/uri-list"
+req dd1.set_selection o:src1 u:100
+roundtrip c1
+req c0_comp.create_surface new:surf0
+req surf0.commit
+raw c3 00
+req o2.set_selection o:src1 u:65535
+req o2.set_selection o:src1 u:65535
+req surf0.set_buffer_scale i:7
+req c1_ddm.create_data_source new:o7
+req surf0.commit
+wait 0
+rawreq o8 9 o:#48879
+req c0_comp.create_surface new:o1
+req dd1.set_selection o:null u:$ev:c1_kbd.enter.0
+req dd1.set_selection o:null u:$ev:c1_kbd.enter.0
+roundtrip c1
+req dd0.release
+req src0.destroy

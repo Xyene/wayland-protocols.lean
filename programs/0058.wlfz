@@ -1,0 +1,191 @@
+
+connect c2
+bind c2 c2_seat wl_seat 9
+bind c2 c2_vpm zwlr_virtual_pointer_manager_v1 2
+req c2_vpm.create_virtual_pointer o:c2_seat new:c2_vp
+bind c2 c2_vkm zwp_virtual_keyboard_manager_v1 1
+req c2_vkm.create_virtual_keyboard o:c2_seat new:c2_vk
+req c2_vk.keymap u:1 h:keymap u:$keymap_size
+roundtrip c2
+connect c0
+bind c0 c0_imm zwp_input_method_manager_v2 1
+bind c0 c0_seat wl_seat 9
+req c0_imm.get_input_method o:c0_seat new:im
+roundtrip c0
+connect c1
+bind c1 c1_tim zwp_text_input_manager_v3 1
+bind c1 c1_seat wl_seat 9
+req c1_tim.get_text_input new:ti o:c1_seat
+bind c1 c1_wm xdg_wm_base 5
+bind c1 c1_shm wl_shm 2
+bind c1 c1_comp wl_compositor 6
+req c1_comp.create_surface new:w1
+req c1_wm.get_xdg_surface new:w1_xs o:w1
+req w1_xs.get_toplevel new:w1_t
+req w1_t.set_title s:"str0015"
+req w1_t.set_app_id s:"str0016"
+req w1.commit
+req w1.commit
+roundtrip c1
+req c1_wm.pong u:$ev:c1_wm.ping.0
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req c1_shm.create_pool new:w1_buf_pool h:shm:480000:80 i:480000
+req w1_buf_pool.create_buffer new:w1_buf i:0 i:400 i:300 i:1600 u:1
+req w1.attach o:w1_buf i:0 i:0
+req w1.damage_buffer i:0 i:0 i:400 i:300
+req w1.commit
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+roundtrip c1
+req ti.enable
+req ti.set_surrounding_text s:"str0088" i:5 i:5
+req ti.set_text_change_cause u:1
+req ti.set_content_type u:0x2a2 u:5
+req ti.set_cursor_rectangle i:20 i:30 i:2 i:16
+req ti.commit
+roundtrip c1
+roundtrip c0
+bind c0 c0_comp wl_compositor 6
+req c0_comp.create_surface new:ims
+req im.get_input_popup_surface new:imp o:ims
+bind c0 c0_shm wl_shm 2
+req c0_shm.create_pool new:imsb_pool h:shm:32000:f0 i:32000
+req imsb_pool.create_buffer new:imsb i:0 i:200 i:40 i:800 u:1
+req ims.attach o:imsb i:0 i:0
+req ims.damage_buffer i:0 i:0 i:200 i:2147483648
+req ims.damage_buffer i:0 i:0 i:200 i:2147483648
+req ims.damage_buffer i:0 i:0 i:200 i:2147483648
+req ims.commit
+req im.set_preedit_string s:"str0089" i:0 i:3
+req im.commit_string s:"str0090"
+req im.delete_surrounding_text u:1 u:1
+req im.commit u:1
+roundtrip c0
+roundtrip c1
+req ti.set_cursor_rectangle i:300 i:250 i:2 i:16
+req ti.commit
+roundtrip c1
+req ims.damage_buffer i:-256 i:65535 i:255 i:-2147483648
+roundtrip c0
+req c2_vkm.create_virtual_keyboard o:c2_seat new:o0
+connect c3
+bind c3 u0_comp wl_compositor 6
+bind c3 u0_shm wl_shm 2
+req u0_shm.create_pool new:u0_pool h:shm:229376:80 i:229376
+req u0_pool.create_buffer new:u0_g0 i:0 i:256 i:150 i:1024 u:1
+req u0_pool.create_buffer new:u0_g1 i:155648 i:200 i:30 i:800 u:1
+req u0_pool.create_buffer new:u0_b0 i:180224 i:33 i:150 i:66 u:909199170
+req u0_pool.create_buffer new:u0_b1 i:192512 i:127 i:24 i:254 u:909199170
+req u0_pool.create_buffer new:u0_g565 i:200704 i:64 i:200 i:128 u:909199170
+bind c3 u0_wm xdg_wm_base 5
+req u0_comp.create_surface new:u0_par
+req u0_wm.get_xdg_surface new:u0_par_xs o:u0_par
+req u0_par_xs.get_toplevel new:u0_par_tl
+req u0_par_tl.set_title s:"str0020"
+req u0_par.commit
+roundtrip c3
+req u0_par_xs.ack_configure u:$ev!:u0_par_xs.configure.0
+req u0_par.attach o:u0_g0 i:0 i:0
+req u0_par.damage_buffer i:0 i:0 i:256 i:150
+req u0_par.commit
+roundtrip c3
+req u0_par_xs.ack_configure u:$ev!:u0_par_xs.configure.0
+req u0_par.commit
+roundtrip c3
+req u0_wm.create_positioner new:u0_pos
+req u0_pos.set_size i:256 i:150
+req u0_pos.set_anchor_rect i:0 i:0 i:10 i:10
+req u0_pos.set_anchor u:8
+req u0_pos.set_constraint_adjustment u:63
+req u0_comp.create_surface new:u0_surf
+req u0_wm.get_xdg_surface new:u0_surf_xs o:u0_surf
+req u0_surf_xs.get_popup new:u0_popup o:u0_par_xs o:u0_pos
+req u0_surf.commit
+roundtrip c3
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_surf.attach o:u0_g0 i:0 i:0
+req u0_surf.damage_buffer i:0 i:0 i:256 i:150
+req u0_surf.commit
+roundtrip c3
+bind c3 u0_subc wl_subcompositor 1
+req u0_comp.create_surface new:u0_child
+req u0_subc.get_subsurface new:u0_sub o:u0_child o:u0_surf
+req u0_sub.set_position i:0 i:-5
+bind c3 u0_vpr wp_viewporter 1
+req u0_vpr.get_viewport new:u0_vp o:u0_child
+req u0_child.attach o:u0_b1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:127 i:24
+req u0_vp.set_destination i:300 i:40
+req u0_child.frame new:u0_cb1
+req u0_child.commit
+req u0_surf.commit
+roundtrip c3
+req u0_child.attach o:u0_g1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:200 i:30
+req u0_child.commit
+req u0_surf.commit
+roundtrip c3
+wait 17
+req u0_vp.set_source f:0 f:0 f:200 f:30
+req u0_child.commit
+req u0_surf.commit
+roundtrip c3
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_child.attach o:u0_b1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:127 i:24
+req u0_vp.set_source f:0 f:0 f:127 f:24
+req u0_child.frame new:u0_cb2
+req u0_child.commit
+req u0_surf.commit
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_child.attach o:u0_g565 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:64 i:200
+req u0_vp.set_source f:0 f:0 f:64 f:200
+req u0_child.commit
+req u0_surf.commit
+req u0_child.attach o:u0_b0 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:33 i:150
+req u0_vp.set_source f:0 f:0 f:33 f:150
+req u0_vp.set_destination i:-1 i:-1
+req u0_child.frame new:u0_cb3
+req u0_child.commit
+req u0_surf.commit
+req u0_surf_xs.ack_configure u:$ev!:u0_surf_xs.configure.0
+req u0_child.attach o:u0_b1 i:0 i:0
+req u0_child.damage_buffer i:0 i:0 i:127 i:24
+req u0_vp.set_source f:0 f:0 f:127 f:24
+req u0_child.frame new:u0_cb4
+req u0_child.commit
+req u0_surf.commit
+roundtrip c3
+roundtrip c3
+req im.grab_keyboard new:kg
+roundtrip c0
+req c2_vk.key u:3 u:30 u:1
+req c2_vk.key u:4 u:30 u:0
+roundtrip c2
+req w1_t.destroy
+req w1_xs.destroy
+req c2_vk.key u:3 u:42 u:1
+roundtrip c2
+req c2_vk.key u:3 u:31 u:1
+req c2_vk.key u:4 u:31 u:0
+roundtrip c2
+req c2_vk.key u:4 u:42 u:1
+roundtrip c2
+roundtrip c0
+req kg.release
+req ti.disable
+req ti.commit
+bind c1 v10 ext_foreign_toplevel_image_capture_source_manager_v1 1
+roundtrip c1
+roundtrip c0
+req ti.enable
+req ti.commit
+roundtrip c1
+req imp.destroy
+req im.destroy
+roundtrip c0
+req ti.destroy
+roundtrip c1

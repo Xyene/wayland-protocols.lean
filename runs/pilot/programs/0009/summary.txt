@@ -1,0 +1,1 @@
+compositor ok | ops=120/153 | protocol_errors=xdg_surface:1

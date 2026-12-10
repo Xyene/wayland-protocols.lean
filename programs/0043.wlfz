@@ -1,0 +1,137 @@
+connect c1
+bind c1 x0 wp_viewporter 1
+
+connect c0
+bind c0 c0_layer zwlr_layer_shell_v1 5
+req c0_layer.get_layer_surface new:o0 o:c0_layer o:null u:1 s:"A"
+bind c0 c0_wm xdg_wm_base 5
+bind c0 c0_comp wl_compositor 6
+bind c0 v10 wp_alpha_modifier_v1 1
+rawreq x0 15 h:closed
+rawreq x0 15 h:closed
+roundtrip c0
+req c0_wm.pong u:$ev:c0_wm.ping.0
+bind c0 c0_shm wl_shm 2
+req c0_shm.create_pool new:w0_buf_pool h:shm:240000:80 i:240000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:300 i:200 i:1200 u:1
+req w0_buf.destroy
+roundtrip c0
+req c0_comp.create_surface new:ly
+req c0_layer.get_layer_surface new:lyf o:ly o:null u:1 s:"str0070"
+req lyf.set_size u:100 u:0
+req lyf.set_margin i:3 i:0 i:-256 i:65535
+req lyf.set_anchor u:7
+req lyf.set_exclusive_zone i:100
+req lyf.set_exclusive_edge u:4
+req ly.commit
+roundtrip c0
+req o0.get_popup o:c0_layer
+req lyf.ack_configure u:$ev:lyf.configure.0
+req ly.commit
+req c0_wm.pong u:2
+req c0_shm.create_pool new:lyb_pool h:shm:320000:77 i:320000
+req lyb_pool.create_buffer new:lyb i:0 i:100 i:800 i:400 u:1
+req ly.attach o:lyb i:0 i:0
+req lyf.set_keyboard_interactivity u:1
+bind c0 u0_shm wl_shm 2
+req u0_shm.create_pool new:u0_pool h:shm:307200:80 i:307200
+req u0_pool.create_buffer new:u0_g0 i:0 i:200 i:200 i:800 u:0
+req u0_pool.create_buffer new:u0_g1 i:163840 i:100 i:100 i:400 u:0
+req u0_pool.create_buffer new:u0_b0 i:204800 i:63 i:24 i:126 u:909199186
+req u0_pool.create_buffer new:u0_b1 i:208896 i:319 i:150 i:638 u:909199186
+req ly.attach o:u0_g1 i:0 i:0
+req ly.damage_buffer i:0 i:0 i:100 i:100
+req ly.frame new:u0_cb1
+req ly.commit
+wait 17
+req ly.attach o:u0_b0 i:0 i:0
+req ly.damage_buffer i:0 i:0 i:63 i:24
+req ly.commit
+req ly.attach o:u0_b1 i:0 i:0
+req ly.damage_buffer i:0 i:0 i:319 i:150
+req ly.commit
+roundtrip c0
+req ly.attach o:u0_b1 i:0 i:0
+req ly.damage_buffer i:0 i:0 i:319 i:150
+req ly.frame new:u0_cb2
+req ly.commit
+roundtrip c0
+wait 17
+req ly.attach o:u0_g1 i:0 i:0
+req ly.damage_buffer i:0 i:0 i:100 i:100
+req ly.frame new:u0_cb3
+req ly.commit
+roundtrip c0
+req ly.attach o:u0_g0 i:0 i:0
+req ly.damage_buffer i:0 i:0 i:200 i:200
+req ly.frame new:u0_cb4
+req ly.commit
+roundtrip c0
+roundtrip c0
+req ly.damage_buffer i:0 i:0 i:100 i:800
+req ly.commit
+roundtrip c0
+req lyf.set_layer u:0
+req ly.commit
+roundtrip c0
+req lyf.set_layer u:3
+req ly.commit
+roundtrip c0
+req lyf.set_layer u:2
+req ly.commit
+req c0_comp.create_surface new:o3
+roundtrip c0
+req lyf.set_layer u:0
+req ly.commit
+roundtrip c0
+req v10.get_surface new:o1 o:ly
+req lyf.set_anchor u:11
+req lyf.set_exclusive_edge u:8
+req ly.commit
+ipc "layout tabbed"
+roundtrip c0
+req ly.attach o:null i:0 i:0
+disconnect c1
+req v10.get_surface new:o2 o:o0
+req ly.commit
+req ly.commit
+roundtrip c0
+req lyf.set_anchor u:1
+req lyf.set_size u:400 u:50
+req c0_comp.create_surface new:surf1
+req c0_wm.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c0
+req surf1.set_buffer_scale i:3
+req surf1.commit
+roundtrip c0
+req lyf.set_exclusive_edge u:0
+req ly.commit
+roundtrip c0
+rawreq c0_wm 0 a:deadbeef
+req lyf.ack_configure u:$ev:lyf.configure.0
+req c0_shm.create_pool new:lyb2_pool h:shm:80000:99 i:80000
+req c0_comp.create_surface new:surf0
+req c0_wm.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+req surf0.commit
+roundtrip c0
+req surf0.set_buffer_scale i:2147483647
+req c0_comp.create_surface new:surf2
+req c0_wm.get_xdg_surface new:xs2 o:surf2
+req xs2.get_toplevel new:tl2
+req surf2.commit
+roundtrip c0
+req surf2.set_buffer_scale i:2147483647
+req surf2.commit
+roundtrip c0
+req surf0.commit
+roundtrip c0
+req lyb2_pool.create_buffer new:lyb2 i:0 i:400 i:50 i:1600 u:1
+req ly.attach o:lyb2 i:0 i:0
+req ly.damage_buffer i:0 i:0 i:400 i:50
+req ly.commit
+roundtrip c0
+req c0_layer.destroy
+roundtrip c0

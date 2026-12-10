@@ -1,0 +1,1 @@
+compositor ok | ops=30/31 | protocol_errors=xdg_popup:0

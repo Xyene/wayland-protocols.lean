@@ -1,0 +1,249 @@
+connect c0
+connect c1
+wait 100
+bind c1 x0 zwp_keyboard_shortcuts_inhibit_manager_v1 1
+
+bind c0 c0_seat wl_seat 9
+bind c0 c0_vpm zwlr_virtual_pointer_manager_v1 2
+req c0_vpm.create_virtual_pointer o:c0_seat new:c0_vp
+bind c0 c0_vkm zwp_virtual_keyboard_manager_v1 1
+req c0_vkm.create_virtual_keyboard o:c0_seat new:c0_vk
+req c0_vk.keymap u:1 h:keymap u:$keymap_size
+roundtrip c0
+bind c1 v20 zxdg_exporter_v2 1
+req c0_seat.get_pointer new:c0_ptr
+req c0_seat.get_keyboard new:c0_kbd
+bind c0 c0_out wl_output 4
+bind c0 c0_layer zwlr_layer_shell_v1 5
+bind c0 c0_wm xdg_wm_base 5
+req c0_seat.get_keyboard new:o12
+bind c0 c0_comp wl_compositor 6
+bind c1 sp0 ext_transient_seat_manager_v1 1
+req sp0.create new:sp0x
+req sp0.create new:o5
+req c0_comp.create_surface new:w0
+req c0_wm.get_xdg_surface new:w0_xs o:w0
+req c0_vkm.create_virtual_keyboard o:c0_seat new:o8
+req sp0.create new:o7
+req w0_xs.get_toplevel new:w0_t
+req w0_t.set_title s:"wlf"
+req w0_t.set_app_id s:"str0065"
+req sp0.create new:sp4
+req w0.commit
+roundtrip c0
+req c0_wm.pong u:$ev:c0_wm.ping.0
+rawreq w0_xs 4 u:$ev:w0_xs.configure.0
+bind c0 c0_shm wl_shm 2
+req c0_shm.create_pool new:w0_buf_pool h:shm:240000:80 i:240000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:300 i:200 i:1200 u:1
+req c0_comp.create_surface new:surf1
+ipc "border normal"
+req c0_wm.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c0
+req c0_comp.create_surface new:surf4
+req c0_wm.get_xdg_surface new:xs4 o:surf4
+req xs4.get_toplevel new:tl4
+req surf4.commit
+roundtrip c0
+req surf4.set_buffer_scale i:2
+req surf4.commit
+roundtrip c0
+req surf1.set_buffer_scale i:3
+req surf1.commit
+roundtrip c0
+req w0.attach o:w0_buf i:0 i:0
+req w0.damage_buffer i:0 i:0 i:300 i:200
+req w0.commit
+roundtrip c0
+req surf1.frame new:o6
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req sp0.create new:o2
+req sp0.create new:o2
+ipc "create_output"
+req w0.commit
+req c0_comp.create_surface new:k0
+req c0_layer.get_layer_surface new:k0f o:k0 o:null u:2 s:"str0066"
+req sp0.create new:o9
+req sp0.create new:o1
+req sp0.create new:o3
+req k0f.set_size u:200 u:100
+req w0_t.set_app_id s:"str0065"
+bind c0 v14 wp_single_pixel_buffer_manager_v1 1
+req w0_t.set_fullscreen o:c0_out
+req k0f.set_keyboard_interactivity u:1
+req k0.commit
+roundtrip c0
+req sp0.create new:o0
+req sp0.create new:o0
+req k0f.ack_configure u:$ev:k0f.configure.0
+req w0.offset i:2147483647 i:2147483648
+req c0_shm.create_pool new:k0b_pool h:shm:80000:00 i:80000
+req c0_comp.create_surface new:surf5
+req c0_wm.get_xdg_surface new:xs5 o:surf5
+req xs5.get_toplevel new:tl5
+roundtrip c0
+req surf5.set_buffer_scale i:7
+req surf5.commit
+roundtrip c0
+req c0_shm.create_pool new:k0b_pool h:shm:80000:00 i:80000
+req c0_comp.create_surface new:surf3
+req c0_wm.get_xdg_surface new:xs3 o:surf3
+req xs3.get_toplevel new:tl3
+req surf3.commit
+roundtrip c0
+req surf3.set_buffer_scale i:7
+req surf3.commit
+roundtrip c0
+req k0b_pool.create_buffer new:k0b i:0 i:200 i:100 i:800 u:1
+req k0.attach o:k0b i:0 i:0
+req k0.damage_buffer i:0 i:0 i:200 i:100
+bind c0 v21 zxdg_importer_v2 1
+req k0.commit
+roundtrip c0
+req c0_vk.key u:3 u:30 u:1
+req c0_vk.key u:4 u:30 u:0
+roundtrip c0
+roundtrip c0
+req c0_comp.create_surface new:k1
+ipc "move window to workspace 3"
+req c0_layer.get_layer_surface new:k1f o:k1 o:null u:2 s:"str0051"
+req k1f.set_size u:200 u:100
+req k1f.set_keyboard_interactivity u:2
+req k1.commit
+roundtrip c0
+bind c0 v11 ext_workspace_manager_v1 1
+req sp0.create new:o4
+req k1f.ack_configure u:$ev:k1f.configure.0
+req c0_shm.create_pool new:k1b_pool h:shm:80000:3c i:80000
+req c0_vp.destroy
+rawreq c0_vp 1
+req k1b_pool.create_buffer new:k1b i:0 i:200 i:100 i:800 u:1
+req k1.attach o:k1b i:0 i:0
+req k1.damage_buffer i:0 i:0 i:200 i:100
+ipc "layout stacking"
+req k1.commit
+roundtrip c0
+req c0_vk.key u:3 u:30 u:1
+req c0_vk.key u:4 u:30 u:0
+roundtrip c0
+roundtrip c0
+req c0_comp.create_surface new:k2
+req c0_layer.get_layer_surface new:k2f o:k2 o:null u:3 s:"str0067"
+req k2f.set_size u:200 u:100
+req k2f.set_keyboard_interactivity u:2
+req k2.commit
+roundtrip c0
+req k2f.ack_configure u:$ev:k2f.configure.0
+bind! c0 bad2 wp_alpha_modifier_v1 6
+req c0_shm.create_pool new:k2b_pool h:shm:80000:78 i:80000
+req surf5.commit
+req xs1.get_popup new:o11 o:xs1 o:k1
+roundtrip c0
+req k2b_pool.create_buffer new:k2b i:0 i:200 i:100 i:800 u:1
+req k2.attach o:k2b i:0 i:0
+req k2.damage_buffer i:0 i:0 i:200 i:100
+req k2.commit
+req c0_vk.key u:3 u:30 u:1
+req o8.keymap u:0 h:shm:0 u:1
+req c0_vk.key u:4 u:30 u:0
+roundtrip c0
+roundtrip c0
+req sp0.create new:sp2
+ipc "create_output"
+bind c1 sp3 wl_data_device_manager 3
+bind c1 sp3x wl_seat 9
+req sp3x.get_pointer new:sp3xx
+req sp0.create new:sp2x
+bind c1 sp2xx org_kde_kwin_server_decoration_manager 1
+req c0_comp.create_surface new:k3
+req c0_layer.get_layer_surface new:k3f o:k3 o:null u:1 s:"str0068"
+req k3f.set_size u:200 u:100
+req k3f.set_keyboard_interactivity u:0
+req k3.commit
+bind c0 v12 ext_foreign_toplevel_list_v1 1
+req w0_t.set_fullscreen o:c0_out
+roundtrip c0
+req k3f.ack_configure u:$ev:k3f.configure.0
+ipc "create_output"
+req c0_shm.create_pool new:k3b_pool h:shm:80000:b4 i:80000
+req c0_comp.create_surface new:surf2
+req o9.destroy
+req c0_wm.get_xdg_surface new:xs2 o:surf2
+req xs2.get_toplevel new:tl2
+req surf2.commit
+roundtrip c0
+req surf2.set_buffer_scale i:7
+req surf2.commit
+roundtrip c0
+ipc "workspace next"
+req k3b_pool.create_buffer new:k3b i:0 i:200 i:100 i:800 u:1
+req k3b.destroy
+req k3.attach o:k3b i:0 i:0
+bind c0 v13 ext_foreign_toplevel_image_capture_source_manager_v1 1
+req k3.damage_buffer i:0 i:0 i:200 i:100
+req k3.commit
+roundtrip c0
+req c0_vk.key u:3 u:30 u:1
+req c0_vk.key u:4 u:30 u:0
+bind c0 v10 xdg_toplevel_tag_manager_v1 1
+roundtrip c0
+roundtrip c0
+req k0f.set_keyboard_interactivity u:0
+req k3b_pool.create_buffer new:o10 i:255 i:0 i:100 i:100 u:892420696
+req k0.commit
+req k1f.set_keyboard_interactivity u:100
+req k1.commit
+rawreq k2f 8 i:2147483647
+req k2.commit
+roundtrip c0
+req c0_vp.motion_absolute u:0 u:150 u:120 u:1280 u:800
+req c0_vp.frame
+req c0_vp.motion u:0 f:1 f:1
+bind! c0 bad0 xdg_activation_v1 99
+req c0_vp.frame
+roundtrip c0
+req k2f.destroy
+rawreq k2f 3
+req c0_vp.button u:1 u:272 u:1
+req c0_vp.frame
+req c0_vp.button u:2 u:272 u:0
+req c0_vp.frame
+bind c0 sp1 wl_output 4
+bind c0 sp1x wl_compositor 6
+bind! c0 bad1 zxdg_importer_v2 99
+req sp1x.create_surface new:sp1xx
+roundtrip c0
+req c0_vk.key u:3 u:31 u:1
+req c0_vk.key u:4 u:31 u:0
+roundtrip c0
+roundtrip c0
+rawreq k1 1 o:null a: i:2147483654
+roundtrip c0
+roundtrip c0
+req c0_comp.create_surface new:surf0
+req c0_wm.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+disconnect c1
+req surf0.commit
+roundtrip c0
+req surf0.set_buffer_scale i:0
+req v11.stop
+req sp1x.create_surface new:surf6
+req c0_wm.get_xdg_surface new:xs6 o:surf6
+req xs6.get_toplevel new:tl6
+req surf6.commit
+roundtrip c0
+req surf6.set_buffer_scale i:2147483647
+req surf6.commit
+roundtrip c0
+rawreq surf0 6
+roundtrip c0
+req k2f.destroy
+disconnect c0
+req c0_vk.key u:3 u:32 u:1
+req c0_vk.key u:4 u:32 u:0
+ipc "create_output"
+req k0.destroy
+rawreq k0 7

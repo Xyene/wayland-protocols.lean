@@ -1,0 +1,168 @@
+connect c3
+bind c3 x1 zwp_pointer_constraints_v1 1
+disconnect c3
+connect c2
+bind c2 x0 zxdg_exporter_v2 1
+
+connect c1
+bind c1 c1_wm xdg_wm_base 5
+req c1_wm.pong u:2
+req x0.export_toplevel new:o4 o:x0
+bind c1 c1_comp wl_compositor 6
+req c1_comp.create_surface new:w0
+req c1_wm.get_xdg_surface new:w0_xs o:w0
+req w0_xs.get_toplevel new:w0_t
+req w0_t.set_title s:"str0077"
+disconnect c2
+req w0_t.set_app_id s:"str0075"
+req w0_t.set_app_id s:"str0086"
+req w0.commit
+roundtrip c1
+req c1_wm.pong u:$ev:c1_wm.ping.0
+req w0.commit
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+bind c1 c1_shm wl_shm 2
+req c1_comp.create_surface new:surf2
+req c1_wm.get_xdg_surface new:xs2 o:surf2
+req xs2.get_toplevel new:tl2
+req surf2.commit
+req surf2.set_buffer_scale i:2
+req surf2.commit
+roundtrip c1
+req c1_shm.create_pool new:w0_buf_pool h:shm:240000:80 i:240000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:300 i:200 i:1200 u:1
+req w0.commit
+req w0.attach o:w0_buf i:0 i:0
+bind c1 v12 wp_fractional_scale_manager_v1 1
+req w0.damage_buffer i:0 i:0 i:300 i:200
+req w0.commit
+roundtrip c1
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+connect c0
+bind c0 c0_eftl ext_foreign_toplevel_list_v1 1
+roundtrip c0
+bind c0 c0_tics ext_foreign_toplevel_image_capture_source_manager_v1 1
+bind c0 c0_icc ext_image_copy_capture_manager_v1 1
+bind c0 c0_shm wl_shm 2
+req c0_tics.create_source new:tsrc o:ext_foreign_toplevel_handle_v1_0
+req c0_icc.create_session new:ses o:tsrc u:1
+roundtrip c0
+req c0_shm.create_pool new:pool h:shm:4096000 i:4096000
+req pool.create_buffer new:b0 i:0 i:$ev:ses.buffer_size.0 i:$ev:ses.buffer_size.1 i:5120 u:$ev:ses.shm_format.0
+bind c0 v10 zwp_keyboard_shortcuts_inhibit_manager_v1 1
+req w0.frame new:o2
+req c1_comp.create_surface new:surf3
+req c1_wm.get_xdg_surface new:xs3 o:surf3
+req w0.damage_buffer i:0 i:0 i:300 i:200
+req w0.commit
+req xs3.get_toplevel new:tl3
+req surf3.commit
+roundtrip c1
+req surf3.set_buffer_scale i:7
+req surf3.commit
+req c1_comp.create_surface new:surf4
+req c1_wm.get_xdg_surface new:xs4 o:surf4
+req xs4.get_toplevel new:tl4
+req surf4.commit
+req w0_buf.destroy
+roundtrip c1
+req surf4.set_buffer_scale i:3
+req surf4.commit
+roundtrip c1
+roundtrip c1
+req w0.frame new:o3
+req w0.commit
+req w0.commit
+req ses.create_frame new:fr0
+req c1_comp.create_region new:sp0
+req w0.commit
+req fr0.attach_buffer o:b0
+req fr0.capture
+roundtrip c0
+req fr0.destroy
+req c1_comp.create_surface new:w1
+req c1_wm.get_xdg_surface new:w1_xs o:o2
+req w1_xs.get_toplevel new:w1_t
+ipc "move scratchpad"
+req xs4.get_popup new:o8 o:w0_xs o:w1_t
+req w1_t.set_title s:"str0087"
+req w1_t.set_app_id s:"str0016"
+req c1_wm.create_positioner new:o5
+req w1.commit
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req c1_shm.create_pool new:w1_buf_pool h:shm:240000:80 i:240000
+req w1_buf_pool.create_buffer new:w1_buf i:0 i:300 i:200 i:1200 u:1
+req w1.attach o:w1_buf i:0 i:0
+req w0.damage_buffer i:0 i:0 i:200 i:200
+ipc "split v"
+req w0_t.resize o:w1_buf u:$serial u:$ev:b_t.configure.0
+req tl3.set_parent o:w0_t
+ipc "move left"
+req w0.commit
+roundtrip c1
+req w1.damage_buffer i:0 i:0 i:300 i:200
+req w1.commit
+roundtrip c1
+req c1_comp.create_surface new:surf1
+req c1_comp.create_surface new:surf1
+req c1_wm.get_xdg_surface new:xs1 o:surf1
+req c1_comp.create_surface new:surf5
+req c1_wm.get_xdg_surface new:xs5 o:surf5
+req xs5.get_toplevel new:tl5
+bind c1 v13 zwlr_data_control_manager_v1 2
+req surf5.commit
+roundtrip c1
+req surf5.set_buffer_scale i:3
+req surf5.commit
+roundtrip c1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c1
+req surf1.set_buffer_scale i:2147483647
+req surf1.commit
+roundtrip c1
+req w1_xs.ack_configure u:$ev:w1_xs.configure.0
+req w1.commit
+roundtrip c0
+req ses.create_frame new:fr1
+ipc "scratchpad show"
+req surf4.frame new:o9
+req fr1.attach_buffer o:b0
+req fr1.capture
+roundtrip c0
+req fr1.destroy
+req ses.create_frame new:fr2
+req fr2.attach_buffer o:b0
+rawreq fr2 3
+ipc "[app_id=wlfz.w0] kill"
+roundtrip c1
+req w0_t.destroy
+req c1_comp.create_surface new:surf0
+req c1_wm.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+req surf0.commit
+roundtrip c1
+req w0.commit
+req surf0.set_buffer_scale i:2
+req surf0.commit
+roundtrip c1
+req w0_xs.destroy
+req w0.destroy
+req xs0.ack_configure u:65535
+req surf4.destroy
+rawreq surf4 6
+roundtrip c1
+roundtrip c0
+req fr2.destroy
+req ses.destroy
+bind c1 v11 zwlr_gamma_control_manager_v1 1
+req c0_eftl.stop
+req w1_xs.get_toplevel new:o0
+roundtrip c0
+req v12.destroy
+rawreq v12 1
+req c0_eftl.destroy
+roundtrip c0
+req c0_icc.create_session new:o1 o:tsrc u:2147483648
+req c1_comp.create_surface new:o6

@@ -1,0 +1,204 @@
+connect c3
+bind c3 x2 ext_transient_seat_manager_v1 1
+connect c2
+bind c2 x1 zwp_primary_selection_device_manager_v1 1
+connect c0
+disconnect c0
+connect c0
+bind c0 v16 zwp_virtual_keyboard_manager_v1 1
+connect c1
+bind c1 x0 zwp_keyboard_shortcuts_inhibit_manager_v1 1
+bind c1 x0 zwp_keyboard_shortcuts_inhibit_manager_v1 1
+disconnect c0
+connect c0
+bind c0 v15 zwlr_foreign_toplevel_manager_v1 1
+disconnect c0
+ipc "focus left"
+
+connect c0
+bind c0 c0_frac wp_fractional_scale_manager_v1 1
+bind c0 c0_vpr wp_viewporter 1
+req c0_vpr.get_viewport new:o5 o:x0
+bind c0 c0_wm xdg_wm_base 5
+bind c0 c0_comp wl_compositor 6
+roundtrip c0
+req c0_comp.create_surface new:surf4
+req c0_wm.get_xdg_surface new:xs4 o:surf4
+req xs4.get_toplevel new:tl4
+req surf4.commit
+roundtrip c0
+req surf4.set_buffer_scale i:2147483647
+req surf4.commit
+roundtrip c0
+req c0_frac.get_fractional_scale new:o0 o:c0_wm
+wait 0
+req c0_comp.create_surface new:w0
+req c0_wm.get_xdg_surface new:w0_xs o:w0
+ipc "gaps inner all set 5"
+req w0_xs.get_toplevel new:w0_t
+req w0_t.set_title s:"str0024"
+req w0_t.set_app_id s:"str0025"
+req c0_comp.create_surface new:surf1
+bind c0 v18 zxdg_decoration_manager_v1 1
+req c0_wm.get_xdg_surface new:xs1 o:surf1
+req xs1.get_toplevel new:tl1
+req surf1.commit
+roundtrip c0
+req surf1.set_buffer_scale i:7
+req surf1.commit
+roundtrip c0
+req w0_t.set_app_id s:"str0026"
+req w0.commit
+bind c0 v17 wp_color_representation_manager_v1 1
+roundtrip c0
+req o0.destroy
+req c0_wm.pong u:$ev:c0_wm.ping.0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req c0_frac.get_fractional_scale new:fs o:w0
+req c0_vpr.get_viewport new:vw o:w0
+bind c0 c0_shm wl_shm 2
+req c0_wm.pong u:$serial
+req c0_shm.create_pool new:w0_buf_pool h:shm:480000:80 i:480000
+req w0_buf_pool.create_buffer new:w0_buf i:0 i:400 i:300 i:1600 u:0
+disconnect c2
+req w0_buf_pool.create_buffer new:sp1 i:0 i:200 i:200 i:800 u:1
+dispatch c0
+wait 100
+wait 100
+req w0.attach o:w0_buf i:0 i:0
+req w0.attach o:sp1 i:0 i:0
+req w0.damage_buffer i:0 i:0 i:200 i:200
+req vw.set_source f:0 f:0 f:1 f:1
+req w0.damage_buffer i:0 i:0 i:2 i:300
+req w0_xs.get_popup new:o7 o:xs1 o:o5
+rawreq vw 2 i:1 o:x0  #305419896
+bind c0 v11 zxdg_exporter_v1 1
+req w0.commit
+roundtrip c0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0_t.set_fullscreen o:null
+req w0_t.set_fullscreen o:null
+req w0.commit
+ipc "output HEADLESS-1 scale 1.25"
+roundtrip c0
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req w0.commit
+req tl1.move o:tl1 u:$serial
+req w0.commit
+roundtrip c0
+req fs.destroy
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req xs1.ack_configure u:$serial
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req tl1.show_window_menu o:c0_vpr u:$serial i:2147483647 i:255
+req w0.commit
+ipc "create_output"
+ipc "output HEADLESS-1 scale 2"
+req w0_xs.ack_configure u:$ev:w0_xs.configure.0
+req c0_comp.create_surface new:surf2
+wait 1
+req c0_wm.get_xdg_surface new:xs2 o:surf2
+req x0.inhibit_shortcuts new:o8 o:x0 o:x0
+req c0_wm.get_xdg_surface new:xs2 o:surf2
+req xs2.get_toplevel new:tl2
+req surf2.commit
+req w0.commit
+roundtrip c0
+req surf2.set_buffer_scale i:7
+req surf2.commit
+req c0_comp.create_region new:o3
+roundtrip c0
+bind c1 v13 zwlr_virtual_pointer_manager_v1 2
+req w0_buf_pool.create_buffer new:o1 i:7 i:2147483647 i:7 i:65535 u:1211388481
+req c0_comp.create_surface new:surf5
+req c0_wm.get_xdg_surface new:xs5 o:surf5
+req surf5.commit
+roundtrip c0
+req surf5.set_buffer_scale i:7
+req surf5.commit
+roundtrip c0
+req w0_xs.ack_configure u:7
+req w0.commit
+roundtrip c0
+ipc "output HEADLESS-1 scale 1"
+roundtrip c0
+req w0.commit
+req vw.set_destination i:200 i:150
+req vw.set_source f:0 f:0 f:400 f:300
+disconnect c3
+req w0.commit
+roundtrip c0
+req o3.subtract i:255 i:0 i:0 i:2147483648
+req vw.set_destination i:200 i:100
+req vw.set_source f:10.5 f:20.25 f:100.75 f:50.5
+roundtrip c0
+req w0_buf_pool.create_buffer new:o2 i:2147483647 i:255 i:-2147483648 i:-2147483648 u:808670808
+req vw.set_destination i:800 i:600
+req xs5.get_toplevel new:tl5
+req o1.destroy
+ipc "move to workspace 2"
+bind c0 viewporter0 wp_viewporter 1
+req vw.set_source f:-1 f:-1 f:-1 f:-1
+req w0.commit
+roundtrip c0
+bind c0 v14 zwlr_layer_shell_v1 4
+req vw.set_destination i:1 i:1
+req w0_buf.destroy
+req surf2.frame new:o9
+roundtrip c0
+ipc "move up"
+req w0.commit
+req v11.export new:o4 o:w0
+roundtrip c0
+ipc "fullscreen toggle"
+roundtrip c0
+req vw.set_destination i:-1 i:-1
+req vw.set_destination i:-1 i:-1
+req vw.set_source f:399 f:299 f:1 f:1
+req o7.destroy
+rawreq o7 1
+rawreq w0 6
+disconnect c1
+disconnect c0
+req vw.destroy
+req w0.commit
+connect c0
+bind c0 comp1 wl_compositor 6
+bind c0 wm1 xdg_wm_base 5
+req comp1.create_surface new:surf3
+req wm1.get_xdg_surface new:xs3 o:surf3
+req xs3.get_toplevel new:tl3
+req surf3.commit
+roundtrip c0
+req surf3.set_buffer_scale i:0
+req surf3.commit
+roundtrip c0
+req fs.destroy
+req c0_frac.destroy
+roundtrip c0
+bind c0 comp0 wl_compositor 6
+bind c0 wm0 xdg_wm_base 5
+req comp0.create_surface new:surf0
+req comp0.create_surface new:surf0
+req wm0.get_xdg_surface new:xs0 o:surf0
+req xs0.get_toplevel new:tl0
+req surf0.commit
+roundtrip c0
+req surf0.set_buffer_scale i:7
+req surf0.commit
+req comp0.release
+rawreq comp0 0
+roundtrip c0
+req c0_vpr.get_viewport new:vw2 o:w0
+rawreq vw2 2 s:null i:50
+req w0.commit
+req comp1.create_region new:o10
+req wm1.pong u:$serial
+bind c0 v10 ext_workspace_manager_v1 1
+roundtrip c0
+req w0_t.destroy
+rawreq surf1 10 u:4294967295
+req w0_xs.destroy
+req vw2.destroy
+roundtrip c0
+req wm0.get_xdg_surface new:o6 o:surf0
