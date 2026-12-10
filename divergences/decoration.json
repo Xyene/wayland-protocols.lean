@@ -1,0 +1,10 @@
+[
+ {"key": "decoration/xdg-invalid-mode", "class": "deviation", "component": "wlroots", "title": "xdg-decoration: set_mode accepts invalid modes", "programs": ["targeted/decoration/xdg-invalid-mode.wlfz"]},
+ {"key": "decoration/kde-invalid-mode", "class": "deviation", "component": "wlroots", "title": "server-decoration: request_mode accepts invalid modes", "programs": ["targeted/decoration/kde-invalid-mode.wlfz"]},
+ {"key": "decoration/error-object", "class": "deviation", "component": "wlroots", "severity": "low", "area": ["xdg-decoration"],
+  "title": "xdg-decoration: get_toplevel_decoration posts zxdg_toplevel_decoration_v1 errors on the manager object",
+  "programs": ["targeted/decoration/xdg-duplicate.wlfz", "targeted/decoration/xdg-buffered-v1.wlfz"],
+  "observed": "A second get_toplevel_decoration for one toplevel gets zxdg_decoration_manager_v1 error 1; on version 1, one for a toplevel with a buffer gets zxdg_decoration_manager_v1 error 0. The manager interface defines no errors; the codes are zxdg_toplevel_decoration_v1's already_constructed and unconfigured_buffer.",
+  "expected": "The errors are posted on the new zxdg_toplevel_decoration_v1 object.",
+  "xml": "<entry name=\"already_constructed\" value=\"1\" summary=\"xdg_toplevel already has a decoration object\"/>", "xml_ref": "xdg-decoration-unstable-v1.xml (zxdg_toplevel_decoration_v1 error enum)"}
+]

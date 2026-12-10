@@ -1,0 +1,4 @@
+[
+ {"key": "layer-shell/early-attach", "class": "deviation", "component": "wlroots", "title": "layer-shell: buffer checks skipped before construction", "programs": ["targeted/layer-shell/attach-before-construction.wlfz"]},
+ {"key": "layer-shell/get-popup-code", "class": "deviation", "component": "wlroots", "title": "layer-shell: get_popup posts error code -1", "programs": ["targeted/layer-shell/popup-parent-twice.wlfz"]}
+]
