@@ -1,9 +1,9 @@
 #!/usr/bin/python3
 """Normalize one wlfz program and its replay result as JSON Lines.
 
-Record IDs and object arguments are run-local incarnation serials, not wire
-IDs. `wire` is diagnostic metadata. `sync` denotes an observed, completed
-explicit roundtrip; implicit reads only contribute positive event evidence.
+Record IDs and object arguments are run-local incarnation serials. `wire`
+is diagnostic metadata. `sync` denotes a confirmed explicit roundtrip.
+Implicit reads only contribute positive event evidence.
 """
 
 import argparse
@@ -760,11 +760,7 @@ class Replay:
 
 def read_run(path, program):
     report_path = path / "repro.log"
-    try:
-        report = json.loads(report_path.read_text())
-    except (OSError, ValueError):
-        report_path = path / "result.json"
-        report = json.loads(report_path.read_text())
+    report = json.loads(report_path.read_text())
     clients = report.get("client", [])
     matches = [x for x in clients if Path(x.get("program", "")).name == program.name]
     if len(matches) != 1 or matches[0].get("result") is None:

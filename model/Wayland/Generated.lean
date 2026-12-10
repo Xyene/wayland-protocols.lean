@@ -78,6 +78,7 @@ def Enum_error.since : Enum_error → Nat
   | .«invalid_offset» => 1
   | .«defunct_role_object» => 1
   | .«no_buffer» => 1
+def Enum_error.introduced : Nat := 1
 def Enum_error.bitfield : Bool := false
 
 inductive Request where
@@ -140,6 +141,7 @@ def Enum_capability.since : Enum_capability → Nat
   | .«pointer» => 1
   | .«keyboard» => 1
   | .«touch» => 1
+def Enum_capability.introduced : Nat := 1
 def Enum_capability.bitfield : Bool := true
 
 inductive Enum_error where
@@ -149,6 +151,7 @@ def Enum_error.value : Enum_error → Int
   | .«missing_capability» => 0
 def Enum_error.since : Enum_error → Nat
   | .«missing_capability» => 1
+def Enum_error.introduced : Nat := 1
 def Enum_error.bitfield : Bool := false
 
 inductive Request where
@@ -203,6 +206,7 @@ def Enum_error.since : Enum_error → Nat
   | .«invalid_surface_state» => 1
   | .«invalid_positioner» => 1
   | .«unresponsive» => 1
+def Enum_error.introduced : Nat := 1
 def Enum_error.bitfield : Bool := false
 
 inductive Request where
@@ -237,6 +241,7 @@ def Enum_error.value : Enum_error → Int
   | .«invalid_input» => 0
 def Enum_error.since : Enum_error → Nat
   | .«invalid_input» => 1
+def Enum_error.introduced : Nat := 1
 def Enum_error.bitfield : Bool := false
 
 inductive Enum_anchor where
@@ -270,6 +275,7 @@ def Enum_anchor.since : Enum_anchor → Nat
   | .«bottom_left» => 1
   | .«top_right» => 1
   | .«bottom_right» => 1
+def Enum_anchor.introduced : Nat := 1
 def Enum_anchor.bitfield : Bool := false
 
 inductive Enum_gravity where
@@ -303,6 +309,7 @@ def Enum_gravity.since : Enum_gravity → Nat
   | .«bottom_left» => 1
   | .«top_right» => 1
   | .«bottom_right» => 1
+def Enum_gravity.introduced : Nat := 1
 def Enum_gravity.bitfield : Bool := false
 
 inductive Enum_constraint_adjustment where
@@ -330,6 +337,7 @@ def Enum_constraint_adjustment.since : Enum_constraint_adjustment → Nat
   | .«flip_y» => 1
   | .«resize_x» => 1
   | .«resize_y» => 1
+def Enum_constraint_adjustment.introduced : Nat := 1
 def Enum_constraint_adjustment.bitfield : Bool := true
 
 inductive Request where
@@ -389,6 +397,7 @@ def Enum_error.since : Enum_error → Nat
   | .«invalid_serial» => 1
   | .«invalid_size» => 1
   | .«defunct_role_object» => 1
+def Enum_error.introduced : Nat := 1
 def Enum_error.bitfield : Bool := false
 
 inductive Request where
@@ -431,6 +440,7 @@ def Enum_error.since : Enum_error → Nat
   | .«invalid_resize_edge» => 1
   | .«invalid_parent» => 1
   | .«invalid_size» => 1
+def Enum_error.introduced : Nat := 1
 def Enum_error.bitfield : Bool := false
 
 inductive Enum_resize_edge where
@@ -464,6 +474,7 @@ def Enum_resize_edge.since : Enum_resize_edge → Nat
   | .«right» => 1
   | .«top_right» => 1
   | .«bottom_right» => 1
+def Enum_resize_edge.introduced : Nat := 1
 def Enum_resize_edge.bitfield : Bool := false
 
 inductive Enum_state where
@@ -509,6 +520,7 @@ def Enum_state.since : Enum_state → Nat
   | .«constrained_right» => 7
   | .«constrained_top» => 7
   | .«constrained_bottom» => 7
+def Enum_state.introduced : Nat := 1
 def Enum_state.bitfield : Bool := false
 
 inductive Enum_wm_capabilities where
@@ -523,10 +535,11 @@ def Enum_wm_capabilities.value : Enum_wm_capabilities → Int
   | .«fullscreen» => 3
   | .«minimize» => 4
 def Enum_wm_capabilities.since : Enum_wm_capabilities → Nat
-  | .«window_menu» => 1
-  | .«maximize» => 1
-  | .«fullscreen» => 1
-  | .«minimize» => 1
+  | .«window_menu» => 5
+  | .«maximize» => 5
+  | .«fullscreen» => 5
+  | .«minimize» => 5
+def Enum_wm_capabilities.introduced : Nat := 5
 def Enum_wm_capabilities.bitfield : Bool := false
 
 inductive Request where
@@ -587,6 +600,7 @@ def Enum_error.value : Enum_error → Int
   | .«invalid_grab» => 0
 def Enum_error.since : Enum_error → Nat
   | .«invalid_grab» => 1
+def Enum_error.introduced : Nat := 1
 def Enum_error.bitfield : Bool := false
 
 inductive Request where

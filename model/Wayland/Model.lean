@@ -87,12 +87,14 @@ structure Xdg where
   acked : Bool := false
   deriving Repr
 
+inductive Anchor where
+  | zero | degenerate | nonzero
+  deriving Repr, BEq
+
 structure Positioner where
   size : Bool := false
-  anchor : Bool := false
+  anchor : Anchor := .zero
   deriving Repr
-
-def Positioner.complete (p : Positioner) : Bool := p.size && p.anchor
 
 structure Popup where
   xdg : Id
@@ -101,6 +103,7 @@ structure Popup where
   order : Nat
   grabSeat : Option Id := none -- retained after dismissal for the child-grab rule
   dismissed : Bool := false
+  everMapped : Bool := false
   deriving Repr
 
 inductive Object where
@@ -197,7 +200,7 @@ inductive Gap where
   | bufferedBase | secondBase | baseOnlyDestroy
   | cyclicParent | rolelessParent | missingParent | unmappedParent | parentEnds
   | grabAgain | grabNotTop | noParentGrab | nullParentGrab | invalidGrabSerial
-  | repositionUnmapped | dismissedPopup
+  | repositionUnmapped | dismissedPopup | degenerateAnchor | popupReconfigure
   deriving Repr, BEq
 
 def Gap.requiresError : Gap → Bool
@@ -231,6 +234,15 @@ private def err (id : Id) (iface : String) (code : Int) : Decision :=
 private def wmErr (id : Id) (e : xdg_wm_base.Enum_error) := err id "xdg_wm_base" e.value
 private def xErr (id : Id) (e : xdg_surface.Enum_error) := err id "xdg_surface" e.value
 private def sErr (id : Id) (e : wl_surface.Enum_error) := err id "wl_surface" e.value
+private def posErr (id : Id) := err id "xdg_positioner" xdg_positioner.Enum_error.invalid_input.value
+
+private def positionerFault (wm : Id) (p : Positioner) : Option Decision :=
+  -- “a non-zero size set by set_size, and a non-zero anchor rectangle set by
+  -- set_anchor_rect”; “Passing an incomplete xdg_positioner object when
+  -- positioning a surface raises an invalid_positioner error.”
+  if !p.size || p.anchor == .zero then some (wmErr wm .invalid_positioner)
+  else if p.anchor == .degenerate then some (.gap .degenerateAnchor)
+  else none
 -- wl_display.error: “object_id: object where the error occurred”. A stale
 -- incarnation has no wire recipient in the model; normalize that error to display.
 private def badObject := err 1 "wl_display" 0
@@ -291,14 +303,24 @@ private def commitSurface (w : World) (id : Id) (s : Surface) : Decision := Id.r
   if buffer && !x.acked then return xErr base .unconfigured_buffer
   let some role := x.roleObject | return xErr base .not_constructed
   let some obj := w.get role | return badObject
+  let mut updated := w
   if let .popup p := obj then
     -- “a parent surface must be specified using some other protocol, before
     -- committing the initial state”; “parent ... must be mapped ... before the ... popup itself”.
     if p.dismissed then return .gap .dismissedPopup
     if p.node.parent.isNone then return .gap .missingParent
     if buffer && !w.parentMapped p.node then return .gap .unmappedParent
+    -- “the client must perform the initial commit again before attaching a buffer”;
+    -- popup configure is “only ever sent once” through v2, and v3 lists
+    -- reactive positioners and reposition as reasons to send it again.
+    if p.everMapped && !x.initialCommit then return .gap .popupReconfigure
+    -- not_the_topmost_popup: “the client tried to map or destroy a non-topmost popup”.
+    if buffer && !s.mapped then
+      if w.activeChild role || w.newerOnToplevel p then
+        return wmErr x.wm .not_the_topmost_popup
+      updated := w.put role (.popup {p with everMapped := true})
   -- “the following wl_surface.commit will remove the surface content” (NULL attach).
-  -- “A newly-unmapped surface ... must perform the initial commit again”.
+  -- “the client must perform the initial commit again before attaching a buffer”.
   if s.mapped && !buffer then
     if w.activeChild role then return .gap .parentEnds
     return .accept ((w.put id (.surface {next with mapped := false})).put base (.xdg (resetBase x)))
@@ -308,13 +330,13 @@ private def commitSurface (w : World) (id : Id) (s : Surface) : Decision := Id.r
     return .accept ((w.put id (.surface next)).put base (.xdg {x with initialCommit := true}))
       [.configure role base obj.iface]
   -- “(3) the client has committed a buffer to the surface”. Geometry and pixels omitted.
-  return .accept (w.put id (.surface {next with mapped := buffer}))
+  return .accept (updated.put id (.surface {next with mapped := buffer}))
 
-private def grabPopup (w : World) (id : Id) (p : Popup) (x : Xdg)
+private def grabPopup (w : World) (id : Id) (p : Popup)
     (key : Id) (valid admit : Bool) : Decision := Id.run do
-  -- invalid_grab: “tried to grab after being mapped”.
-  if (w.surface x.surface).any (·.mapped) then return err id "xdg_popup" 0
   if p.dismissed then return .gap .dismissedPopup
+  -- invalid_grab: “tried to grab after being mapped”.
+  if p.everMapped then return err id "xdg_popup" xdg_popup.Enum_error.invalid_grab.value
   -- “This request makes the created popup take an explicit grab.” No repeat rule.
   if p.grabSeat.isSome then return .gap .grabAgain
   let some parent := p.node.parent | return .gap .nullParentGrab
@@ -377,8 +399,7 @@ private def decide (s : State) (id : Id) (obj : Object) (op : Op) : Decision := 
     return roleStart w id x n .toplevel (.top id)
   | .xdg x, .getPopup n parent pos =>
     let some (.pos p) := w.get pos | return badObject
-    -- “Passing an incomplete xdg_positioner object ... raises an invalid_positioner error.”
-    if !p.complete then return wmErr x.wm .invalid_positioner
+    if let some fault := positionerFault x.wm p then return fault
     -- An already-constructed receiver is not a fresh node. This check
     -- precedes the parent gap; multi-fault precedence isn't specified.
     if let some fault := roleFault s id x n .popup then return fault
@@ -397,16 +418,18 @@ private def decide (s : State) (id : Id) (obj : Object) (op : Op) : Decision := 
       (.popup {xdg := id, node, version := x.version, order := w.clock})
   | .pos p, .posSize a b =>
     -- “If a zero or negative size is set the invalid_input error is raised.”
-    return if a <= 0 || b <= 0 then err id "xdg_positioner" 0
+    return if a <= 0 || b <= 0 then posErr id
       else .accept (w.put id (.pos {p with size := true}))
   | .pos p, .posAnchor a b =>
-    -- “If a negative size is set the invalid_input error is raised.” Completeness needs nonzero.
-    return if a < 0 || b < 0 then err id "xdg_positioner" 0
-      else .accept (w.put id (.pos {p with anchor := a > 0 && b > 0}))
+    -- “If a negative size is set the invalid_input error is raised.”
+    let anchor : Anchor := if a == 0 && b == 0 then .zero
+      else if a == 0 || b == 0 then .degenerate else .nonzero
+    return if a < 0 || b < 0 then posErr id
+      else .accept (w.put id (.pos {p with anchor}))
   | .pos _, .posEnum a max =>
     -- “If the anchor is not in the ‘anchor’ enum, an invalid_input error is raised.”
     -- “If the gravity is not in the ‘gravity’ enum, an invalid_input error is raised.”
-    return if a > max then err id "xdg_positioner" 0 else .accept w
+    return if a > max then posErr id else .accept w
   | .xdg x, .ack serial =>
     -- “A role must be assigned before any other requests are made to the xdg_surface object.”
     if x.roleObject.isNone then return xErr id .not_constructed
@@ -435,16 +458,17 @@ private def decide (s : State) (id : Id) (obj : Object) (op : Op) : Decision := 
     return if v < 0 || v > 7 then sErr id .invalid_transform else .accept w
   | .popup p, .grab seat _ valid admit =>
     let some (.seat key) := w.get seat | return badObject
-    let some x := w.xdg p.xdg | return badObject
-    return grabPopup w id p x key valid admit
+    return grabPopup w id p key valid admit
   | .popup p, .reposition pos token =>
+    -- <request name="reposition" since="3">; wl_display.invalid_method:
+    -- “method doesn't exist on the specified interface or malformed request”.
     if p.version < 3 then return badMethod
     let some (.pos positioner) := w.get pos | return badObject
     let some x := w.xdg p.xdg | return badObject
     if p.dismissed then return .gap .dismissedPopup
     -- “Reposition an already-mapped popup.” No unmapped outcome specified.
     if !(w.surface x.surface).any (·.mapped) then return .gap .repositionUnmapped
-    if !positioner.complete then return wmErr x.wm .invalid_positioner
+    if let some fault := positionerFault x.wm positioner then return fault
     -- “a xdg_popup.repositioned followed by xdg_popup.configure and xdg_surface.configure”.
     return .accept w [.repositioned id p.xdg token]
   | .xdg x, .destroy =>
@@ -491,7 +515,7 @@ private def decide (s : State) (id : Id) (obj : Object) (op : Op) : Decision := 
     let w := rid.elim w (fun r => w.put r (.foreign iface))
     return .accept w [] (some (sid, .foreign iface))
   | .foreign _, .destroy =>
-    -- Projection of role-resource destruction (not role removal).
+    -- “Destroying the role object does not remove the role from the wl_surface”.
     let clear (entry : Id × Object) : Id × Object := match entry with
       | (i, .surface wl) => (i, .surface (if wl.foreignObject == some id then {wl with foreignObject := none} else wl))
       | other => other
@@ -521,7 +545,8 @@ def step (s : State) (r : Request) : Outcome :=
   if s.world.dead.contains r.object then resolve s badObject else
   match r.op with
   | .bind obj =>
-    -- Boundary registry bind (and opaque prerequisite imports), never an XDG constructor.
+    -- wl_registry.bind: “Binds a new, client-created object to the server using
+    -- the specified name as the identifier.” Opaque prerequisite imports use the same boundary.
     match obj with
     | .compositor _ | .seat _ | .wm _ | .foreign _ =>
       if s.world.fresh r.object then resolve s (.accept (s.world.put r.object obj))

@@ -143,10 +143,10 @@ def payEvent (id : Id) (iface name : String) (arg : Nat) : List Owed → List Ow
       let (unmatched, paid) := payEvent id iface name arg rest
       (due :: unmatched, paid)
 
-def checkOwed (c : Client) (op : Nat) : IO Unit := do
+def checkOwed (c : Client) (op : Nat) (obligations : List Owed) : IO Unit := do
   -- Two completed roundtrips give idle-scheduled events a chance to arrive.
   -- They bound the observation and do not imply an XML delivery deadline.
-  for d in c.owes do
+  for d in obligations do
     let after := (c.syncOps.filter (· > d.source.op)).length
     if after >= 2 then
       log c "MISSING_EVENT" s!"{d.source.render}; through sync op={op}; stage={d.stage} {repr d.event}"
@@ -205,7 +205,7 @@ def connection (c : Client) (j : Json) (admit : Bool) : IO Client := do
   if c.stopped then return c
   if tag == "sync" then return ← fence c op
   if tag == "disconnect" then
-    checkOwed c op
+    checkOwed c op c.owes
     return c
   if tag == "event" then
     if c.state.world.dead.contains id then
@@ -222,6 +222,13 @@ def connection (c : Client) (j : Json) (admit : Bool) : IO Client := do
       | "wl_touch", "down" => true
       | _, _ => false
     let (owes, matched) := payEvent id iface name arg c.owes
+    let owes ← if iface == "xdg_popup" && name == "popup_done" then do
+      -- A compositor dismissal can end configure obligations. Keep any
+      -- comparison already supported by two earlier fences.
+      let (cancelled, remaining) := owes.partition (fun due => subject due.event == id)
+      checkOwed c op cancelled
+      pure remaining
+    else pure owes
     let serials := if input then
       ((f "seat").getNat?.toOption.map fun seat => (seat, arg) :: c.serials).getD c.serials
       else c.serials
@@ -237,8 +244,13 @@ def connection (c : Client) (j : Json) (admit : Bool) : IO Client := do
   if (iface == "zwlr_layer_surface_v1" && name == "get_popup") then
     log c "COVERAGE" s!"{source.render}; parent supplied by layer-shell, outside the XDG parent projection"
     return {c with stopped := true}
-  if iface == "wl_pointer" && name == "set_cursor" && (args[1]?.bind nullable).isSome then
-    log c "COVERAGE" s!"{source.render}; delegated cursor role/enter serial outside the projection"
+  let roleEffect := str (f "effect") == "surface_role"
+  let grantsRole := match name with
+    | "set_cursor" => (args[1]?.bind nullable).isSome
+    | "start_drag" => (args[2]?.bind nullable).isSome
+    | _ => true
+  if roleEffect && grantsRole && request.isNone then
+    log c "COVERAGE" s!"{source.render}; role assignment outside the projection"
     return {c with stopped := true}
   let some action := request |
     return {c with skipped := (iface ++ "." ++ name) :: c.skipped}
@@ -254,9 +266,12 @@ def connection (c : Client) (j : Json) (admit : Bool) : IO Client := do
     | _ => c.state
   match step state ⟨id, iface, action⟩ with
   | .ok new events =>
-    let remaining := match action with
-      | .destroy => c.owes.filter fun due => !(concerns id due.event)
-      | _ => c.owes
+    let remaining ← match action with
+      | .destroy => do
+        let (cancelled, remaining) := c.owes.partition fun due => concerns id due.event
+        checkOwed c op cancelled
+        pure remaining
+      | _ => pure c.owes
     let owes := events.foldl (fun l e => enqueue l source e) remaining
     return {c with state := new, owes, applied := c.applied + 1}
   | .protocolError fault =>

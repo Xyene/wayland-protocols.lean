@@ -61,6 +61,7 @@ structure MessageInfo where
         yield f'namespace {name}\ndef version : Nat := {interface.attrib["version"]}\n'
         for enum in interface.findall('enum'):
             ename = enum_name(enum.attrib['name'])
+            since = enum.get('since', '1')
             yield f'inductive {ename} where'
             entries = enum.findall('entry')
             for entry in entries:
@@ -69,7 +70,9 @@ structure MessageInfo where
             for fn, result, attr in [('value', 'Int', 'value'), ('since', 'Nat', 'since')]:
                 yield f'def {ename}.{fn} : {ename} → {result}'
                 for entry in entries:
-                    yield f'  | .{ident(entry.attrib["name"])} => {value(entry.get(attr, "1"))}'
+                    raw = entry.attrib['value'] if attr == 'value' else entry.get('since', since)
+                    yield f'  | .{ident(entry.attrib["name"])} => {value(raw)}'
+            yield f'def {ename}.introduced : Nat := {since}'
             yield f'def {ename}.bitfield : Bool := {str(enum.get("bitfield") == "true").lower()}\n'
         for tag in ('request', 'event'):
             ct = tag.capitalize()
