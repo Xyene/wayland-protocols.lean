@@ -30,6 +30,13 @@ roundtrip c0
 req p.attach o:null i:0 i:0
 req p.commit
 roundtrip c0
-req pr.grab o:seat u:0
+bind c0 vkm zwp_virtual_keyboard_manager_v1 1
+req vkm.create_virtual_keyboard o:seat new:vk
+req vk.keymap u:1 h:keymap u:$keymap_size
+req seat.get_keyboard new:kbd
+roundtrip c0
+req vk.key u:1 u:30 u:1
+roundtrip c0
+req pr.grab o:seat u:$ev!:kbd.key.0
 roundtrip c0
 roundtrip c0

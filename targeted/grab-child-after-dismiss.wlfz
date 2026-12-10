@@ -48,6 +48,8 @@ roundtrip c0
 req comp.create_surface new:q
 req wm.get_xdg_surface new:qx o:q
 req qx.get_popup new:qr o:px o:pos
+req vk.key u:2 u:31 u:1
+roundtrip c0
 req qr.grab o:seat u:$ev:kbd.key.0
 roundtrip c0
 roundtrip c0
