@@ -36,6 +36,7 @@ structure Protocol (σ α : Type) where
   rules : Rules σ α
   decode : State σ → Message → List Message → Option α := fun _ _ _ => none
   lookAhead : Message → Bool := fun _ => false
+  afterRequest : State σ → Message → State σ → State σ := fun _ _ after => after
   observe : World σ → Message → World σ := fun w _ => w
   validateEvent : State σ → Message → Option String := fun _ _ => none
   coverage : Message → Option String := fun _ => none
@@ -61,6 +62,12 @@ def Protocol.product (a : Protocol σ α) (b : Protocol τ β) :
     ((a.decode (s.withData s.world.data.1) msg look).map Sum.inl).or
       ((b.decode (s.withData s.world.data.2) msg look).map Sum.inr)
   lookAhead msg := a.lookAhead msg || b.lookAhead msg
+  afterRequest before msg after :=
+    let aNext := a.afterRequest (before.withData before.world.data.1) msg
+      (after.withData after.world.data.1)
+    let bNext := b.afterRequest (before.withData before.world.data.2) msg
+      (aNext.withData after.world.data.2)
+    bNext.withData (aNext.world.data, bNext.world.data)
   observe w msg :=
     let w₁ := a.observe (w.withData w.data.1) msg
     let w₂ := b.observe (w₁.withData w.data.2) msg
@@ -131,9 +138,17 @@ def inputEvent (s : InputState) (m : Message) : InputState := Id.run do
     let some surface := nullable (m.arg 1) | return s
     return {s with focus := (key, surface) :: s.focus.filter (·.1 != key)}
   if m.name == "leave" then
-    return {s with focus := s.focus.filter (·.1 != key)}
-  if (m.name == "button" || m.name == "key") && num (m.arg 3) == 1 then
-    return {s with presses := ⟨seat, serial, kind, s.focused seat kind, none⟩ :: s.presses}
+    let pointerGrabs := if kind == .pointer then s.pointerGrabs.filter (·.1 != seat) else s.pointerGrabs
+    return {s with focus := s.focus.filter (·.1 != key), pointerGrabs}
+  -- wl_data_device.start_drag refers to an active implicit grab on its
+  -- origin, so retain the first visible press until all held buttons end.
+  if m.name == "button" || m.name == "key" then
+    let state := num (m.arg 3)
+    let press : InputSerial := ⟨seat, serial, kind, s.focused seat kind, none⟩
+    let next := if state == 1 then {s with presses := press :: s.presses} else s
+    if kind == .pointer && state <= 1 then
+      return next.pointerButton seat (num (m.arg 2)) (if state == 1 then some press else none)
+    return next
   return s
 
 structure Source where
@@ -321,7 +336,7 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
       pure remaining
     else pure c.owes
     let owes := events.foldl (fun l e => enqueue l source e) remaining
-    return {c with state := new, owes, applied := c.applied + 1}
+    return {c with state := p.afterRequest state m new, owes, applied := c.applied + 1}
   | .protocolError fault =>
     let isDestr := destructor && fault.object == id
     return {c with prediction := some ⟨source, some fault, c.skipped, isDestr⟩}
@@ -360,10 +375,15 @@ def replay (p : Protocol σ α) (lines : String) : IO Unit := do
   IO.println s!"SUMMARY\trequests={totals.1}\tevent_sequences={totals.2.1}\terrors={totals.2.2}"
 
 def run (p : Protocol σ α) (args : List String) : IO UInt32 := do
+  let interfaces := p.interfaces ++ p.traceInterfaces
   match args with
+  | ["--interfaces"] =>
+    for iface in interfaces do IO.println iface
+    return 0
+  | ["--normalized", "-"] => replay p (← (← IO.getStdin).readToEnd); return 0
   | ["--normalized", path] => replay p (← IO.FS.readFile path); return 0
   | [program, rundir] =>
-    let selected := (p.interfaces ++ p.traceInterfaces).flatMap fun iface => ["--interface", iface]
+    let selected := interfaces.flatMap fun iface => ["--interface", iface]
     let decoded ← IO.Process.output {
       cmd := "/usr/bin/python3",
       args := (#["-I", "../replay-work/decode.py", program, rundir] ++ selected.toArray)}

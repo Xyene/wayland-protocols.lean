@@ -1,0 +1,45 @@
+# wlfz v1
+connect c0
+ctl "synth add tablet"
+ctl "synth add pad"
+bind c0 seat wl_seat 9
+bind c0 manager zwp_tablet_manager_v2 1
+req manager.get_tablet_seat new:tabletSeat o:seat
+bind c0 compositor wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+req compositor.create_surface new:window
+req wm.get_xdg_surface new:base o:window
+req base.get_toplevel new:top
+req window.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req shm.create_pool new:pool h:shm:240000:80 i:240000
+req pool.create_buffer new:buffer i:0 i:300 i:200 i:1200 u:1
+req window.attach o:buffer i:0 i:0
+req window.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req window.commit
+roundtrip c0
+ctl "synth tablet pen in @view:0:content"
+roundtrip c0
+name tool o:$ev:tabletSeat.tool_added.0
+req compositor.create_surface new:cursor
+name pad o:$ev:tabletSeat.pad_added.0
+name group o:$ev:pad.group.0
+name ring o:$ev:group.ring.0
+name strip o:$ev:group.strip.0
+ctl "synth pad mode 1"
+roundtrip c0
+req ring.set_feedback s:"Scroll" u:$ev:group.mode_switch.1
+req strip.set_feedback s:"Zoom" u:0
+req pad.set_feedback u:0 s:"Toggle" u:$ev:group.mode_switch.1
+ctl "synth pad button 0 press"
+ctl "synth pad button 0 release"
+ctl "synth pad ring 0 120"
+ctl "synth pad ring 0 -1"
+ctl "synth pad strip 0 0.25"
+ctl "synth pad strip 0 -1"
+roundtrip c0
+roundtrip c0

@@ -1,0 +1,7 @@
+# Set a source action bit beyond the advertised enum.
+connect c0
+bind c0 dm wl_data_device_manager 3
+req dm.create_data_source new:source
+req source.set_actions u:8
+roundtrip c0
+roundtrip c0

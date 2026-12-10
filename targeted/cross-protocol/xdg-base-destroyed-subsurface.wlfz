@@ -1,0 +1,14 @@
+# Releasing a roleless XDG base before assigning the subsurface role.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 sc wl_subcompositor 1
+req comp.create_surface new:parent
+req comp.create_surface new:child
+req wm.get_xdg_surface new:base o:child
+req base.destroy
+roundtrip c0
+req sc.get_subsurface new:sub o:child o:parent
+req sub.set_position i:6 i:7
+roundtrip c0
+roundtrip c0

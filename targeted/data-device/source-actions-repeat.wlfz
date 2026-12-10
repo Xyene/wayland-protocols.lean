@@ -1,0 +1,9 @@
+# Call data-source set_actions twice before using it.
+connect c0
+bind c0 dm wl_data_device_manager 3
+req dm.create_data_source new:source
+req source.set_actions u:1
+roundtrip c0
+req source.set_actions u:2
+roundtrip c0
+roundtrip c0

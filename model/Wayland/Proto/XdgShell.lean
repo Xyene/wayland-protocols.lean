@@ -345,6 +345,9 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     if wl.buffer || wl.pendingBuffer == some true then return gap .bufferedBase
     if (baseFor w surface).isSome then return gap .secondBase
     if !w.fresh n then return badObject
+    -- “While xdg_surface itself is not a role, the corresponding surface may
+    -- only be assigned a role extending xdg_surface”.
+    let w := w.setRoleReservation surface (some ⟨["xdg_toplevel", "xdg_popup"]⟩)
     return .accept (putResource w n (.xdg {wm := id, surface := surface, version := version}))
   | .xdg x, .protocol (.getTop n) =>
     -- “gives the associated wl_surface the xdg_toplevel role”.
@@ -413,7 +416,7 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     -- “only be destroyed after its role object has been destroyed”.
     if (w.roleOf x.surface).isSome then return xErr id .defunct_role_object
     if (w.surface x.surface).isNone then return badObject
-    return .accept (killResource w id)
+    return .accept (killResource (w.setRoleReservation x.surface none) id)
   | .wm _, .core .destroy =>
     -- “Destroying a bound xdg_wm_base object while there are surfaces still alive
     -- created by this ... instance ... will result in a defunct_surfaces error”.
@@ -459,9 +462,6 @@ def rules : Rules Data Op := fun s id obj op => do
     return coreDecision s id obj (.attach b x y)
   | .surface wl, .core .destroy =>
     if wl.roleObject.isNone && (baseFor w id).isSome then return gap .baseOnlyDestroy
-    none
-  | .foreign _, .core (.foreignRole sid _ _) =>
-    if (baseFor w sid).isSome then return badMethod
     none
   | .foreign _, _ =>
     let resource ← resource w id

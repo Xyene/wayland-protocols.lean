@@ -1,0 +1,13 @@
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 sc wl_subcompositor 1
+req comp.create_surface new:p
+req comp.create_surface new:a
+req comp.create_surface new:b
+bind c0 wm xdg_wm_base 5
+req sc.get_subsurface new:sa o:a o:p
+req sa.destroy
+roundtrip c0
+req wm.get_xdg_surface new:xdg o:a
+roundtrip c0
+roundtrip c0

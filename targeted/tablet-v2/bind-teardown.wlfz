@@ -1,0 +1,16 @@
+# wlfz v1
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_tablet_manager_v2 1
+req manager.get_tablet_seat new:firstSeat o:seat
+req manager.destroy
+roundtrip c0
+req firstSeat.destroy
+bind c0 nextManager zwp_tablet_manager_v2 1
+req nextManager.get_tablet_seat new:secondSeat o:seat
+req seat.release
+roundtrip c0
+req secondSeat.destroy
+req nextManager.destroy
+roundtrip c0
+roundtrip c0

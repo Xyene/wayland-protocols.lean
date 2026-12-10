@@ -1,0 +1,33 @@
+# Try initiating a drag with an observed ended touch contact.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+bind c0 seat wl_seat 8
+bind c0 dm wl_data_device_manager 3
+req dm.get_data_device new:dev o:seat
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+req comp.create_surface new:t
+req wm.get_xdg_surface new:tx o:t
+req tx.get_toplevel new:tr
+req t.commit
+roundtrip c0
+req tx.ack_configure u:$ev:tx.configure.0
+req t.attach o:buf i:0 i:0
+req t.commit
+roundtrip c0
+ctl "synth add touch"
+roundtrip c0
+req seat.get_touch new:touch
+roundtrip c0
+ctl "synth touch down 0 @focused:content"
+roundtrip c0
+req dm.create_data_source new:source
+req source.offer s:text/plain
+req source.set_actions u:1
+ctl "synth touch up 0"
+roundtrip c0
+req dev.start_drag o:source o:t o:null u:$ev:touch.down.0
+roundtrip c0
+roundtrip c0

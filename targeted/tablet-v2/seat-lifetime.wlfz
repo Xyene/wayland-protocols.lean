@@ -1,0 +1,25 @@
+# wlfz v1
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_tablet_manager_v2 1
+req manager.get_tablet_seat new:tabletSeat o:seat
+req manager.get_tablet_seat new:secondSeat o:seat
+req manager.destroy
+roundtrip c0
+ctl "synth add tablet"
+ctl "synth add pad"
+roundtrip c0
+name tablet o:$ev:tabletSeat.tablet_added.0
+name pad o:$ev:tabletSeat.pad_added.0
+name group o:$ev:pad.group.0
+name ring o:$ev:group.ring.0
+name strip o:$ev:group.strip.0
+req tabletSeat.destroy
+req secondSeat.destroy
+req group.destroy
+req ring.destroy
+req strip.destroy
+req pad.destroy
+req tablet.destroy
+roundtrip c0
+roundtrip c0

@@ -8,9 +8,14 @@ abbrev Id := Nat
 abbrev Serial := Nat
 abbrev Role := String
 
+structure RoleReservation where
+  allowed : List Role
+  deriving Repr
+
 structure Surface where
   version : Nat
   roleObject : Option Id := none
+  roleReservation : Option RoleReservation := none
   pendingBuffer : Option Bool := none -- none = no attach, some false = null
   buffer : Bool := false
   mapped : Bool := false
@@ -60,6 +65,12 @@ def World.setRoleObject (w : World σ) (surface : Id) (roleObject : Option Id) :
   | some s => w.put surface (.surface {s with roleObject})
   | none => w
 
+def World.setRoleReservation (w : World σ) (surface : Id)
+    (roleReservation : Option RoleReservation) : World σ :=
+  match w.surface surface with
+  | some s => w.put surface (.surface {s with roleReservation})
+  | none => w
+
 def World.seatKey (w : World σ) (id : Id) : Option Id := do
   let .seat key ← w.get id | none
   return key
@@ -79,10 +90,16 @@ structure InputSerial where
   contact : Option Int := none
   deriving Repr
 
+structure PointerGrab where
+  firstPress : InputSerial
+  buttons : List Nat
+  deriving Repr
+
 structure InputState where
   presses : List InputSerial := []
   focus : List ((Id × InputKind) × Id) := []
   contacts : List ((Id × Int) × Id) := []
+  pointerGrabs : List (Id × PointerGrab) := []
 
 def InputState.sawPress (s : InputState) (seat : Id) (serial : Serial) : Bool :=
   s.presses.any fun p => p.seat == seat && p.serial == serial
@@ -92,6 +109,23 @@ def InputState.focused (s : InputState) (seat : Id) (kind : InputKind) : Option 
 
 def InputState.touchSurface (s : InputState) (seat : Id) (contact : Int) : Option Id :=
   s.contacts.lookup (seat, contact)
+
+def InputState.pointerGrab (s : InputState) (seat : Id) : Option InputSerial :=
+  (s.pointerGrabs.lookup seat).map (·.firstPress)
+
+def InputState.pointerButton (s : InputState) (seat : Id) (button : Nat)
+    (press : Option InputSerial) : InputState :=
+  let old := s.pointerGrabs.lookup seat
+  let remaining := s.pointerGrabs.filter (·.1 != seat)
+  let next : Option PointerGrab := match press, old with
+    | some firstPress, none => some {firstPress, buttons := [button]}
+    | some _, some grab =>
+      some (if grab.buttons.contains button then grab else {grab with buttons := button :: grab.buttons})
+    | none, some grab =>
+      let buttons := grab.buttons.filter (· != button)
+      if buttons.isEmpty then none else some {grab with buttons}
+    | none, none => none
+  {s with pointerGrabs := next.elim remaining (fun grab => (seat, grab) :: remaining)}
 
 structure State (σ : Type) where
   world : World σ
@@ -235,6 +269,13 @@ def resolve (s : State σ) : Decision σ → Outcome σ
   | .reject error => .protocolError error
   | .gap reason => .unspecified reason
 
+private def checkRoleReservation (s : State σ) (d : Decision σ) : Decision σ := Id.run do
+  let .accept _ _ (some (surface, role)) := d | return d
+  let some reservation := (s.world.surface surface).bind (·.roleReservation) | return d
+  -- xdg_surface: “may not be assigned any role not based on xdg_surface”.
+  -- The XML names no disposition when another protocol attempts assignment.
+  return if reservation.allowed.contains role then d else .gap {name := "core.roleReserved"}
+
 def decideRequest (rules : Rules σ α) (s : State σ) (r : Request α) : Decision σ := Id.run do
   -- “Deletes the surface and invalidates its object ID”; display.invalid_object:
   -- “server couldn't find object”. The guard precedes all protocol dispatch.
@@ -245,13 +286,15 @@ def decideRequest (rules : Rules σ α) (s : State σ) (r : Request α) : Decisi
     if !s.world.fresh r.object || obj.iface != r.interface then return badObject
     match obj with
     | .surface _ => return badMethod
-    | _ => return (rules s r.object obj r.action).getD (.accept (s.world.put r.object obj))
+    | _ =>
+      let decision := (rules s r.object obj r.action).getD (.accept (s.world.put r.object obj))
+      return checkRoleReservation s decision
   let some obj := s.world.get r.object | return badObject
   if obj.iface != r.interface then return badObject
-  if let some decision := rules s r.object obj r.action then return decision
-  return match r.action with
+  if let some decision := rules s r.object obj r.action then return checkRoleReservation s decision
+  return checkRoleReservation s (match r.action with
     | .core op => coreDecision s r.object obj op
-    | .protocol _ => badMethod
+    | .protocol _ => badMethod)
 
 def step (rules : Rules σ α) (s : State σ) (r : Request α) : Outcome σ :=
   resolve s (decideRequest rules s r)

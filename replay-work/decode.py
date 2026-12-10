@@ -9,6 +9,7 @@ Implicit reads only contribute positive event evidence.
 import argparse
 from collections import defaultdict
 from dataclasses import dataclass, field
+from functools import cache
 import json
 import math
 from pathlib import Path
@@ -81,6 +82,7 @@ class Message:
     destructor: bool
 
 
+@cache
 def protocol_metadata():
     for directory in Path(__file__).resolve().parents:
         root = directory / "protocols"
@@ -834,12 +836,16 @@ def main():
     parser.add_argument("--interface", action="append", default=[])
     args = parser.parse_args()
     try:
-        for record in decode(args.program, args.rundir, frozenset(args.interface)):
-            print(json.dumps(record, separators=(",", ":")))
+        sys.stdout.write(normalized(args.program, args.rundir, frozenset(args.interface)))
     except (OSError, ValueError, KeyError, ET.ParseError) as exc:
         print(f"decode.py: {exc}", file=sys.stderr)
         return 1
     return 0
+
+
+def normalized(program, rundir, interfaces):
+    return "".join(json.dumps(record, separators=(",", ":")) + "\n"
+                   for record in decode(program, rundir, interfaces))
 
 
 if __name__ == "__main__":

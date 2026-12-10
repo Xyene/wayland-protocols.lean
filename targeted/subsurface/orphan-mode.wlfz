@@ -1,0 +1,19 @@
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 sc wl_subcompositor 1
+req comp.create_surface new:p
+req comp.create_surface new:a
+req comp.create_surface new:b
+req sc.get_subsurface new:sa o:a o:p
+req p.commit
+roundtrip c0
+req p.destroy
+req sa.set_sync
+req a.commit
+req sa.set_desync
+req a.commit
+req sa.destroy
+req sc.get_subsurface new:sa2 o:a o:b
+req b.commit
+roundtrip c0
+roundtrip c0
