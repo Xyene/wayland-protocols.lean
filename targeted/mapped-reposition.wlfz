@@ -1,0 +1,34 @@
+# wlfz v1
+# XDG conformance probe: mapped-reposition
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+bind c0 seat wl_seat 8
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+req comp.create_surface new:t
+req wm.get_xdg_surface new:tx o:t
+req tx.get_toplevel new:tr
+req t.commit
+roundtrip c0
+req tx.ack_configure u:$ev:tx.configure.0
+req t.attach o:buf i:0 i:0
+req t.commit
+roundtrip c0
+req wm.create_positioner new:pos
+req pos.set_size i:128 i:128
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+req comp.create_surface new:p
+req wm.get_xdg_surface new:px o:p
+req px.get_popup new:pr o:tx o:pos
+req p.commit
+roundtrip c0
+req px.ack_configure u:$ev:px.configure.0
+req p.attach o:buf i:0 i:0
+req p.commit
+roundtrip c0
+req pr.reposition o:pos u:11
+req pr.reposition o:pos u:12
+roundtrip c0
+roundtrip c0

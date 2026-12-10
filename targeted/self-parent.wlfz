@@ -1,0 +1,11 @@
+# A fresh popup uses its own xdg_surface as the parent.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req wm.create_positioner new:pos
+req pos.set_size i:16 i:16
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+req comp.create_surface new:p
+req wm.get_xdg_surface new:px o:p
+req px.get_popup new:pr o:px o:pos
+roundtrip c0

@@ -1,0 +1,15 @@
+# Give B the roleless A as parent, then try to make B the parent of A.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req wm.create_positioner new:pos
+req pos.set_size i:16 i:16
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+req comp.create_surface new:a
+req wm.get_xdg_surface new:ax o:a
+req comp.create_surface new:b
+req wm.get_xdg_surface new:bx o:b
+req bx.get_popup new:br o:ax o:pos
+req ax.get_popup new:ar o:bx o:pos
+roundtrip c0
+roundtrip c0

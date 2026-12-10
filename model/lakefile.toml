@@ -1,0 +1,11 @@
+name = "wayland"
+version = "0.1.0"
+defaultTargets = ["Wayland", "replay"]
+
+[[lean_lib]]
+name = "Wayland"
+globs = ["Wayland.+"]
+
+[[lean_exe]]
+name = "replay"
+root = "Main"

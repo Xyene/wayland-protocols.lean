@@ -1,0 +1,45 @@
+# A child of a nongrabbing popup requests a grab with a pointer press serial.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+req wm.create_positioner new:pos
+req pos.set_size i:16 i:16
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+req comp.create_surface new:t
+req wm.get_xdg_surface new:tx o:t
+req tx.get_toplevel new:tr
+req t.commit
+roundtrip c0
+req tx.ack_configure u:$ev:tx.configure.0
+req t.attach o:buf i:0 i:0
+req t.commit
+roundtrip c0
+req comp.create_surface new:p
+req wm.get_xdg_surface new:px o:p
+req px.get_popup new:pr o:tx o:pos
+req p.commit
+roundtrip c0
+req px.ack_configure u:$ev:px.configure.0
+req p.attach o:buf i:0 i:0
+req p.commit
+roundtrip c0
+bind c0 seat wl_seat 8
+bind c0 vpm zwlr_virtual_pointer_manager_v1 2
+req vpm.create_virtual_pointer o:seat new:vp
+roundtrip c0
+req seat.get_pointer new:ptr
+req vp.motion_absolute u:0 u:640 u:400 u:1280 u:800
+req vp.frame
+roundtrip c0
+req vp.button u:1 u:272 u:1
+req vp.frame
+roundtrip c0
+req comp.create_surface new:q
+req wm.get_xdg_surface new:qx o:q
+req qx.get_popup new:qr o:px o:pos
+req qr.grab o:seat u:$ev:ptr.button.0
+roundtrip c0
+roundtrip c0
