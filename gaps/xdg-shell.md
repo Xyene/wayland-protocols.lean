@@ -1,6 +1,6 @@
 # Where xdg-shell leaves the response open
 
-The headings match the `Gap` constructors in [Model.lean](model/Wayland/Model.lean).
+The headings match the `Gap` constructors in [XdgShell.lean](../model/Wayland/Proto/XdgShell.lean).
 Each sequence gives the state-building operations needed for the gap and omits
 registry, shared-memory, and input setup detail. In the sequences, “map” means
 the empty initial commit, configure, acknowledgement, and buffered commit
@@ -18,8 +18,8 @@ are decimal, and operation indices in replay output are zero-based.
 
 Source is the `xdg_surface` interface description. Attach a non-null buffer to a
 bare `wl_surface` and call `get_xdg_surface`, with and without committing the
-buffer first. [The pending-buffer probe](targeted/pending-buffer-base.wlfz)
-completed both roundtrips without error. [The committed-buffer probe](targeted/current-buffer-base.wlfz)
+buffer first. [The pending-buffer probe](../targeted/pending-buffer-base.wlfz)
+completed both roundtrips without error. [The committed-buffer probe](../targeted/current-buffer-base.wlfz)
 reported `xdg_wm_base:3` (`invalid_popup_parent`) with the message
 `xdg_surface must not have a buffer at creation`. The error itself is mandatory.
 Name its interface and code, and state explicitly that an uncommitted attach
@@ -33,7 +33,7 @@ Source is the `xdg_surface` interface description. Call `get_xdg_surface(wl)`
 twice without constructing a role. sway reports `xdg_wm_base:0` (`role`) on
 the second constructor with the message `role object still exists`. Specify
 whether a `wl_surface` can have two live bases and which error a duplicate gets.
-[Program](targeted/second-base.wlfz)
+[Program](../targeted/second-base.wlfz)
 
 ### `baseOnlyDestroy`
 
@@ -47,7 +47,7 @@ object`. The client has already discarded the reporting proxy, so the log
 shows `?#0`. `get_xdg_surface` explicitly says the base itself is not a role.
 Specify whether clients must destroy the base before the core surface and
 what becomes of a still-live base if the core surface is destroyed.
-[Program](targeted/live-base-only.wlfz)
+[Program](../targeted/live-base-only.wlfz)
 
 ## Popup parent and mapping
 
@@ -63,14 +63,14 @@ Sources are `xdg_surface.get_popup` and the `xdg_popup` interface description.
 Create base A, then send `A.get_popup(new, A, pos)` with a complete positioner.
 sway completes the roundtrip without error or a popup event. This exercises
 construction, before the separate mapping precondition applies.
-[Self-parent program](targeted/self-parent.wlfz)
+[Self-parent program](../targeted/self-parent.wlfz)
 
 A descendant constructor needs two bases. Send `B.get_popup(newB, A, pos)`
 while A lacks a role, then `A.get_popup(newA, B, pos)`. The first request is
 already a [roleless-parent case](#rolelessparent). sway rejected it with
 `xdg_wm_base:3` and `a popup parent must have a role`, so the run did not reach
 the descendant constructor on a surviving connection.
-[Descendant-parent program](targeted/descendant-parent.wlfz)
+[Descendant-parent program](../targeted/descendant-parent.wlfz)
 
 Both sequences would create cycles in the object graph under a reading that
 admits both constructors and checks the mapped-parent precondition only at
@@ -93,7 +93,7 @@ toplevel object was destroyed while A's base is still live. sway reports
 `xdg_wm_base:3` in the first case and completes both roundtrips silently
 in the second. State whether the argument needs a live role object or just
 a role previously assigned to the surface.
-[Never assigned](targeted/roleless-parent.wlfz) · [Role object destroyed](targeted/destroyed-role-parent.wlfz)
+[Never assigned](../targeted/roleless-parent.wlfz) · [Role object destroyed](../targeted/destroyed-role-parent.wlfz)
 
 ### `missingParent`
 
@@ -105,7 +105,7 @@ first empty commit without supplying an extension parent. sway sends
 `xdg_surface:1` (`not_constructed`) with `xdg_popup has no parent`. The text
 sets a deadline for specifying the parent. Name the receiver and error code
 when the deadline is missed.
-[Program](targeted/missing-parent.wlfz)
+[Program](../targeted/missing-parent.wlfz)
 
 ### `unmappedParent`
 
@@ -119,11 +119,11 @@ acknowledge Q and commit a non-null buffer to Q. sway sent Q's initial
 commit through both roundtrips. The trace does not establish whether Q was
 mapped or visible. Specify whether an early buffered commit is rejected,
 deferred, or accepted with mapping inhibited.
-[Program](targeted/unmapped-popup-parent.wlfz)
+[Program](../targeted/unmapped-popup-parent.wlfz)
 
 With an unmapped **toplevel** parent, sway also withholds the child's initial
 configure after an empty commit, which is a separate prediction from the
-buffered commit and is recorded in [D9 in the divergence report](divergences.md#d9-initial-configure-under-an-unmapped-toplevel).
+buffered commit and is recorded in [D9 in the divergence report](../divergences/xdg-shell.md#d9-initial-configure-under-an-unmapped-toplevel).
 
 ### `parentEnds`
 
@@ -142,7 +142,7 @@ The model also treats a grab whose stored parent role resource has gone
 away as open. Replay stops at the earlier teardown when it still has a
 live child. Specify child dismissal and its order, and how requests with
 the old parent are handled.
-[Destroy](targeted/parent-teardown.wlfz) · [Unmap](targeted/parent-unmap.wlfz)
+[Destroy](../targeted/parent-teardown.wlfz) · [Unmap](../targeted/parent-unmap.wlfz)
 
 ## Grabs
 
@@ -157,7 +157,7 @@ and both requests ran. sway completed the roundtrips without error or
 `popup_done`. There is no wire event that confirms the first grab was taken
 or explains the effect of the second. Specify whether repeating the
 request is idempotent, invalid, or replaces the existing grab.
-[Program](targeted/grab-repeat-key.wlfz)
+[Program](../targeted/grab-repeat-key.wlfz)
 
 ### `grabNotTop`
 
@@ -174,7 +174,7 @@ or `popup_done` for either popup. The trace does not confirm both grabs.
 In a second sequence, create P and its child Q, then ask P for a grab.
 sway reports `xdg_wm_base:2` with `xdg_popup was not created on the topmost
 popup`. That second probe uses serial 0, adding an invalid-serial condition.
-[Sibling branch](targeted/grab-sibling-key.wlfz) · [Existing descendant](targeted/grab-with-child.wlfz)
+[Sibling branch](../targeted/grab-sibling-key.wlfz) · [Existing descendant](../targeted/grab-with-child.wlfz)
 
 The model also uses this gap when a parent holds its grab on another seat,
 or when a nested grab's parent is not the seat's current grabbing head.
@@ -199,8 +199,8 @@ Source is `xdg_popup.grab`. Map a nongrabbing popup P under T, create child Q
 under P, and ask Q to grab using a previously received key-press serial.
 sway completed both roundtrips without an error or Q's `popup_done`.
 The XML requires an error but does not name its interface or code. This
-run's missing error is a [deviation](divergences.md#d4-child-grab-without-a-parent-grab).
-[Program](targeted/grab-child-key.wlfz)
+run's missing error is a [deviation](../divergences/xdg-shell.md#d4-child-grab-without-a-parent-grab).
+[Program](../targeted/grab-child-key.wlfz)
 
 ### `nullParentGrab`
 
@@ -212,7 +212,7 @@ before supplying an extension parent or committing. sway completes two
 roundtrips with no error or `popup_done`. This short probe uses serial 0.
 Specify whether the extension parent must be supplied before any grab,
 and the response to an early grab.
-[Program](targeted/null-parent-grab.wlfz)
+[Program](../targeted/null-parent-grab.wlfz)
 
 ### `invalidGrabSerial`
 
@@ -226,7 +226,7 @@ or `popup_done`. The text says a denied grab immediately dismisses the
 popup and leaves open whether ignoring an invalid serial is a denial.
 Specify whether invalid, stale, reused and other-seat serials must trigger
 denial with `popup_done`, a protocol error, or can be ignored.
-[Program](targeted/grab-stale-serial.wlfz)
+[Program](../targeted/grab-stale-serial.wlfz)
 
 ## Popup configuration
 
@@ -240,7 +240,7 @@ sends the initial configure and then `repositioned(7)` followed by
 `xdg_popup.configure` and `xdg_surface.configure`. The text does not
 give a response for violating the mapped precondition. Say whether to
 defer, ignore, or raise an error.
-[Program](targeted/reposition-before-map.wlfz)
+[Program](../targeted/reposition-before-map.wlfz)
 
 ### `dismissedPopup`
 
@@ -253,11 +253,11 @@ receive `popup_done`. In separate runs, send `wl_surface.commit`,
 `xdg_popup.grab`, or `xdg_popup.reposition` before destroying it. sway
 completes the roundtrips without further popup events or errors. The
 grab probe passes serial 0. The same post-dismissal requests also complete
-after [parent teardown](targeted/dismissed-requests.wlfz).
+after [parent teardown](../targeted/dismissed-requests.wlfz).
 Specify whether the role object becomes inert until its destructor and
 whether commits on its underlying `wl_surface` can start another
 configuration.
-[Commit](targeted/clicked-away-commit.wlfz) · [Grab](targeted/clicked-away-grab.wlfz) · [Reposition](targeted/clicked-away-reposition.wlfz)
+[Commit](../targeted/clicked-away-commit.wlfz) · [Grab](../targeted/clicked-away-grab.wlfz) · [Reposition](../targeted/clicked-away-reposition.wlfz)
 
 ### `degenerateAnchor`
 
@@ -273,7 +273,7 @@ Use a `1×0` anchor to reposition a mapped popup and sway sends
 `repositioned(41)` and both configures. Say whether “non-zero” means
 positive area or at least one nonzero dimension. The model requires the
 specified error for `0×0` and leaves the one-zero-dimension case open.
-[Construct](targeted/zero-height-anchor.wlfz) · [Zero-by-zero control](targeted/zero-anchor.wlfz) · [Reposition](targeted/reposition-degenerate-anchor.wlfz)
+[Construct](../targeted/zero-height-anchor.wlfz) · [Zero-by-zero control](../targeted/zero-anchor.wlfz) · [Reposition](../targeted/reposition-degenerate-anchor.wlfz)
 
 ### `popupReconfigure`
 
@@ -296,4 +296,4 @@ handshake. The role text leaves its interaction with that handshake
 unclear, in particular whether “once” is per role object or per map
 cycle. State which role events accompany the required base configure
 when a popup is reinitialized.
-[Version 2](targeted/popup-remap-v2.wlfz) · [Version 5](targeted/popup-remap.wlfz)
+[Version 2](../targeted/popup-remap-v2.wlfz) · [Version 5](../targeted/popup-remap.wlfz)

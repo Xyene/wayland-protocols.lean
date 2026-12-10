@@ -235,7 +235,7 @@ class Client:
 
 
 class Replay:
-    def __init__(self, metadata, result, ops, groups, first, disabled, trace_incomplete=False):
+    def __init__(self, metadata, result, ops, groups, first, disabled, trace_incomplete, interfaces):
         self.requests, events = metadata
         self.named_requests = self.index_messages(self.requests)
         self.events = self.index_messages(events)
@@ -245,6 +245,7 @@ class Replay:
         self.first = first
         self.disabled = disabled
         self.trace_incomplete = trace_incomplete
+        self.interfaces = interfaces
         self.contradictions = set()
         self.clients = {}
         self.aliases = {}
@@ -264,6 +265,9 @@ class Replay:
     @staticmethod
     def index_messages(interfaces):
         return {(iface, msg.name): msg for iface, messages in interfaces.items() for msg in messages}
+
+    def modeled(self, iface):
+        return iface in self.interfaces or modeled(iface)
 
     def emit(self, kind, client, **fields):
         self.records.append(dict(kind=kind, op=self.op, client=client, **fields))
@@ -364,13 +368,13 @@ class Replay:
                 args.append(self.resolve_wire(c, value, arg.iface, historical=True, anchor=True) or MISSING)
             else:
                 args.append(display_value(arg, value))
-        if modeled(iface):
+        if self.modeled(iface):
             if obj is None:
                 self.opaque(name, f"unmatched event source {iface}#{wire}.{event}")
             elif MISSING in args:
                 self.opaque(name, f"unresolved object argument for event {iface}#{wire}.{event}")
             else:
-                self.emit_object("event", obj, name=event, args=args, seat=obj.seat)
+                self.emit_object("event", obj, name=event, args=args, seat=obj.seat, version=obj.version)
         if msg.destructor:
             if obj is not None:
                 c.retire(obj, received=True)
@@ -461,7 +465,7 @@ class Replay:
         self.emit_bind(obj)
 
     def emit_bind(self, obj):
-        if modeled(obj.iface):
+        if self.modeled(obj.iface):
             if obj.version is None:
                 self.opaque(obj.client.name, f"negotiated bind version unavailable for {obj.iface}")
             else:
@@ -591,13 +595,13 @@ class Replay:
             if child.iface == "wl_seat" and isinstance(values[0], int):
                 child.seat = values[0]
             self.emit_bind(child)
-        elif modeled(iface):
+        elif self.modeled(iface):
             effect = {"effect": EFFECT[iface, name]} if (iface, name) in EFFECT else {}
             if MISSING in values:
                 self.opaque(c.name, f"unresolved argument for {iface}.{name}", **effect)
             else:
                 self.emit_object("request", obj, name=name, args=values,
-                                 destructor=msg.destructor, **effect)
+                                 destructor=msg.destructor, seat=obj.seat, version=obj.version, **effect)
         if msg.destructor:
             c.retire(obj)
         if (iface, name) == ("wl_fixes", "destroy_registry") and isinstance(values[0], Object):
@@ -794,7 +798,7 @@ def trace_groups(stderr, ops):
     return groups, first, last
 
 
-def decode(program, rundir):
+def decode(program, rundir, interfaces=frozenset()):
     result, stderr = read_run(rundir, program)
     if result.get("parse_error"):
         return []  # wlfz executes none of a partially parsed program
@@ -814,7 +818,7 @@ def decode(program, rundir):
     trace_incomplete = first == 0 and event_count != result.get("events_received", event_count)
     disabled = set()
     while True:
-        replay = Replay(metadata, result, ops, groups, first, disabled, trace_incomplete)
+        replay = Replay(metadata, result, ops, groups, first, disabled, trace_incomplete, interfaces)
         output = replay.run(reached)
         if replay.contradictions <= disabled:
             return output
@@ -827,9 +831,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("program", type=Path)
     parser.add_argument("rundir", type=Path)
+    parser.add_argument("--interface", action="append", default=[])
     args = parser.parse_args()
     try:
-        for record in decode(args.program, args.rundir):
+        for record in decode(args.program, args.rundir, frozenset(args.interface)):
             print(json.dumps(record, separators=(",", ":")))
     except (OSError, ValueError, KeyError, ET.ParseError) as exc:
         print(f"decode.py: {exc}", file=sys.stderr)

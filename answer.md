@@ -36,7 +36,7 @@ are sometimes trimmed and the model stops checking a connection when it
 no longer has enough information to make a claim. The 138 replays are
 coverage of the available prefixes, with a complete per-program
 diagnostic stream in `runs/pilot-final-replay.tsv`.
-[Divergence details](divergences.md) · [Skipped inputs](skipped.txt)
+[Divergence details](divergences/xdg-shell.md) · [Skipped inputs](skipped.txt)
 
 ## Findings
 
@@ -44,23 +44,23 @@ diagnostic stream in `runs/pilot-final-replay.tsv`.
   `unconfigured_buffer` when the buffer is committed. It also creates
   a new XDG base on a permanently roled surface after role and base
   teardown. The role-switch probe then receives a popup configure.
-  [Early attach](divergences.md#d3-attach-before-the-first-configure) · [Role permanence](divergences.md#d6-recreate-the-base-of-a-permanently-roled-surface)
+  [Early attach](divergences/xdg-shell.md#d3-attach-before-the-first-configure) · [Role permanence](divergences/xdg-shell.md#d6-recreate-the-base-of-a-permanently-roled-surface)
 - Invalid configure acknowledgements report code 4 on `xdg_wm_base`,
   where that number means `invalid_surface_state`. The XML's
   `invalid_serial` is code 4 on the `xdg_surface`.
-  [Seven occurrences](divergences.md#d1-invalid-configure-serial-on-the-wrong-interface)
+  [Seven occurrences](divergences/xdg-shell.md#d1-invalid-configure-serial-on-the-wrong-interface)
 - A self-parent constructor survives a roundtrip on the tested build.
   A two-node descendant cycle is expressible if the first constructor
   accepts a roleless parent. The tested build instead rejects that
   first request. The XML can close both cases by defining parent
   validity at construction time.
-  [Parent gap and counterexamples](gaps.md#cyclicparent)
+  [Parent gap and counterexamples](gaps/xdg-shell.md#cyclicparent)
 - Two pre-map grabs using the same key serial complete without an error
   or `popup_done`. A nested grab under a nongrabbing popup also
   completes, though the XML requires an error. The text should name
   the error and define how a new pre-map grab interacts with the seat's
   current grabbing popup.
-  [Repeat grab](gaps.md#grabagain) · [Nested grab](divergences.md#d4-child-grab-without-a-parent-grab)
+  [Repeat grab](gaps/xdg-shell.md#grabagain) · [Nested grab](divergences/xdg-shell.md#d4-child-grab-without-a-parent-grab)
 
 ## Proof audit
 
@@ -69,21 +69,21 @@ between live object IDs. It follows immutable parent incarnations to a
 toplevel or parentless root. `seatGrabChain` proves that the active stack
 for a seat contains distinct nodes related by parent edges and its head
 has no child within the stack. These two theorems encode the intended
-structure of determinate transitions. [Cyclic construction](gaps.md#cyclicparent)
-and [sibling grabs](gaps.md#grabnottop) give the counterexample traces under
+structure of determinate transitions. [Cyclic construction](gaps/xdg-shell.md#cyclicparent)
+and [sibling grabs](gaps/xdg-shell.md#grabnottop) give the counterexample traces under
 more permissive readings and propose wording that would rule them out.
 
 `rolePermanent` carries a stored role through any sequence of successful
 requests and observations. `destroyedNeverOK` proves the receiver guard
 for a destroyed object incarnation. Reusing a wire number allocates a
 different incarnation. All four theorems quantify over reachable
-states. [Proof source](model/Wayland/Invariants.lean)
+states. [Proof source](model/Wayland/Proto/XdgShellInvariants.lean)
 
 ```text
-'Wayland.popupForest' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Wayland.seatGrabChain' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Wayland.rolePermanent' depends on axioms: [propext, Classical.choice, Quot.sound]
-'Wayland.destroyedNeverOK' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wayland.XdgShell.popupForest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wayland.XdgShell.seatGrabChain' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wayland.XdgShell.rolePermanent' depends on axioms: [propext, Classical.choice, Quot.sound]
+'Wayland.XdgShell.destroyedNeverOK' depends on axioms: [propext, Classical.choice, Quot.sound]
 ```
 
 ## Reproduction

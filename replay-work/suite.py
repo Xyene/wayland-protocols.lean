@@ -3,6 +3,7 @@
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+import re
 import subprocess
 import sys
 import time
@@ -12,11 +13,19 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("mode", choices=["record", "replay"])
     cli.add_argument("--runs", type=Path, default=Path("runs/pilot"))
+    cli.add_argument("--corpus", choices=["programs", "programs-all"], default="programs")
+    cli.add_argument("--match", type=re.compile, help="only use corpus inputs containing this regex")
+    cli.add_argument("--targeted", type=Path, default=Path("targeted"))
+    cli.add_argument("--no-targeted", action="store_true")
+    cli.add_argument("--skipped", type=Path, default=Path("skipped.txt"))
     args = cli.parse_args()
     start = time.monotonic()
-    skipped_path = Path("skipped.txt")
-    skipped = set(skipped_path.read_text().splitlines())
-    corpus = sorted(Path("programs").glob("*.wlfz")) + sorted(Path("targeted").glob("*.wlfz"))
+    skipped = set(args.skipped.read_text().splitlines()) if args.skipped.exists() else set()
+    corpus = sorted(Path(args.corpus).glob("*.wlfz"))
+    if args.match:
+        corpus = [p for p in corpus if args.match.search(p.read_text(encoding="utf-8", errors="replace"))]
+    if not args.no_targeted:
+        corpus += sorted(args.targeted.glob("*.wlfz"))
 
     def record(p):
         directory = args.runs / p.with_suffix("")
@@ -37,7 +46,8 @@ def main():
                     failures += 1
                 elif summary.split(" | ", 1)[0] != "compositor ok":
                     skipped.add(str(p))
-                    skipped_path.write_text("\n".join(sorted(skipped)) + "\n")
+                    args.skipped.parent.mkdir(parents=True, exist_ok=True)
+                    args.skipped.write_text("\n".join(sorted(skipped)) + "\n")
         print(f"ELAPSED\t{time.monotonic() - start:.2f}s\tfailures={failures}")
         return bool(failures)
 
