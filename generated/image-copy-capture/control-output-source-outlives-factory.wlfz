@@ -1,0 +1,22 @@
+# wlfz v1
+# Target operation: 6
+connect c0
+bind c0 out wl_output 4
+bind c0 sm ext_output_image_capture_source_manager_v1 1
+bind c0 cm ext_image_copy_capture_manager_v1 1
+req sm.create_source new:src o:out
+roundtrip c0
+req sm.destroy
+roundtrip c0
+req cm.create_session new:sess o:src u:1
+roundtrip c0
+req cm.destroy
+roundtrip c0
+req sess.create_frame new:f
+roundtrip c0
+req f.destroy
+req sess.destroy
+req src.destroy
+req out.release
+roundtrip c0
+disconnect c0

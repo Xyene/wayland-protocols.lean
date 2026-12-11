@@ -13,7 +13,8 @@ from decode import decode
 
 
 class TraceEvidence(unittest.TestCase):
-    def synthetic(self, ops, captured, *, first=0, last=None, footer=True, **result_fields):
+    def synthetic(self, ops, captured, *, first=0, last=None, footer=True,
+                  interfaces=frozenset(), **result_fields):
         if last is None:
             last = len(ops) - 1
         lines = []
@@ -37,7 +38,7 @@ class TraceEvidence(unittest.TestCase):
             (rundir / "repro.log").write_text(json.dumps({
                 "client": [{"program": program.name, "stderr": "\n".join(lines), "result": result}]
             }), encoding="utf-8")
-            return decode(program, rundir)
+            return decode(program, rundir, interfaces)
 
     def test_sent_skipped_causal_and_fatal_error(self):
         directory = ROOT / "runs/pilot/targeted/ack-twice"
@@ -114,6 +115,33 @@ class TraceEvidence(unittest.TestCase):
         self.assertEqual((reclaim["name"], reclaim["args"]), ("delete_id", [retired["wire"]]))
         self.assertLess(retired["trace_row"], reclaim["trace_row"])
         self.assertLess(reclaim["trace_row"], live["trace_row"])
+
+    def test_reused_feedback_wire_after_terminal_event(self):
+        records = self.synthetic([
+            "connect c0",
+            "bind c0 comp wl_compositor 6",
+            "bind c0 pres wp_presentation 2",
+            "req comp.create_surface new:pending",
+            "req pres.feedback o:pending new:first",
+            "req pending.destroy",
+            "roundtrip c0",
+            "req comp.create_surface new:submitted",
+            "req pres.feedback o:submitted new:second",
+            "req submitted.commit",
+            "req submitted.destroy",
+            "roundtrip c0",
+        ], {
+            1: ["    bound wl_compositor v6 as comp#3"],
+            2: ["    bound wp_presentation v2 as pres#4"],
+            6: ["  [ev c0] wp_presentation_feedback#6.discarded()"],
+            11: ["  [ev c0] wp_presentation_feedback#6.discarded()"],
+        }, interfaces=frozenset({"wp_presentation", "wp_presentation_feedback"}))
+        constructors = [r for r in records if r.get("name") == "feedback"]
+        first, second = [r for r in records if r.get("name") == "discarded"]
+        self.assertTrue(all(r["kind"] == "event" and not r["destroyed"] for r in (first, second)))
+        self.assertEqual((first["wire"], second["wire"]), (6, 6))
+        self.assertNotEqual(first["id"], second["id"])
+        self.assertEqual([first["id"], second["id"]], [r["args"][1] for r in constructors])
 
     def test_unavailable_error_recipient_keeps_known_code(self):
         directory = ROOT / "runs/pilot/targeted/live-core-role"

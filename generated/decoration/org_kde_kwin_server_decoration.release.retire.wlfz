@@ -1,0 +1,13 @@
+# wlfz v1
+# Target operation: 6
+connect c0
+bind c0 km org_kde_kwin_server_decoration_manager 1
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+req km.create new:k o:s
+roundtrip c0
+req k.release
+roundtrip c0
+req s.destroy
+roundtrip c0
+disconnect c0

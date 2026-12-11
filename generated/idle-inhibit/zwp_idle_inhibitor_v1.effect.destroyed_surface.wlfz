@@ -1,0 +1,15 @@
+# wlfz v1
+# Destroy an inhibited surface while its inhibitor resource still exists.
+# Target operation: 6
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 factory zwp_idle_inhibit_manager_v1 1
+req comp.create_surface new:surf
+req factory.create_inhibitor new:inhibitor o:surf
+roundtrip c0
+req surf.destroy
+roundtrip c0
+req inhibitor.destroy
+req factory.destroy
+roundtrip c0
+disconnect c0

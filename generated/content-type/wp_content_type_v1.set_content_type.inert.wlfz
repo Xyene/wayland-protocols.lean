@@ -1,0 +1,16 @@
+# wlfz v1
+# A listed hint after associated surface retirement takes the inert branch.
+# Target operation: 7
+connect c0
+bind c0 compositor wl_compositor 6
+bind c0 manager wp_content_type_manager_v1 1
+req compositor.create_surface new:surface
+req manager.get_surface_content_type new:content o:surface
+req surface.destroy
+roundtrip c0
+req content.set_content_type u:2
+roundtrip c0
+req content.destroy
+req manager.destroy
+roundtrip c0
+disconnect c0

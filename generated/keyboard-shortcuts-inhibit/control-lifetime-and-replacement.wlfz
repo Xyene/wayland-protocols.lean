@@ -1,0 +1,25 @@
+# wlfz v1
+# Replace an association after child destroy, using two proxies for the same seat.
+# Target operation: 13
+connect c0
+bind c0 compositor wl_compositor 6
+bind c0 seat_a wl_seat 8
+bind c0 seat_b wl_seat 8
+bind c0 manager_a zwp_keyboard_shortcuts_inhibit_manager_v1 1
+bind c0 manager_b zwp_keyboard_shortcuts_inhibit_manager_v1 1
+req compositor.create_surface new:surface
+req manager_a.inhibit_shortcuts new:first o:surface o:seat_a
+roundtrip c0
+req manager_a.destroy
+req seat_a.release
+req first.destroy
+roundtrip c0
+req manager_b.inhibit_shortcuts new:replacement o:surface o:seat_b
+roundtrip c0
+req surface.destroy
+roundtrip c0
+req replacement.destroy
+req manager_b.destroy
+req seat_b.release
+roundtrip c0
+disconnect c0

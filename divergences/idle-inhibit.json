@@ -6,8 +6,8 @@
     "title": "Idle inhibition: XML leaves the visibility threshold open",
     "severity": "low",
     "area": ["idle-inhibit"],
-    "programs": ["programs-all/01584.wlfz"],
-    "observed": "Two inhibitor resources for the same surface are corroborated at sync 35. One resource is destroyed at request 44. The wire recording carries no per-output visibility or inhibition status.",
+    "programs": ["programs-all/01584.wlfz", "generated/idle-inhibit/gap-partial-and-full-occlusion.wlfz", "generated/idle-inhibit/gap-visibility-workspace-transition.wlfz", "generated/idle-inhibit/zwp_idle_inhibitor_v1.effect.hidden_surface.wlfz", "generated/idle-inhibit/control-unmap-xdg.wlfz"],
+    "observed": "Headless controls vary cover width, workspace visibility and committed null buffers. Input-only notifications idle; fresh sensitive notifications after both null-buffer commits idle only after inhibitor destruction within the recorded intervals. Recordings expose timers and surface lifetimes, with per-output visibility still outside the observation contract.",
     "expected": "The compositor suppresses inhibition when the surface ceases to be visually relevant. The description leaves partial occlusion and the visibility threshold on each output open.",
     "xml": "If the surface is destroyed, unmapped, becomes occluded, loses visibility, or otherwise becomes not visually relevant for the user, the idle inhibitor will not be honored by the compositor; if the surface subsequently regains visibility the inhibitor takes effect once again.",
     "xml_ref": "wayland-protocols/unstable/idle-inhibit/idle-inhibit-unstable-v1.xml zwp_idle_inhibitor_v1.description"
@@ -19,8 +19,8 @@
     "title": "Idle inhibition: XML leaves the establishment instant open for hidden surfaces",
     "severity": "low",
     "area": ["idle-inhibit"],
-    "programs": ["programs-all/01584.wlfz"],
-    "observed": "Requests 31 and 32 create two inhibitors for an XDG surface with no attached buffer. Sync 35 corroborates creation. The capture shows no establishment notification or system idle state at those requests.",
+    "programs": ["programs-all/01584.wlfz", "generated/idle-inhibit/zwp_idle_inhibitor_v1.effect.preexisting_idle_cycle.wlfz", "generated/idle-inhibit/control-preexisting-idle-visible.wlfz", "generated/idle-inhibit/overlap-hidden-preexisting-idle.wlfz"],
+    "observed": "Both notifications idle before creation. On an already-mapped surface, creating the inhibitor causes sensitive resumed and only input-only idles after later activity. On the surface first mapped after creation, both notices stay idle through mapping and idle again after activity. These timers provide indirect evidence for idle-cycle state.",
     "expected": "An inhibitor established during an existing idle cycle takes effect after de-idle once it is visible. The description leaves the time of establishment open when creation precedes visibility.",
     "xml": "Likewise, the inhibitor isn't honored if the system was already idled at the time the inhibitor was established, although if the system later de-idles and re-idles the inhibitor will take effect.",
     "xml_ref": "wayland-protocols/unstable/idle-inhibit/idle-inhibit-unstable-v1.xml zwp_idle_inhibitor_v1.description"

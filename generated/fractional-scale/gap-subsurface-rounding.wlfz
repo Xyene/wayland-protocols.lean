@@ -1,0 +1,74 @@
+# wlfz v1
+# Submit two pixel sizes for the same subsurface-local geometry at a fractional output scale.
+# Target operation: 32
+connect c0
+bind c0 compositor wl_compositor 6
+req compositor.create_surface new:surface
+bind c0 manager wp_fractional_scale_manager_v1 1
+req manager.get_fractional_scale new:scale o:surface
+ctl "output HEADLESS-1 scale 1.5"
+bind c0 wm xdg_wm_base 5
+req wm.get_xdg_surface new:base o:surface
+req base.get_toplevel new:toplevel
+req surface.commit
+roundtrip c0
+req base.ack_configure u:$ev:base.configure.0
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:98304:66 i:98304
+req pool.create_buffer new:buffer i:0 i:152 i:77 i:608 u:1
+req pool.destroy
+bind c0 viewporter wp_viewporter 1
+req viewporter.get_viewport new:viewport o:surface
+req viewport.set_destination i:101 i:51
+req surface.attach o:buffer i:0 i:0
+req surface.damage_buffer i:0 i:0 i:152 i:77
+req surface.commit
+roundtrip c0
+wait 40
+roundtrip c0
+req compositor.create_surface new:child
+bind c0 subsurfaces wl_subcompositor 1
+req subsurfaces.get_subsurface new:subsurface o:child o:surface
+req subsurface.set_position i:1 i:1
+roundtrip c0
+req manager.get_fractional_scale new:child_scale o:child
+req viewporter.get_viewport new:child_viewport o:child
+req child_viewport.set_destination i:101 i:51
+roundtrip c0
+req shm.create_pool new:child_pool h:shm:98304:77 i:98304
+req child_pool.create_buffer new:lower i:0 i:151 i:76 i:604 u:1
+req child_pool.create_buffer new:upper i:49152 i:152 i:77 i:608 u:1
+req child_pool.destroy
+roundtrip c0
+req child.frame new:first
+req child.attach o:lower i:0 i:0
+req child.damage_buffer i:0 i:0 i:151 i:76
+req child.commit
+req surface.commit
+wait 40
+roundtrip c0
+req child.frame new:second
+req child.attach o:upper i:0 i:0
+req child.damage_buffer i:0 i:0 i:152 i:77
+req child.commit
+req surface.commit
+wait 40
+roundtrip c0
+req child_viewport.destroy
+req child_scale.destroy
+req subsurface.destroy
+req child.destroy
+req lower.destroy
+req upper.destroy
+req subsurfaces.destroy
+req scale.destroy
+req manager.destroy
+req viewport.destroy
+req viewporter.destroy
+req toplevel.destroy
+req base.destroy
+req surface.destroy
+req buffer.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

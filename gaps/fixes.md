@@ -45,6 +45,17 @@ wire ID or the reclamation time. A registry event dispatched after a destroy
 request could have been sent before retirement. Cross-client state remains
 outside the recorded projection. [01014 recording](../runs/pilot/programs-all/01014/repro.log) · [01765 recording](../runs/pilot/programs-all/01765/repro.log)
 
+The focused reuse control receives the explicit registry's advertisements on
+wire ID 4, retires that registry at operation 4, and completes a roundtrip at
+operation 5. A `wl_output` bind at operation 7 succeeds under the same wire ID.
+In a separate control, the client retires its initial registry and completes a
+roundtrip before disabling the headless output. It dispatches `global_remove`
+on the surviving registry. These traces corroborate reuse and continued
+notification delivery on the retained registry. The exact delivery of
+`delete_id` and residual server allocations remain unobserved.
+[Reuse control](../generated/fixes/control-registry-id-reuse.wlfz) ·
+[Removal control](../generated/fixes/control-removal-after-registry-retirement.wlfz)
+
 ## Global removal acknowledgments
 
 Global removal can happen before a client's notification is delivered. Global

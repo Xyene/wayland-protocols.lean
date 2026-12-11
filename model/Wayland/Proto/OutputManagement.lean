@@ -34,6 +34,7 @@ structure Epoch where
   serial : Serial
   heads : List (Id × Head)
   modes : List (Id × Mode)
+  releasedHeads : List Id
 
 structure Manager where
   version : Nat
@@ -210,13 +211,17 @@ def currentEpoch (w : OWorld) (configuration : Configuration) : Option Epoch :=
 def complete (s : Submit) : Bool :=
   s.epoch.any fun epoch => epoch.heads.all fun (id, _) => (s.config.heads.lookup id).isSome
 
+def omitsObservedHead (s : Submit) : Bool :=
+  s.epoch.any fun epoch => epoch.heads.any fun (id, _) =>
+    !epoch.releasedHeads.contains id && (s.config.heads.lookup id).isNone
+
 def current (s : Submit) : Bool := s.epoch.any (·.serial == s.config.serial)
 
 def missingHead : Clause Submit ODecision where
   id := "zwlr_output_configuration_v1.submit.unconfigured_head"
   xml := xml configurationIface "description" "It is a protocol error to omit a head in a configuration."
   phase := .state
-  guard := Guard.ofBool fun s => current s && !complete s && s.response != .cancelled
+  guard := Guard.ofBool fun s => current s && omitsObservedHead s && s.response != .cancelled
   effect s := err s.id configurationIface zwlr_output_configuration_v1.Enum_error.unconfigured_head.value
 
 def responseEvent (id : Id) (response : Response) : Event :=
@@ -406,6 +411,8 @@ def rules : Rules Data Op := fun state id obj action => Id.run do
     | .submit method response =>
       let context : Submit := ⟨w, id, config, method, response, currentEpoch w config⟩
       if missingHead.test context then return some (Decision.ofClause missingHead context)
+      if response != .cancelled && current context && !complete context then
+        return some (gap "outputManagement.releasedHeadPresence")
       let clause := if response == .cancelled then cancelConfig else if method == .test then testConfig else applyConfig
       return some (if clause.test context then Decision.ofClause clause context else gap "outputManagement.unobservedEpoch")
     | _ => return none
@@ -424,7 +431,9 @@ def rules : Rules Data Op := fun state id obj action => Id.run do
 def snapshot (w : OWorld) (manager : Id) (serial : Serial) : Epoch :=
   let heads := w.data.heads.filter fun (_, h) => h.manager == manager && h.present
   let modes := w.data.modes.filter fun (_, m) => m.present && (heads.lookup m.head).isSome
-  ⟨serial, heads, modes⟩
+  -- After proxy release, a disappearance can go unobserved at this binding.
+  let releasedHeads := (heads.map Prod.fst).filter fun id => (w.get id).isNone
+  ⟨serial, heads, modes, releasedHeads⟩
 
 def announceHead : Clause (OWorld × Id × Id × Manager) OWorld where
   id := "zwlr_output_manager_v1.head"

@@ -1,0 +1,26 @@
+# wlfz v1
+# Check output alias contention, manager retirement, owner retirement and regrant.
+# Target operation: 10
+connect c0
+bind c0 output_a wl_output 4
+bind c0 output_b wl_output 4
+bind c0 manager_a zwlr_gamma_control_manager_v1 1
+bind c0 manager_b zwlr_gamma_control_manager_v1 1
+roundtrip c0
+req manager_a.get_gamma_control new:first o:output_a
+roundtrip c0
+req manager_a.destroy
+roundtrip c0
+req manager_b.get_gamma_control new:contender o:output_b
+roundtrip c0
+req contender.destroy
+req first.destroy
+roundtrip c0
+req manager_b.get_gamma_control new:replacement o:output_b
+roundtrip c0
+req replacement.destroy
+req manager_b.destroy
+req output_a.release
+req output_b.release
+roundtrip c0
+disconnect c0

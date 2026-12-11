@@ -1,0 +1,10 @@
+# wlfz v1
+# Check whether the headless environment can add a touch device.
+connect c0
+bind c0 seat wl_seat 9
+roundtrip c0
+ctl "synth add touch"
+roundtrip c0
+req seat.release
+roundtrip c0
+disconnect c0

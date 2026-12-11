@@ -1,0 +1,30 @@
+# wlfz v1
+# Target operation: 16
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+bind c0 pix wp_single_pixel_buffer_manager_v1 1
+req pix.create_u32_rgba_buffer new:b u:0 u:0 u:0 u:4294967295
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.attach o:b i:0 i:0
+req s.commit
+roundtrip c0
+bind c0 dm zxdg_decoration_manager_v1 2
+roundtrip c0
+req dm.get_toplevel_decoration new:d o:t
+roundtrip c0
+req d.destroy
+req dm.destroy
+req t.destroy
+req x.destroy
+req s.destroy
+req wm.destroy
+req b.destroy
+req pix.destroy
+roundtrip c0
+disconnect c0

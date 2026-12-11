@@ -1,0 +1,23 @@
+# wlfz v1
+# Target clause: ext_session_lock_surface_v1.destroy.retire
+# Target operation: 12
+# Retire an existing lock surface after its output is disabled.
+connect c0
+bind c0 mgr ext_session_lock_manager_v1 1
+bind c0 comp wl_compositor 6
+bind c0 out wl_output 3
+roundtrip c0
+req mgr.lock new:lock
+req comp.create_surface new:s
+req lock.get_lock_surface new:role o:s o:out
+wait 100
+roundtrip c0
+ctl "output HEADLESS-1 disable"
+roundtrip c0
+req role.destroy
+req s.destroy
+req lock.unlock_and_destroy
+req out.release
+req mgr.destroy
+roundtrip c0
+disconnect c0

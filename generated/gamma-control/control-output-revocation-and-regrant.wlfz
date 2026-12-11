@@ -1,0 +1,25 @@
+# wlfz v1
+# Compare a removed output control with a fresh control after re-enabling the output.
+# Target operation: 7
+connect c0
+bind c0 output wl_output 4
+bind c0 manager zwlr_gamma_control_manager_v1 1
+roundtrip c0
+req manager.get_gamma_control new:before o:output
+roundtrip c0
+ctl "output HEADLESS-1 disable"
+roundtrip c0
+req before.destroy
+req output.release
+roundtrip c0
+ctl "output HEADLESS-1 enable"
+roundtrip c0
+bind c0 restored wl_output 4
+roundtrip c0
+req manager.get_gamma_control new:after o:restored
+roundtrip c0
+req after.destroy
+req restored.release
+req manager.destroy
+roundtrip c0
+disconnect c0

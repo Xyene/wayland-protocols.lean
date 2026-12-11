@@ -10,9 +10,10 @@
       "wayland"
     ],
     "programs": [
-      "programs-all/02990.wlfz"
+      "programs-all/02990.wlfz",
+      "generated/xdg-foreign/control-v1-export-xdg-base.wlfz"
     ],
-    "observed": "After exporting a bare surface, the live version 1 exporter reports fatal code 4294967295 at operation 12, terminating the connection after 13 operations.",
+    "observed": "The archived bare-surface export reports fatal code 4294967295 on the live version 1 exporter. The focused control with an existing xdg_surface base reports the same undefined code at operation 7.",
     "expected": "Use a code defined by the reporting interface or a defined global error code.",
     "xml": "The code identifies the error and is defined by the object interface.",
     "xml_ref": "wayland.xml (wl_display.error description)"
@@ -85,5 +86,31 @@
     "expected": "Specify whether self and descendant parents produce an error, and determine its reporter and code.",
     "xml": "Calling this function sets up a surface to surface relation with the same stacking and positioning semantics as xdg_toplevel.set_parent.",
     "xml_ref": "xdg-foreign-unstable-v2.xml (zxdg_imported_v2.set_parent_of description)"
+  },
+  {
+    "key": "xdg-foreign/v1-export-surface-meaning",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-foreign: version 1 leaves the XDG surface terminology open",
+    "severity": "low",
+    "area": ["xdg-foreign", "xdg-shell"],
+    "programs": ["generated/xdg-foreign/control-v1-export-xdg-base.wlfz"],
+    "observed": "The live exporter rejected an xdg_surface base before its first role constructor with the diagnostic surface must be an xdg_toplevel.",
+    "expected": "Specify whether the v1 requirement refers to a role-neutral base in current XDG Shell or the desktop-window role from the XDG Shell revision that defined xdg_surface.set_parent.",
+    "xml": "Only xdg_surface surfaces may be exported.",
+    "xml_ref": "xdg-foreign-unstable-v1.xml (zxdg_exporter_v1.export description)"
+  },
+  {
+    "key": "xdg-foreign/v1-export-base-replay",
+    "class": "model-bug",
+    "component": "model",
+    "title": "xdg-foreign: retain both interpretations of v1 shell surface eligibility",
+    "severity": "low",
+    "area": ["xdg-foreign", "xdg-shell"],
+    "programs": ["generated/xdg-foreign/control-v1-export-xdg-base.wlfz"],
+    "observed": "The previous model required acceptance and rejected the recorded error. Replay now keeps acceptance on the current-base reading and reports the version 1 meaning gap when that reading cannot explain the recording.",
+    "expected": "Keep both XDG Shell interpretations for a version 1 export from an xdg_surface base outside the live toplevel case.",
+    "xml": "While xdg_surface itself is not a role, the corresponding surface may only be assigned a role extending xdg_surface, such as xdg_toplevel or xdg_popup.",
+    "xml_ref": "xdg-shell.xml (xdg_wm_base.get_xdg_surface description) and xdg-foreign-unstable-v1.xml (zxdg_exporter_v1.export description)"
   }
 ]

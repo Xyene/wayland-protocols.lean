@@ -1,0 +1,9 @@
+# wlfz v1
+# Composed model search for zwlr_output_power_manager_v1.destroy.keeps_controls (2 expanded states)
+# Target operation: 3
+connect c0
+bind c0 obj3 zwlr_output_power_manager_v1 1
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

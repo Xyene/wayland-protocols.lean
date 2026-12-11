@@ -35,3 +35,31 @@ disposition underdetermined by the recording. [03578 program](../programs-all/03
 
 The triage found two protocol gaps, zero model bugs and zero confirmed
 compositor deviations. [Findings](primary-selection.json)
+
+## Generated controls
+
+Four controls completed with `compositor ok` and the combined checker accepts
+all eight connection prefixes. The virtual keyboard supplies a held press at
+op 29. `set_selection` uses the observed serial at op 32 and the device
+receives an offer at op 33. A separate focus control maps another client's
+toplevel and observes keyboard leave at op 53 while the first offer remains
+selected. The replacement control uses a new press and a fresh source. The
+first source receives `cancelled` at op 44 and the second offer becomes
+active. [Press control](../generated/primary-selection/zwp_primary_selection_device_v1.set_selection.press_witness.wlfz) · [Focus control](../generated/primary-selection/zwp_primary_selection_device_v1.selection.focus_lost.wlfz) · [Cancellation control](../generated/primary-selection/zwp_primary_selection_source_v1.cancelled.retire_contents.wlfz) · [Combined replay](../runs/phase4/primary-selection/replay.tsv)
+
+The transfer control requests the advertised `text/plain` type and records
+128 bytes sent and received. The keyboard-press serial is carried by
+`set_selection` and the transfer uses the resulting offer. The wire format
+leaves the receiving side's press association open. [Transfer control](../generated/primary-selection/gap-transfer-serial.wlfz) · [Transfer recording](../runs/phase4/primary-selection/gap-transfer-serial/result.json) · [XML receive signature](../../../protocols/wayland-protocols/unstable/primary-selection/primary-selection-unstable-v1.xml#L154)
+
+Coverage rises from 17/23 to 20/23 XML-backed clauses. `receive.inactive`,
+`receive.unadvertised` and `cancelled.invalid` concern open dispositions for
+expired offers, unavailable MIME types and reuse of invalidated sources.
+Their combined receive witness remains covered by the typed overlap proof.
+There were no divergent verdicts or new findings in the successful lifecycle
+controls. [Uncovered branch audit](../gaps/primary-selection.md#unusable-offers-and-cancelled-sources)
+
+The composed generator verified the four targets and their c0 teardown
+against the recorded prerequisite groups. Those groups supply keyboard
+input and focus events from c1. The full checker independently accepts both
+connections through their last syncs. [Generator inputs](../runs/phase4/primary-selection/generator-inputs.jsonl) · [Verified targets](../runs/phase4/primary-selection/generator-results.jsonl)

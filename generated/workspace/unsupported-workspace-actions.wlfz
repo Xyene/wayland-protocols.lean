@@ -1,0 +1,19 @@
+# wlfz v1
+# Submit deactivate and remove on an announced workspace, then commit each separately.
+# Target operation: 5
+connect c0
+bind c0 manager ext_workspace_manager_v1 1
+roundtrip c0
+name group o:$ev:manager.workspace_group.0
+name workspace o:$ev:manager.workspace.0
+req workspace.deactivate
+req manager.commit
+roundtrip c0
+req workspace.remove
+req manager.commit
+roundtrip c0
+req workspace.destroy
+req group.destroy
+req manager.stop
+roundtrip c0
+disconnect c0

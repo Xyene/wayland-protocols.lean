@@ -1,0 +1,30 @@
+# wlfz v1
+# Target operation: 12
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+bind c0 alpha wp_alpha_modifier_v1 1
+bind c0 sc wl_subcompositor 1
+req comp.create_surface new:child
+req sc.get_subsurface new:sub o:child o:s
+req alpha.get_surface new:m o:child
+req m.set_multiplier u:2147483648
+req child.commit
+req m.set_multiplier u:0
+roundtrip c0
+req s.commit
+roundtrip c0
+req child.commit
+req s.commit
+roundtrip c0
+req m.destroy
+req child.commit
+req s.commit
+roundtrip c0
+req sub.destroy
+req child.destroy
+req sc.destroy
+req alpha.destroy
+req s.destroy
+roundtrip c0
+disconnect c0

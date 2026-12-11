@@ -1,0 +1,60 @@
+# wlfz v1
+# Target operation: 40
+connect c0
+bind c0 seat wl_seat 8
+bind c0 vp_manager zwlr_virtual_pointer_manager_v1 1
+req vp_manager.create_virtual_pointer o:seat new:vp
+roundtrip c0
+wait 30
+roundtrip c0
+req seat.get_pointer new:p
+bind c0 wm xdg_wm_base 5
+bind c0 comp wl_compositor 6
+bind c0 shm wl_shm 1
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req shm.create_pool new:pool h:shm:4096000:66 i:4096000
+req pool.create_buffer new:b i:0 i:1280 i:800 i:5120 u:1
+req pool.destroy
+req s.attach o:b i:0 i:0
+req s.damage_buffer i:0 i:0 i:1280 i:800
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.commit
+roundtrip c0
+req vp.motion_absolute u:1 u:0 u:0 u:1280 u:800
+req vp.frame
+roundtrip c0
+req vp.motion_absolute u:2 u:640 u:400 u:1280 u:800
+req vp.frame
+roundtrip c0
+bind c0 n ext_idle_notifier_v1 2
+req n.get_idle_notification new:ordinary u:40 o:seat
+req n.get_input_idle_notification new:input u:40 o:seat
+roundtrip c0
+wait 90
+roundtrip c0
+req vp.motion u:3 f:10 f:8
+req vp.frame
+roundtrip c0
+wait 90
+roundtrip c0
+req p.release
+req vp.destroy
+req vp_manager.destroy
+req input.destroy
+req ordinary.destroy
+req n.destroy
+req seat.release
+req t.destroy
+req x.destroy
+req s.destroy
+req b.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

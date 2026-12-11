@@ -1,0 +1,18 @@
+# wlfz v1
+# The recorded headless ramp size is 512; the SHM descriptor holds three 16-bit ramps.
+# Target operation: 6
+connect c0
+bind c0 output wl_output 4
+bind c0 manager zwlr_gamma_control_manager_v1 1
+roundtrip c0
+req manager.get_gamma_control new:control o:output
+roundtrip c0
+req control.set_gamma h:shm:3072:7f
+roundtrip c0
+wait 40
+roundtrip c0
+req control.destroy
+req manager.destroy
+req output.release
+roundtrip c0
+disconnect c0

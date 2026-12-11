@@ -1,0 +1,67 @@
+# wlfz v1
+# Target operation: 44
+connect c0
+bind c0 seat wl_seat 8
+bind c0 vpm zwlr_virtual_pointer_manager_v1 2
+req vpm.create_virtual_pointer o:seat new:vp
+roundtrip c0
+wait 30
+roundtrip c0
+req seat.get_pointer new:ptr
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+bind c0 pc zwp_pointer_constraints_v1 1
+roundtrip c0
+bind c0 wm xdg_wm_base 5
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:4096000:66 i:4096000
+req pool.create_buffer new:b i:0 i:1280 i:800 i:5120 u:1
+req pool.destroy
+req s.attach o:b i:0 i:0
+req s.damage_buffer i:0 i:0 i:1280 i:800
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.commit
+roundtrip c0
+wait 25
+req vp.motion_absolute u:1 u:0 u:0 u:1280 u:800
+req vp.frame
+roundtrip c0
+req vp.motion_absolute u:2 u:640 u:400 u:1280 u:800
+req vp.frame
+roundtrip c0
+bind c0 rpm zwp_relative_pointer_manager_v1 1
+req rpm.get_relative_pointer new:relative o:ptr
+req vp.motion u:3 f:10 f:7
+req vp.frame
+roundtrip c0
+req pc.lock_pointer new:k o:s o:ptr o:null u:1
+roundtrip c0
+req vp.motion u:4 f:10 f:7
+req vp.frame
+roundtrip c0
+req k.destroy
+roundtrip c0
+req vp.motion u:5 f:10 f:7
+req vp.frame
+roundtrip c0
+req relative.destroy
+req rpm.destroy
+req pc.destroy
+req t.destroy
+req x.destroy
+req s.destroy
+req b.destroy
+req wm.destroy
+req ptr.release
+req vp.destroy
+req vpm.destroy
+req seat.release
+roundtrip c0
+disconnect c0

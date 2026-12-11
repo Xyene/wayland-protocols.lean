@@ -1,0 +1,29 @@
+# wlfz v1
+# Copy a positive region ending at the output's lower-right edge.
+# Target operation: 14
+connect c0
+bind c0 output wl_output 4
+roundtrip c0
+bind c0 logical_manager zxdg_output_manager_v1 3
+req logical_manager.get_xdg_output new:logical o:output
+roundtrip c0
+bind c0 manager zwlr_screencopy_manager_v1 3
+req manager.capture_output_region new:frame i:0 o:output i:1264 i:784 i:16 i:16
+roundtrip c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:65536:0 i:65536
+req pool.create_buffer new:buffer i:0 i:$ev:frame.buffer.1 i:$ev:frame.buffer.2 i:$ev:frame.buffer.3 u:$ev:frame.buffer.0
+req pool.destroy
+req frame.copy o:buffer
+wait 50
+roundtrip c0
+req manager.destroy
+req frame.destroy
+req buffer.destroy
+req logical.destroy
+req logical_manager.destroy
+req output.release
+req shm.release
+roundtrip c0
+disconnect c0

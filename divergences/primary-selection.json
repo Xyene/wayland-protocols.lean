@@ -6,8 +6,8 @@
     "title": "primary-selection: the transfer prose requires a serial absent from receive",
     "severity": "medium",
     "area": ["primary-selection", "seat"],
-    "programs": ["programs-all/00738.wlfz"],
-    "observed": "The sender sets the selection with a wl_keyboard.enter serial. The recipient's two receive requests carry the MIME and FD and the sender receives two text/plain send events.",
+    "programs": ["programs-all/00738.wlfz", "generated/primary-selection/gap-transfer-serial.wlfz"],
+    "observed": "The archived sender sets the selection with a wl_keyboard.enter serial and receives two text/plain send events. The generated control uses an observed press serial for setting the selection, issues receive with MIME and FD, and transfers 128 bytes.",
     "expected": "Specify which operation carries the serial discussed in the transfer prose and what event kinds are eligible.",
     "xml": "In order to request the primary selection data, the client must pass a recent serial pertaining to the press event that is triggering the operation, if the compositor deems the serial valid and recent, the wp_primary_selection_source.send event will happen in the other end to let the transfer begin.",
     "xml_ref": "primary-selection-unstable-v1.xml (protocol.description, zwp_primary_selection_offer_v1.receive, zwp_primary_selection_device_v1.set_selection)"

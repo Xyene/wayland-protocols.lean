@@ -1,0 +1,31 @@
+# wlfz v1
+# Composed model search for ext_image_copy_capture_frame_v1.damage_buffer.accumulate (12 expanded states)
+# Target operation: 13
+connect c0
+bind c0 obj3 ext_image_copy_capture_manager_v1 1
+roundtrip c0
+bind c0 obj5 ext_output_image_capture_source_manager_v1 1
+roundtrip c0
+bind c0 obj7 wl_output 4
+roundtrip c0
+req obj5.create_source new:obj6 o:obj7
+roundtrip c0
+req obj3.create_session new:obj4 o:obj6 u:1
+roundtrip c0
+req obj4.create_frame new:obj8
+roundtrip c0
+req obj8.damage_buffer i:0 i:0 i:16 i:16
+roundtrip c0
+req obj8.destroy
+roundtrip c0
+req obj7.release
+roundtrip c0
+req obj6.destroy
+roundtrip c0
+req obj5.destroy
+roundtrip c0
+req obj4.destroy
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

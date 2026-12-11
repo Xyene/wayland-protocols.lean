@@ -1,0 +1,16 @@
+# wlfz v1
+# Activate a known workspace after its originating manager delivers finished.
+# Target operation: 7
+connect c0
+bind c0 manager ext_workspace_manager_v1 1
+roundtrip c0
+name group o:$ev:manager.workspace_group.0
+name workspace o:$ev:manager.workspace.0
+req manager.stop
+roundtrip c0
+req workspace.activate
+roundtrip c0
+req workspace.destroy
+req group.destroy
+roundtrip c0
+disconnect c0

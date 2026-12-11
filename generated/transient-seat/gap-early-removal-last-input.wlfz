@@ -1,0 +1,19 @@
+# wlfz v1
+# Remove the last virtual input while its transient seat handle is still live.
+connect c0
+bind c0 manager ext_transient_seat_manager_v1 1
+req manager.create new:transient
+roundtrip c0
+req c0_registry.bind u:$ev:transient.ready.0 new:seat:wl_seat:5
+bind c0 pointers zwlr_virtual_pointer_manager_v1 1
+req pointers.create_virtual_pointer o:seat new:pointer
+roundtrip c0
+req pointer.destroy
+roundtrip c0
+roundtrip c0
+req transient.destroy
+roundtrip c0
+req seat.release
+req pointers.destroy
+req manager.destroy
+roundtrip c0

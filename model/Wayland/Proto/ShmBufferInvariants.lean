@@ -92,6 +92,45 @@ theorem releaseScopes_disjoint (c : Release) :
   simp [Clause.Enabled, releaseSingle, releaseMultiple, Guard.ofDecidable]
   omega
 
+private def screencopyMessage (name : String) (args : Array Lean.Json := #[]) : Replay.Message :=
+  ⟨"", 0, 7, Screencopy.frameInterface, name, args, none, some 3, .null, none⟩
+
+private def bufferRelease (buffer : Id) : Replay.Message :=
+  ⟨"event", 0, buffer, bufferInterface, "release", #[], none, some 1, .null, none⟩
+
+private def captureWorld : ShmWorld :=
+  let buffer : Buffer := {pool := 4, layout := ⟨0, 1, 1, 4, 1⟩}
+  let world : ShmWorld := {live := [(5, .foreign bufferInterface), (6, .foreign bufferInterface)], data := {}}
+  putBuffer (putBuffer world 5 buffer) 6 buffer
+
+private def capturing : ShmWorld :=
+  protocol.observeRequest captureWorld (screencopyMessage "copy_with_damage" #[Lean.toJson (5 : Nat)])
+
+private def completedCapture : ShmWorld :=
+  protocol.observe capturing (screencopyMessage "ready")
+
+theorem screencopyRelease_identifiesBuffer :
+    protocol.validateEvent ⟨capturing, default, {}⟩ (bufferRelease 5) =
+      some "shm.releaseUseEvidence" ∧
+    protocol.validateEvent ⟨completedCapture, default, {}⟩ (bufferRelease 5) = none ∧
+    protocol.validateEvent ⟨completedCapture, default, {}⟩ (bufferRelease 6) =
+      some "shm.releaseUseEvidence" ∧
+    protocol.observeClauses completedCapture (bufferRelease 5) = [] ∧
+    protocol.validateEvent ⟨protocol.observe completedCapture (bufferRelease 5), default, {}⟩
+      (bufferRelease 5) = some "shm.releaseUseEvidence" :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+theorem screencopyRelease_requiresReady :
+    (protocol.observe capturing (screencopyMessage "failed")).data.screencopyBuffers = [] ∧
+    protocol.validateEvent
+      ⟨protocol.observe capturing (screencopyMessage "failed"), default, {}⟩
+      (bufferRelease 5) = some "shm.releaseUseEvidence" ∧
+    (protocol.observeRequest capturing (screencopyMessage "destroy")).data.screencopyBuffers = [] ∧
+    protocol.validateEvent
+      ⟨protocol.observeRequest completedCapture (screencopyMessage "destroy"), default, {}⟩
+      (bufferRelease 5) = none :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
 def initial : ShmState := Wayland.initial {}
 
 inductive Reachable : ShmState → Prop where
@@ -160,6 +199,8 @@ theorem reachableResizeFaultOverlap :
 #print axioms destroyBuffer_preservesExtent
 #print axioms releaseSingle_clearsUse
 #print axioms releaseScopes_disjoint
+#print axioms screencopyRelease_identifiesBuffer
+#print axioms screencopyRelease_requiresReady
 #print axioms reachablePoolFaultOverlap
 #print axioms reachableBufferFaultOverlap
 #print axioms reachableResizeFaultOverlap

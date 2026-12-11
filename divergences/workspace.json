@@ -6,7 +6,7 @@
     "title": "workspace: child command has no commit destination after manager finishes",
     "severity": "low",
     "area": ["workspace"],
-    "programs": ["programs-all/04340.wlfz", "programs-all/01516.wlfz"],
+    "programs": ["programs-all/04340.wlfz", "programs-all/01516.wlfz", "generated/workspace/gap-child-after-manager-finished.wlfz"],
     "observed": "The first program sends activate on a surviving workspace handle after its manager delivered finished, then completes a roundtrip. The second sends create_workspace on a surviving group handle.",
     "expected": "The protocol leaves command lifetime and commit routing open after the originating manager has finished.",
     "xml": "The compositor must process a series of requests preceding a commit request atomically.",

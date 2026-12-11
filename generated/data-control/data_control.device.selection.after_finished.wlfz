@@ -1,0 +1,20 @@
+# wlfz v1
+# Clear selection on the retained device after its seat is gone.
+connect c0
+bind c0 seats ext_transient_seat_manager_v1 1
+req seats.create new:transient
+roundtrip c0
+req c0_registry.bind u:$ev:transient.ready.0 new:seat:wl_seat:5
+roundtrip c0
+bind c0 manager ext_data_control_manager_v1 1
+req manager.get_data_device new:device o:seat
+roundtrip c0
+req transient.destroy
+roundtrip c0
+req device.set_selection o:null
+roundtrip c0
+req device.destroy
+req manager.destroy
+req seat.release
+req seats.destroy
+roundtrip c0

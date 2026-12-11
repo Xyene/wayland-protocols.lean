@@ -1,0 +1,7 @@
+# A fresh child cannot be its own parent.
+connect c0
+bind c0 sc wl_subcompositor 1
+bind c0 comp wl_compositor 1
+req comp.create_surface new:a
+req sc.get_subsurface new:sub o:a o:a
+roundtrip c0

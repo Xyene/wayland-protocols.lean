@@ -1,0 +1,10 @@
+# wlfz v1
+# The repeated setter and post-commit fault guards coincide.
+connect c0
+bind c0 manager wp_security_context_manager_v1 1
+req manager.create_listener new:context h:listen_sock h:pipe_r
+req context.set_instance_id s:instance-1
+req context.commit
+roundtrip c0
+req context.set_instance_id s:instance-2
+roundtrip c0

@@ -6,8 +6,8 @@
     "title": "idle-notify: resumption after inhibition becomes effective is unspecified",
     "severity": "medium",
     "area": ["idle-notify", "idle-inhibit"],
-    "programs": ["programs-all/03634.wlfz"],
-    "observed": "In 03634, a zero-timeout ordinary notification is idle before the client creates an inhibitor at operation 46, and resumed is delivered at operation 49. The input-only notification delivers idled at operation 55. The recorder does not identify the cause of the ordinary resumption.",
+    "programs": ["programs-all/03634.wlfz", "generated/idle-notify/gap-inhibition-start-after-idled.wlfz", "generated/idle-notify/control-input-timeout-ignores-active-inhibitor.wlfz", "generated/idle-notify/ext_idle_notification_v1.resumed.inhibition_started.wlfz"],
+    "observed": "In 03634, a zero-timeout ordinary notification is idle before the client creates an inhibitor at operation 46, and resumed is delivered at operation 49. The input-only notification delivers idled at operation 55. In the Phase 4 onset controls, both notifications idle, then only the ordinary notification resumes after mapped-surface inhibitor creation with no input injection. In the two-client test, an earlier unmapped-surface inhibitor has no observed effect through a completed sync. The ordinary notification idles again after the mapped-surface inhibitor is removed. The checker accepts the observed sequence with an abstract activity witness.",
     "expected": "Specify whether an inhibitor taking effect while an ordinary notification is already idle resumes it, and which quiet interval applies when inhibition ends.",
     "xml": "If constructed from the get_idle_notification request, then if an idle inhibitor is active (e.g. another client has created a zwp_idle_inhibitor_v1 on a visible surface), the compositor must not make the notification object idle.",
     "xml_ref": "ext-idle-notify-v1.xml, ext_idle_notification_v1/description"
@@ -19,8 +19,8 @@
     "title": "idle-notify: notification disposition after logical seat removal is unspecified",
     "severity": "low",
     "area": ["idle-notify", "seat"],
-    "programs": [],
-    "observed": "The archived idle-notifier cases provide no positive control for removal of a monitored logical seat.",
+    "programs": ["generated/idle-notify/gap-monitored-logical-seat-removal.wlfz", "generated/idle-notify/control-retained-transient-seat-timeout.wlfz"],
+    "observed": "In the Phase 4 removal control, a transient seat is removed after its 40 ms ordinary notification idles and before its 250 ms input-only notification elapses. Neither emits another event in the remaining window, and both can be destroyed. The retained-seat comparison emits the input-only idled before seat removal.",
     "expected": "Specify notification lifetime and final event eligibility when the monitored logical seat is removed.",
     "xml": "The notification object has a minimum timeout duration and is tied to a seat.",
     "xml_ref": "ext-idle-notify-v1.xml, ext_idle_notifier_v1/request/get_idle_notification"

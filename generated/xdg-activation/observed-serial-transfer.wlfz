@@ -1,0 +1,113 @@
+# wlfz v1
+# Focus the requesting toplevel with a click and use its observed keyboard-enter serial.
+# Target operation: 81
+connect c0
+connect c1
+bind c0 seat0 wl_seat 8
+bind c1 seat1 wl_seat 8
+bind c0 virtual_pointer_manager zwlr_virtual_pointer_manager_v1 2
+req virtual_pointer_manager.create_virtual_pointer o:seat0 new:virtual_pointer
+bind c0 virtual_keyboard_manager zwp_virtual_keyboard_manager_v1 1
+req virtual_keyboard_manager.create_virtual_keyboard o:seat0 new:virtual_keyboard
+req virtual_keyboard.keymap u:1 h:keymap u:$keymap_size
+roundtrip c0
+wait 30
+roundtrip c0
+roundtrip c1
+req seat0.get_pointer new:pointer
+req seat0.get_keyboard new:keyboard0
+req seat1.get_keyboard new:keyboard1
+roundtrip c0
+roundtrip c1
+bind c0 compositor0 wl_compositor 6
+bind c0 wm0 xdg_wm_base 5
+bind c0 shm0 wl_shm 1
+bind c0 issuer xdg_activation_v1 1
+bind c1 compositor1 wl_compositor 6
+bind c1 wm1 xdg_wm_base 5
+bind c1 shm1 wl_shm 1
+bind c1 activation xdg_activation_v1 1
+roundtrip c0
+roundtrip c1
+req shm0.create_pool new:pool0 h:shm:4096000:66 i:4096000
+req pool0.create_buffer new:buffer0 i:0 i:1280 i:800 i:5120 u:1
+req compositor0.create_surface new:source
+req wm0.get_xdg_surface new:base0 o:source
+req base0.get_toplevel new:top0
+req top0.set_app_id s:phase4.issuer
+req source.commit
+roundtrip c0
+req base0.ack_configure u:$ev:base0.configure.0
+req source.attach o:buffer0 i:0 i:0
+req source.damage_buffer i:0 i:0 i:1280 i:800
+req source.commit
+roundtrip c0
+req base0.ack_configure u:$ev:base0.configure.0
+req source.commit
+roundtrip c0
+req shm1.create_pool new:pool1 h:shm:4096000:88 i:4096000
+req pool1.create_buffer new:buffer1 i:0 i:1280 i:800 i:5120 u:1
+req compositor1.create_surface new:target
+req wm1.get_xdg_surface new:base1 o:target
+req base1.get_toplevel new:top1
+req top1.set_app_id s:phase4.target
+req target.commit
+roundtrip c1
+req base1.ack_configure u:$ev:base1.configure.0
+req target.attach o:buffer1 i:0 i:0
+req target.damage_buffer i:0 i:0 i:1280 i:800
+req target.commit
+roundtrip c1
+req base1.ack_configure u:$ev:base1.configure.0
+req target.commit
+roundtrip c1
+roundtrip c0
+wait 25
+req virtual_pointer.motion_absolute u:1 u:0 u:0 u:1280 u:800
+req virtual_pointer.frame
+roundtrip c0
+req virtual_pointer.motion_absolute u:2 u:320 u:400 u:1280 u:800
+req virtual_pointer.frame
+req virtual_pointer.button u:3 u:272 u:1
+req virtual_pointer.frame
+roundtrip c0
+roundtrip c1
+req issuer.get_activation_token new:token
+req token.set_surface o:source
+req token.set_app_id s:phase4.target
+req token.set_serial u:$ev:keyboard0.enter.0 o:seat0
+req token.commit
+roundtrip c0
+req token.destroy
+req virtual_pointer.button u:4 u:272 u:0
+req virtual_pointer.frame
+roundtrip c0
+req activation.activate s:$ev:token.done.0 o:target
+roundtrip c1
+roundtrip c0
+req keyboard1.release
+req top1.destroy
+req base1.destroy
+req target.destroy
+req buffer1.destroy
+req pool1.destroy
+req wm1.destroy
+req activation.destroy
+req seat1.release
+roundtrip c1
+req keyboard0.release
+req pointer.release
+req virtual_pointer.destroy
+req virtual_pointer_manager.destroy
+req virtual_keyboard.destroy
+req top0.destroy
+req base0.destroy
+req source.destroy
+req buffer0.destroy
+req pool0.destroy
+req wm0.destroy
+req issuer.destroy
+req seat0.release
+roundtrip c0
+disconnect c1
+disconnect c0

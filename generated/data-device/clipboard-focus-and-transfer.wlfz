@@ -1,0 +1,110 @@
+# wlfz v1
+# Publish a clipboard selection, focus a different client, and transfer its data.
+connect c2
+bind c2 input_seat wl_seat 5
+bind c2 keyboard_manager zwp_virtual_keyboard_manager_v1 1
+req keyboard_manager.create_virtual_keyboard o:input_seat new:vk
+req vk.keymap u:1 h:keymap u:$keymap_size
+roundtrip c2
+connect c0
+bind c0 seat wl_seat 5
+req seat.get_keyboard new:keyboard
+bind c0 dm wl_data_device_manager 2
+req dm.get_data_device new:dev o:seat
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 1
+req comp.create_surface new:t
+req wm.get_xdg_surface new:base o:t
+req base.get_toplevel new:top
+req t.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+bind c0 shm wl_shm 2
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+req pool.destroy
+req t.attach o:buf i:0 i:0
+req t.commit
+roundtrip c0
+req vk.key u:1 u:30 u:1
+roundtrip c2
+roundtrip c0
+req dm.create_data_source new:source
+req source.offer s:text/plain
+sendsize c0 32768
+req dev.set_selection o:source u:$ev!:keyboard.key.0
+roundtrip c0
+name own_offer o:$ev:dev.selection.0
+req vk.key u:2 u:30 u:0
+roundtrip c2
+roundtrip c0
+connect c1
+bind c1 other_seat wl_seat 5
+req other_seat.get_keyboard new:other_keyboard
+bind c1 other_dm wl_data_device_manager 3
+req other_dm.get_data_device new:other_dev o:other_seat
+bind c1 other_comp wl_compositor 6
+bind c1 other_wm xdg_wm_base 1
+req other_comp.create_surface new:other
+req other_wm.get_xdg_surface new:other_base o:other
+req other_base.get_toplevel new:other_top
+req other.commit
+roundtrip c1
+req other_base.ack_configure u:$ev!:other_base.configure.0
+bind c1 other_shm wl_shm 2
+req other_shm.create_pool new:other_pool h:shm:65536:77 i:65536
+req other_pool.create_buffer new:other_buf i:0 i:128 i:128 i:512 u:1
+req other_pool.destroy
+req other.attach o:other_buf i:0 i:0
+req other.commit
+roundtrip c1
+roundtrip c0
+name paste_offer o:$ev:other_dev.selection.0
+req paste_offer.receive s:text/plain h:pipe_w
+roundtrip c1
+roundtrip c0
+req vk.key u:3 u:48 u:1
+roundtrip c2
+roundtrip c1
+req other_dm.create_data_source new:replacement
+req replacement.offer s:text/plain
+req other_dev.set_selection o:replacement u:$ev!:other_keyboard.key.0
+roundtrip c1
+roundtrip c0
+name replacement_offer o:$ev:other_dev.selection.0
+req paste_offer.destroy
+req own_offer.destroy
+req source.destroy
+req vk.key u:4 u:48 u:0
+roundtrip c2
+roundtrip c1
+req other_dev.set_selection o:null u:$ev!:other_keyboard.key.0
+roundtrip c1
+req replacement_offer.destroy
+req replacement.destroy
+req other_dev.release
+req other_keyboard.release
+req other_top.destroy
+req other_base.destroy
+req other.destroy
+req other_buf.destroy
+req other_shm.release
+req other_wm.destroy
+req other_seat.release
+roundtrip c1
+disconnect c1
+req dev.release
+req keyboard.release
+req top.destroy
+req base.destroy
+req t.destroy
+req buf.destroy
+req shm.release
+req wm.destroy
+req seat.release
+roundtrip c0
+disconnect c0
+req vk.destroy
+req input_seat.release
+roundtrip c2
+disconnect c2

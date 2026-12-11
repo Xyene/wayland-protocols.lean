@@ -201,6 +201,40 @@ theorem witness_sound (h : check m maxWidth trace = .consistent witness) :
     ExplainsPrefix m trace :=
   ⟨witness, witness_run h⟩
 
+theorem frontier_sound (m : Machine S A O) (cap : Nat) (trace : List O)
+    (member : (witness, final) ∈ (frontierAfter m cap trace).edges) :
+    SpecRun m m.initial witness final ∧ ObservedPrefix m witness trace := by
+  have retained (past : List O) (rest : List O) (f : Frontier S A)
+      (history : ∀ p ∈ f.paths, SpecRun m m.initial p.rev.reverse p.state ∧
+        ObservedPrefix m p.rev.reverse past) :
+      ∀ q ∈ (scan m cap rest f).paths, SpecRun m m.initial q.rev.reverse q.state ∧
+        ObservedPrefix m q.rev.reverse (past ++ rest) := by
+    induction rest generalizing f past with
+    | nil => simpa [scan] using history
+    | cons observation rest ih =>
+      intro q included
+      have advanced : ∀ p ∈ (advanceBounded m cap observation f).paths,
+          SpecRun m m.initial p.rev.reverse p.state ∧
+            ObservedPrefix m p.rev.reverse (past ++ [observation]) := by
+        intro p nextMember
+        obtain ⟨earlier, contained, action, rev, step, observed⟩ :=
+          advanceSound m observation (limitSound (advance m observation f.paths) nextMember)
+        obtain ⟨run, seen⟩ := history earlier contained
+        simpa [rev] using And.intro (run.snoc step) (seen.snoc observed)
+      simpa [List.append_assoc] using ih _ _ advanced q included
+  obtain ⟨path, included, same⟩ := List.mem_map.mp member
+  cases same
+  have initial : ∀ p ∈ (start m cap).paths, SpecRun m m.initial p.rev.reverse p.state ∧
+      ObservedPrefix m p.rev.reverse [] := by
+    intro p included
+    have unbounded := limitSound ⟨[⟨m.initial, []⟩], none⟩ included
+    simp only [List.mem_singleton] at unbounded
+    subst p
+    exact ⟨.empty, .empty⟩
+  simpa using retained [] trace (start m cap) initial path included
+
+#print axioms frontier_sound
+
 private theorem completeAdvance (m : Machine S A O) (o : O) {ps : List (Path S A)}
     (closed : (advance m o ps).loss = none) (member : p ∈ ps)
     (legal : m.step p.state a t) (observed : m.observes a o) :

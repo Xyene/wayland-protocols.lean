@@ -1,0 +1,15 @@
+# wlfz v1
+# Release a retained seat after its transient global is removed.
+# Target operation: 8
+connect c0
+bind c0 manager ext_transient_seat_manager_v1 1
+req manager.create new:transient
+roundtrip c0
+req c0_registry.bind u:$ev:transient.ready.0 new:seat:wl_seat:9
+roundtrip c0
+req transient.destroy
+roundtrip c0
+req seat.release
+req manager.destroy
+roundtrip c0
+disconnect c0

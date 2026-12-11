@@ -1,0 +1,17 @@
+# wlfz v1
+# Composed model search for zwlr_gamma_control_v1.destroy.restore (5 expanded states)
+# Target operation: 7
+connect c0
+bind c0 obj3 zwlr_gamma_control_manager_v1 1
+roundtrip c0
+bind c0 obj5 wl_output 4
+roundtrip c0
+req obj3.get_gamma_control new:obj4 o:obj5
+roundtrip c0
+req obj4.destroy
+roundtrip c0
+req obj5.release
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

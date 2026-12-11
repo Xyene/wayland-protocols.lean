@@ -1,0 +1,26 @@
+# wlfz v1
+# Target operation: 11
+connect c0
+bind c0 compositor wl_compositor 6
+bind c0 subcompositor wl_subcompositor 1
+bind c0 viewporter wp_viewporter 1
+req compositor.create_surface new:parent
+req compositor.create_surface new:child
+req subcompositor.get_subsurface new:subsurface o:child o:parent
+req viewporter.get_viewport new:viewport o:child
+roundtrip c0
+req viewport.set_source f:0 f:0 f:2 f:2
+req viewport.set_destination i:4 i:4
+req child.commit
+req parent.commit
+roundtrip c0
+req viewport.destroy
+req child.commit
+req parent.commit
+req subsurface.destroy
+req child.destroy
+req parent.destroy
+req viewporter.destroy
+req subcompositor.destroy
+roundtrip c0
+disconnect c0

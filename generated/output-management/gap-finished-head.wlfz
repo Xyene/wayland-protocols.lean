@@ -1,0 +1,25 @@
+# wlfz v1
+# Retain a finished head and pass it to enable_head on the updated snapshot.
+# Target operation: 12
+connect c0
+bind c0 mgr zwlr_output_manager_v1 4
+roundtrip c0
+name first o:$ev:mgr.head.0
+name first_mode o:$ev:first.mode.0
+ctl "create_output"
+roundtrip c0
+name second o:$ev:mgr.head.0
+name second_mode o:$ev:second.mode.0
+ctl "output HEADLESS-2 unplug"
+roundtrip c0
+req mgr.create_configuration new:cfg u:$ev:mgr.done.0
+req cfg.enable_head new:child o:second
+roundtrip c0
+req cfg.destroy
+req second_mode.release
+req second.release
+req first_mode.release
+req first.release
+req mgr.stop
+roundtrip c0
+disconnect c0

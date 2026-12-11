@@ -1,0 +1,30 @@
+# wlfz v1
+# Commit valid chroma metadata against the retained XRGB8888 buffer.
+# Target operation: 17
+connect c0
+bind c0 shm wl_shm 2
+roundtrip c0
+bind c0 color wp_color_representation_manager_v1 1
+roundtrip c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:surf
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096:66 i:4096
+req pool.create_buffer new:buf i:0 i:16 i:16 i:64 u:1
+req surf.attach o:buf i:0 i:0
+req surf.commit
+roundtrip c0
+req color.get_surface new:child o:surf
+req child.set_coefficients_and_range u:$ev:color.supported_coefficients_and_ranges.0 u:$ev:color.supported_coefficients_and_ranges.1
+req child.set_chroma_location u:1
+roundtrip c0
+req surf.commit
+roundtrip c0
+req child.destroy
+req surf.destroy
+req buf.destroy
+req pool.destroy
+req color.destroy
+req shm.release
+roundtrip c0
+disconnect c0

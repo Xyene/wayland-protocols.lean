@@ -37,3 +37,28 @@ records the same undefined value on v1 importer references in programs
 The [gap and overlap audit](../gaps/xdg-foreign.md) covers the two
 reachable combinations of parent faults and the cycle reporting
 boundary.
+
+## Phase 4 replay
+
+All nine controls returned `compositor ok` in 6.06 s. The final replay
+took 0.28 s and returned ten consistent connections and one
+inconclusive connection. The composed model search supplied five
+destructor programs. Recorded handles and invalidation events support
+the v1 `set_parent_of.assign` case. These tests add full evidence for
+six clause IDs, taking coverage from 14 to 20 of 30. [Record summary](../runs/phase4/xdg-foreign/final-record.tsv) · [Replay](../runs/phase4/xdg-foreign/replay.tsv) · [Lifetime controls](../gaps/xdg-foreign.md#phase-4-lifetime-controls)
+
+The follow-up v1 control creates a core surface and its XDG base, then
+exports the surface at op 6. The roundtrip at op 7 receives the same
+undefined fatal code on the live exporter as the archived bare-surface
+control. The older XDG Shell desktop-window interface and the current
+role-neutral base both use the term `xdg_surface`. Before the model
+change this control diverged because replay assumed the current-base
+reading. Replay now admits that reading and flags the historical
+terminology as open when the export is rejected. A synthetic success
+trace checks the exported handle and explicit teardown under the
+current-base reading. This fixture supplies model evidence. [Control](../generated/xdg-foreign/control-v1-export-xdg-base.wlfz) · [Recording](../runs/phase4/xdg-foreign/generated/xdg-foreign/control-v1-export-xdg-base/repro.log) · [Expected trace](../runs/phase4/xdg-foreign/v1-export-base-expected.jsonl) · [Expected replay](../runs/phase4/xdg-foreign/v1-export-base-expected.tsv) · [Axiom audit](../runs/phase4/xdg-foreign/phase4-axioms.log)
+
+The repeated v2 export and import control completes all 36 operations.
+Both connections replay consistently. One export's destructor invalidates
+the two imports of its handle together. The other import remains live
+until its own export is destroyed. [Control](../generated/xdg-foreign/control-v2-repeat-export-and-import.wlfz) · [Recording](../runs/phase4/xdg-foreign/generated/xdg-foreign/control-v2-repeat-export-and-import/repro.log)

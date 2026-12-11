@@ -28,8 +28,8 @@
     "title": "virtual-pointer: frame description leaves source repetition and axis ordering open",
     "severity": "low",
     "area": ["virtual-pointer", "seat"],
-    "programs": [],
-    "observed": "The archives record input requests and some resulting core pointer events. They do not establish whether the virtual-pointer request sequence must follow the core output ordering and cardinality constraints.",
+    "programs": ["generated/virtual-pointer/gap-frame-group-rules.wlfz"],
+    "observed": "One group with finger followed by wheel and then a standalone detent delivers the last source (0), one axis_discrete and one axis. An empty group delivers a standalone core frame.",
     "expected": "Specify which ordering and grouping rules apply to virtual-pointer frame, axis_source, axis_discrete and axis_stop requests.",
     "xml": "Indicates the set of events that logically belong together.",
     "xml_ref": "wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_v1.frame)"
@@ -41,8 +41,8 @@
     "title": "virtual-pointer: actual mapping and its lifetime are unspecified",
     "severity": "low",
     "area": ["virtual-pointer", "seat", "output"],
-    "programs": [],
-    "observed": "Replay establishes constructor arguments. There is no extension event confirming the applied mapping or its lifetime.",
+    "programs": ["generated/virtual-pointer/gap-requested-output-routing.wlfz"],
+    "observed": "Centered absolute motion reaches (960, 540) on the requested 1920 by 1080 output. After its removal, the same virtual pointer centers at (640, 400) on the remaining output.",
     "expected": "Specify when the compositor may decline a requested mapping and what happens when the requested seat or output disappears.",
     "xml": "If the output argument is set, the compositor should map the input device to the requested output.",
     "xml_ref": "wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_manager_v1.create_virtual_pointer_with_output)"
@@ -67,8 +67,8 @@
     "title": "virtual-pointer: core wheel-tilt version does not specify extension availability",
     "severity": "low",
     "area": ["virtual-pointer", "seat"],
-    "programs": ["programs-all/00539.wlfz"],
-    "observed": "The first client sends source 3 to a virtual pointer created through a v2 manager and the recording contains no virtual-pointer error.",
+    "programs": ["programs-all/00539.wlfz", "generated/virtual-pointer/gap-wheel-tilt-version.wlfz"],
+    "observed": "The first client in 00539 sends source 3 through a v2 manager with no protocol error. A child of a v1 manager forwards source 3 and a horizontal wheel step to a v7 wl_pointer in a new headless run.",
     "expected": "Specify whether the virtual pointer inherits later values of the core axis-source enumeration and whether availability varies with its own version.",
     "xml": "Source information for scroll and other axis.",
     "xml_ref": "wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_v1.axis_source)"

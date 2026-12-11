@@ -85,3 +85,54 @@ some of their guards and issues a named inconclusive verdict.
 | Imported-reference retirement | `zxdg_imported_v1.destroy.retire`, `zxdg_imported_v2.destroy.retire` |
 | Version 1 parenting | `zxdg_imported_v1.set_parent_of.assign`, `zxdg_imported_v1.set_parent_of.invalid_surface`, `zxdg_imported_v1.set_parent_of.unavailable`, `zxdg_imported_v1.set_parent_of.retired_role`, `zxdg_imported_v1.set_parent_of.cycle` |
 | Version 2 parenting | `zxdg_imported_v2.set_parent_of.unavailable`, `zxdg_imported_v2.set_parent_of.retired_role`, `zxdg_imported_v2.set_parent_of.cycle` |
+
+## Phase 4 lifetime controls
+
+The v1 cross-client control imports a delivered handle after the exporter
+manager retires. The importing client retires its manager, sends
+`set_parent_of` at op 20, and completes a sync. Explicit export revocation
+later delivers the imported reference's `destroyed` event at op 24.
+The imported reference remains available for its destructor. These
+observations corroborate processing and invalidation. The surfaces have
+no committed content, so their visible stacking is unobserved. [Program](../generated/xdg-foreign/zxdg_imported_v1.set_parent_of.assign.wlfz) · [Recording](../runs/phase4/xdg-foreign/generated/xdg-foreign/zxdg_imported_v1.set_parent_of.assign/repro.log)
+
+The v2 control establishes two acyclic links through local imported
+references. The root toplevel destructor at op 23 is followed by
+`destroyed` on its imported reference at op 24, before destruction of
+the root's XDG base and core surface. The export proxy stays available
+for cleanup. This records the lifetime of an existing export and leaves
+the eligibility of a fresh export from a retired role open. The acyclic
+control also leaves cyclic disposition open. [Program](../generated/xdg-foreign/gap-v2-live-parent-chain.wlfz) · [Recording](../runs/phase4/xdg-foreign/generated/xdg-foreign/gap-v2-live-parent-chain/repro.log) · [Invalidation XML](../../../protocols/wayland-protocols/unstable/xdg-foreign/xdg-foreign-unstable-v2.xml#L189)
+
+Six previously open coverage rows have full evidence from this batch.
+The ten rows still open concern v1 invalid export arguments, both revisions'
+retired-role export and parenting cases, v1 invalid parenting arguments,
+and both revisions' unavailable-parent and cycle dispositions. Current
+controls exercise valid requests and the notification side of invalidation.
+The archived controls and the two simultaneous-fault model witnesses above
+retain the existing observations for the unresolved requests. [Composed replay](../runs/phase4/xdg-foreign/replay.tsv)
+
+### Version 1 shell surface terminology
+
+The v1 export description requires an `xdg_surface` surface. The parent
+description references `xdg_surface.set_parent`, which is a request on
+the desktop-window interface in XDG Shell v5. Current XDG Shell instead
+defines `xdg_surface` as the base for several roles. At op 6 the focused
+control exports that base before choosing a role. Sway returns
+`zxdg_exporter_v1:4294967295` at op 7 with “surface must be an
+xdg_toplevel.” The model accepts a handle on the current-base reading
+and retains `xdgForeign.v1ExportSurfaceMeaning` as the open disposition
+for the desktop-window reading. The latter choice is confined to v1 and
+the base classification. [Program](../generated/xdg-foreign/control-v1-export-xdg-base.wlfz) · [Recording](../runs/phase4/xdg-foreign/generated/xdg-foreign/control-v1-export-xdg-base/repro.log) · [Foreign v1 XML](../../../protocols/wayland-protocols/unstable/xdg-foreign/xdg-foreign-unstable-v1.xml#L72) · [XDG Shell v5 XML](../../../protocols/wayland-protocols/unstable/xdg-shell/xdg-shell-unstable-v5.xml#L140) · [Stable XDG Shell XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L76)
+
+### Independently revoked handles
+
+The v2 repeated-export control receives two distinct handles by op 9.
+After both managers retire, destroying the first export produces
+`destroyed` for both references using its handle at op 21. The reference
+using the second handle receives `destroyed` at op 24 after its own
+export retires. The importer sees the two first-reference notifications
+in import order in this run. The XML scopes revocation to the given
+handle and leaves the two notification deliveries unordered. The
+cross-connection attribution uses the recorded handle arguments and the
+completed syncs on both connections. [Program](../generated/xdg-foreign/control-v2-repeat-export-and-import.wlfz) · [Recording](../runs/phase4/xdg-foreign/generated/xdg-foreign/control-v2-repeat-export-and-import/repro.log) · [V2 revocation XML](../../../protocols/wayland-protocols/unstable/xdg-foreign/xdg-foreign-unstable-v2.xml#L129)

@@ -50,5 +50,22 @@
     "expected": "The compositor must raise duplicate_frame when a previous frame exists. The stopped description gives client teardown advice but specifies no response when a new frame is requested and none exists.",
     "xml": "The client should destroy the session after receiving this event.",
     "xml_ref": "ext-image-copy-capture-v1.xml, ext_image_copy_capture_session_v1.stopped"
+  },
+  {
+    "key": "image-copy-capture/session-destroy-editable-frame",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Session destruction reports stopped on an editable frame",
+    "severity": "low",
+    "area": [
+      "image-copy-capture"
+    ],
+    "programs": [
+      "generated/image-copy-capture/control-session-keeps-live-frame.wlfz"
+    ],
+    "observed": "Session destroy at operation 10 is followed by failed(2) on the frame at operation 11. The client had sent neither attach_buffer nor capture. Frame destruction at operation 12 completes through a confirmed roundtrip. The combined and focused checkers stop at ext_image_copy_capture_frame_v1.failed.terminal.",
+    "expected": "The frame resource survives session destruction. The XML describes failed as the result of an attempted copy and also provides stopped as a failure reason. The terminal notification on an editable frame after session destruction is unresolved.",
+    "xml": "This request doesn't affect ext_image_copy_capture_frame_v1 objects created by this object. This event indicates that the attempted frame copy has failed.",
+    "xml_ref": "ext-image-copy-capture-v1.xml, ext_image_copy_capture_session_v1.destroy and ext_image_copy_capture_frame_v1.failed"
   }
 ]

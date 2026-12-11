@@ -1,0 +1,24 @@
+# wlfz v1
+# Submit a version-2 damage copy after the SHM offer and observe terminal event order.
+# Target operation: 11
+connect c0
+bind c0 output wl_output 4
+roundtrip c0
+bind c0 manager zwlr_screencopy_manager_v1 2
+req manager.capture_output new:frame i:0 o:output
+roundtrip c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:8388608:0 i:8388608
+req pool.create_buffer new:buffer i:0 i:$ev:frame.buffer.1 i:$ev:frame.buffer.2 i:$ev:frame.buffer.3 u:$ev:frame.buffer.0
+req pool.destroy
+req frame.copy_with_damage o:buffer
+wait 50
+roundtrip c0
+req manager.destroy
+req frame.destroy
+req buffer.destroy
+req output.release
+req shm.release
+roundtrip c0
+disconnect c0

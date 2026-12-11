@@ -1,0 +1,20 @@
+# wlfz v1
+# Probe the typed harness boundary for a reference to a retired toplevel.
+# Target operation: 9
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell xdg_wm_base 5
+bind c0 tags xdg_toplevel_tag_manager_v1 1
+req comp.create_surface new:surface
+req shell.get_xdg_surface new:base o:surface
+req base.get_toplevel new:top
+req top.destroy
+roundtrip c0
+req tags.set_toplevel_tag o:top s:settings
+roundtrip c0
+req tags.destroy
+req base.destroy
+req surface.destroy
+req shell.destroy
+roundtrip c0
+disconnect c0

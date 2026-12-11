@@ -1,0 +1,9 @@
+# wlfz v1
+# Composed model search for zwlr_virtual_pointer_manager_v1.destroy.retire_manager (2 expanded states)
+# Target operation: 3
+connect c0
+bind c0 obj3 zwlr_virtual_pointer_manager_v1 2
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

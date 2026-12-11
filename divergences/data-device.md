@@ -86,3 +86,83 @@ The model now uses that requested action. This branch has a checked
 state theorem and no completed archived probe.
 [Proof](../model/Wayland/Proto/DataDeviceInvariants.lean) ·
 [Core XML](../../../protocols/wayland/wayland.xml#L726)
+
+## Destination action after resolving a dropped ask
+
+**Deviation.** An ordinary drag advertises copy and ask. The destination
+accepts its MIME type and receives action 4. On the operation 42 roundtrip
+the destination receives `drop` and `leave`. Its final `set_actions(1, 1)`
+at operation 43 gets a new destination `wl_data_offer.action(1)` on the
+same offer at operation 44. Finishing the copy also delivers
+`wl_data_source.dnd_finished`. The XML says, “This event will no longer
+be emitted after wl_data_device.drop happened on the drag-and-drop
+destination”. The rule is for the destination offer event. The
+source-side `action(1)` in the same roundtrip is expected for an ask.
+
+The Phase 3 observer accepted the destination event and overwrote its
+selected action after the drop. The corrected observer refutes this
+delivery once the offer records a drop. The theorem
+`Wayland.DataDevice.destinationActionStopsAtDrop` checks the effect
+of a drop on destination action delivery and checks that the guard
+still admits source action delivery. The axiom audit reports
+`[propext, Classical.choice, Quot.sound]`. Combined replay confirms the
+ordinary setup through action negotiation and remains inconclusive on
+the whole recording at the frontier width bound. The recorded order
+and offer identity establish the deviation directly.
+[Standalone program](../generated/data-device/ask-finish-preferred-action.wlfz) ·
+[Recording](../runs/phase4/data-device/generated/data-device/ask-finish-preferred-action/repro.log) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L718)
+
+## Selection delivered after keyboard enter
+
+**Deviation.** The source client publishes a nonempty clipboard selection
+at operation 29, confirmed by its offer and selection at operation 30.
+The destination creates its keyboard and data device before committing
+its first mapped surface. The operation 52 roundtrip on the destination
+delivers `wl_keyboard.enter` at stderr row 263, then introduces the
+clipboard offer and delivers `wl_data_device.selection` at row 267.
+The source receives its keyboard leave on operation 53. No replacement
+selection request occurs between publication and the focus transfer.
+The XML says, “The selection event is sent to a client immediately
+before receiving keyboard focus and when a new selection is set while
+the client has keyboard focus.” The longer transfer control delivers
+the same order and then reads the 32,768 bytes from that offer.
+[Standalone program](../generated/data-device/clipboard-selection-before-keyboard-enter.wlfz) ·
+[Recording](../runs/phase4/data-device/generated/data-device/clipboard-selection-before-keyboard-enter/repro.log) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L1058)
+
+## Cancellation when clearing a version-2 selection
+
+**Deviation.** A client binds data-device manager version 2, sets its
+only source, and receives a clipboard offer at operation 30. A fresh
+key serial authorizes `set_selection(NULL)` at operation 38. The next
+roundtrip delivers `wl_data_source.cancelled` for that source at stderr
+row 183 and then `selection(NULL)`. No second source exists in the
+program. The XML says, “For objects of version 2 or older,
+wl_data_source.cancelled will only be emitted if the data source was
+replaced by another data source.” A separate transfer control replaces
+a version-2 source with another source and observes cancellation.
+[Standalone program](../generated/data-device/clipboard-clear-version-two.wlfz) ·
+[Recording](../runs/phase4/data-device/generated/data-device/clipboard-clear-version-two/repro.log) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L833)
+
+Both isolated programs replay consistently. The checker accepts the
+requests and ordered data-offer announcements. Checking the two event
+rules also needs shared clipboard ownership and the cause of a
+cancellation across connections. The recorder supplies those facts for
+these controlled sessions, while the connection-local model allows
+unobserved changes initiated by other clients.
+[Combined replay](../runs/phase4/data-device/replay.tsv)
+
+## Selection publications within a client
+
+**Gap.** A second surface of the same client gains keyboard focus on
+operation 44. That roundtrip delivers leave and enter on the same
+keyboard and introduces a fresh offer for the unchanged clipboard
+source. The XML says, “Switching surface with keyboard focus within
+the same client doesn't mean a new selection will be sent.” Both
+offers can be retired normally after the second enter. This control
+records the compositor's choice to reissue the offer.
+[Program](../generated/data-device/clipboard-same-client-focus.wlfz) ·
+[Recording](../runs/phase4/data-device/generated/data-device/clipboard-same-client-focus/repro.log) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L1062)

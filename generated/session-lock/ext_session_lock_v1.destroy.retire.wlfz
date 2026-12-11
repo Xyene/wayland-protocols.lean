@@ -1,0 +1,22 @@
+# wlfz v1
+# Target clause: ext_session_lock_v1.destroy.retire
+# Target operation: 11
+connect c0
+bind c0 mgr0 ext_session_lock_manager_v1 1
+req mgr0.lock new:owner
+wait 100
+roundtrip c0
+connect c1
+bind c1 mgr1 ext_session_lock_manager_v1 1
+req mgr1.lock new:refused
+roundtrip c1
+wait 30
+roundtrip c1
+req refused.destroy
+req mgr1.destroy
+roundtrip c1
+disconnect c1
+req owner.unlock_and_destroy
+req mgr0.destroy
+roundtrip c0
+disconnect c0

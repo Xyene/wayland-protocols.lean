@@ -1,0 +1,17 @@
+# wlfz v1
+# Composed model search for xdg_surface.ack_configure.invalid_serial (8 expanded states)
+# Target operation: 11
+connect c0
+bind c0 obj3 xdg_wm_base 5
+roundtrip c0
+bind c0 obj5 wl_compositor 6
+roundtrip c0
+req obj5.create_surface new:obj6
+roundtrip c0
+req obj3.get_xdg_surface new:obj4 o:obj6
+roundtrip c0
+req obj4.get_toplevel new:obj7
+roundtrip c0
+req obj4.ack_configure u:0
+roundtrip c0
+disconnect c0

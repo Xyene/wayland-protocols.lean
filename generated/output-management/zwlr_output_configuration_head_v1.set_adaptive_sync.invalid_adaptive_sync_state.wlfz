@@ -1,0 +1,18 @@
+# wlfz v1
+# Use an undefined adaptive-sync enum on an otherwise fresh configuration head.
+# Target operation: 7
+connect c0
+bind c0 mgr zwlr_output_manager_v1 4
+roundtrip c0
+name first o:$ev:mgr.head.0
+name first_mode o:$ev:first.mode.0
+req mgr.create_configuration new:cfg u:$ev:mgr.done.0
+req cfg.enable_head new:child o:first
+req child.set_adaptive_sync u:2
+roundtrip c0
+req cfg.destroy
+req first_mode.release
+req first.release
+req mgr.stop
+roundtrip c0
+disconnect c0

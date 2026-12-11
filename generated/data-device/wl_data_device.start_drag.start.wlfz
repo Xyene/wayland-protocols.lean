@@ -1,0 +1,67 @@
+# wlfz v1
+# Start a copy drag with the observed first press of an active implicit grab.
+# Target operation: 42
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+bind c0 seat wl_seat 8
+bind c0 vpm zwlr_virtual_pointer_manager_v1 2
+req vpm.create_virtual_pointer o:seat new:vp
+roundtrip c0
+wait 30
+roundtrip c0
+req seat.get_pointer new:ptr
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096000:66 i:4096000
+req pool.create_buffer new:buf i:0 i:1280 i:800 i:5120 u:1
+req comp.create_surface new:p
+req wm.get_xdg_surface new:px o:p
+req px.get_toplevel new:top
+req p.commit
+roundtrip c0
+req px.ack_configure u:$ev:px.configure.0
+req p.attach o:buf i:0 i:0
+req p.damage_buffer i:0 i:0 i:1280 i:800
+req p.commit
+roundtrip c0
+req px.ack_configure u:$ev:px.configure.0
+req p.commit
+roundtrip c0
+wait 25
+req vp.motion_absolute u:0 u:0 u:0 u:1280 u:800
+req vp.frame
+roundtrip c0
+req vp.motion_absolute u:1 u:640 u:400 u:1280 u:800
+req vp.frame
+roundtrip c0
+req vp.button u:2 u:272 u:1
+req vp.frame
+roundtrip c0
+bind c0 dm wl_data_device_manager 3
+req dm.get_data_device new:dev o:seat
+req dm.create_data_source new:source
+req source.offer s:text/plain
+req source.set_actions u:1
+req dev.start_drag o:source o:p o:null u:$ev:ptr.button.0
+roundtrip c0
+name offer o:$ev:dev.enter.4
+roundtrip c0
+req vp.button u:3 u:272 u:0
+req vp.frame
+roundtrip c0
+req offer.destroy
+req source.destroy
+req dev.release
+req ptr.release
+req vp.destroy
+req vpm.destroy
+req top.destroy
+req px.destroy
+req p.destroy
+req buf.destroy
+req pool.destroy
+req seat.release
+req wm.destroy
+roundtrip c0
+disconnect c0

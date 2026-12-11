@@ -32,3 +32,24 @@ the mapping of a head to a separate `wl_output` incarnation remain open in
 replay. A successful test reports validation and does not assert that a
 later apply will succeed. A finite trace can end with an outstanding
 result. The XML gives no processing deadline by roundtrip count.
+
+## Recorded gap controls
+
+| Case | Recorded observation |
+| --- | --- |
+| Unknown serial and omitted head | The compositor returned `cancelled`. [Program](../generated/output-management/gap-stale-serial-with-omitted-head.wlfz) |
+| Child request after a result | The test returned `succeeded`, then the child request received `wl_display:0`, invalid object. [Program](../generated/output-management/gap-configuration-child-after-submit.wlfz) |
+| Finished head or finished mode | The connection completed the next sync in each case. The model leaves processing of the inert or unavailable target open. [Head](../generated/output-management/gap-finished-head.wlfz) · [Mode](../generated/output-management/gap-finished-mode.wlfz) |
+| Head from another binding | The connection completed the sync following construction of the configuration head. [Program](../generated/output-management/gap-head-from-other-binding.wlfz) |
+| Early release and later physical disappearance | The manager published a new serial and successfully tested a configuration of the remaining live head. [Program](../generated/output-management/gap-release-before-head-removal.wlfz) |
+| Further requests after stop | A same-batch configuration request received `wl_display:0`. The model matches the XML requirement with open identity. [Program](../generated/output-management/zwlr_output_manager_v1.after_stop.wlfz) |
+| Five reachable setter overlaps | The compositor returned the invalid-value identity for custom mode, transform, scale and adaptive sync. On the foreign-mode overlap it completed the next sync. [Programs](../generated/output-management/) · [Replay](../runs/phase4/output-management/replay.tsv) |
+
+Releasing a head proxy preserves the last published completeness check.
+When a later `done` arrives, the detector treats the head as possibly
+present because that binding could have missed its eventual disappearance.
+`releasePreservesPublishedCompleteness`,
+`releasedHeadCanHaveUnobservedPresence`, and
+`omittedLiveHeadStillRejected` check those distinctions.
+[Lean proofs](../model/Wayland/Proto/OutputManagementInvariants.lean)
+· [Axiom output](../runs/phase4/output-management/axioms.log)

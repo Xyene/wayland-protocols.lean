@@ -389,9 +389,10 @@ def observationClause (iface element branch quote : String) (enabled : Bool)
   effect
 
 def observeIf (iface element branch quote : String) (enabled : Bool)
-    (problem : String) (effect : Unit → Except String TabletWorld) : Except String TabletWorld :=
+    (problem : String) (effect : Unit → Except String TabletWorld) :
+    Except String (TabletWorld × String) :=
   let rule := observationClause iface element branch quote enabled effect
-  if rule.test () then rule.effect () else .error problem
+  if rule.test () then (rule.effect ()).map (·, rule.id) else .error problem
 
 private def axisCapability : String → Nat
   | "tilt" => 1 | "pressure" => 2 | "distance" => 3 | "rotation" => 4
@@ -411,7 +412,7 @@ private def validAxis (kind : AxisKind) (value : Int) : Bool :=
 -- Observation rules validate and apply server-selected hardware observations.
 -- This does not assume that the server must have any particular hardware.
 def observePresent (w : TabletWorld) (id : Id) (r : Resource) (event : Observation) :
-    Except String TabletWorld := do
+    Except String (TabletWorld × String) := do
   let onTool := fun t => update w id (.tool t)
   let onPad := fun p => update w id (.pad p)
   let onGroup := fun g => update w id (.group g)
@@ -598,11 +599,15 @@ def observePresent (w : TabletWorld) (id : Id) (r : Resource) (event : Observati
       (fun () => .ok (onAxis {a with sourcePending := false, activityPending := false}))
   | _, _ => throw "unexpected tablet event for resource"
 
-def observe (w : TabletWorld) (id : Id) (event : Observation) : Except String TabletWorld :=
+def observeWithClause (w : TabletWorld) (id : Id) (event : Observation) :
+    Except String (TabletWorld × String) :=
   match resource w id with
   | none => .error "event on unannounced tablet resource"
   | some r =>
     -- Tool removal explicitly ends events; removed tablets and pads await destruction.
     if r.removed then .error "event on removed tablet resource" else observePresent w id r event
+
+def observe (w : TabletWorld) (id : Id) (event : Observation) : Except String TabletWorld :=
+  (observeWithClause w id event).map Prod.fst
 
 end Wayland.TabletV2

@@ -45,8 +45,8 @@
     "title": "text input: stale method commit leaves forwarding and edit reset unclear",
     "severity": "low",
     "area": ["text-input"],
-    "programs": ["targeted/text-input/method-serial.wlfz"],
-    "observed": "The valid serial sends a commit string and done. The stale-serial control sends no edit batch through the following two roundtrips.",
+    "programs": ["targeted/text-input/method-serial.wlfz", "generated/text-input/zwp_input_method_v2.commit.stale_serial.wlfz"],
+    "observed": "A stale commit sends no edit batch. A following commit with the current serial and no new edit sends only done, and a fresh edit with the current serial succeeds.",
     "expected": "State which pending edits are reset and whether the application receives them when the method commit uses a stale serial.",
     "xml": "When the compositor receives a commit request with a serial different than the number of past done events, it must proceed as normal, except it should not change the current state of the zwp_input_method_v2 object.",
     "xml_ref": "wlroots/input-method-unstable-v2.xml (zwp_input_method_v2.commit)"
@@ -63,5 +63,18 @@
     "expected": "Specify priority between ignoring requests after leave and rejecting an invalid action list.",
     "xml": "If the available_actions array contains the none action, or contains the same action multiple times, the compositor must raise the invalid_action protocol error.",
     "xml_ref": "wayland-protocols/unstable/text-input/text-input-unstable-v3.xml (zwp_text_input_v3.set_available_actions, zwp_text_input_v3.leave)"
+  },
+  {
+    "key": "text-input/competing-enable",
+    "class": "deviation",
+    "component": "sway",
+    "title": "text input: a second enable takes over the active seat",
+    "severity": "low",
+    "area": ["text-input"],
+    "programs": ["generated/text-input/zwp_text_input_v3.enable.already_enabled.wlfz"],
+    "observed": "Both objects enter the same surface and the first enables input. The second object's empty commit does not activate the method. Its enable and subsequent commit activate the method again, and a matched-serial edit goes to the second object while the first remains enabled.",
+    "expected": "Ignore the second enable and keep the first text input as the edit recipient.",
+    "xml": "Requests to enable a text input when another text input is enabled on the same seat must be ignored by compositor.",
+    "xml_ref": "wayland-protocols/unstable/text-input/text-input-unstable-v3.xml (zwp_text_input_v3.enable)"
   }
 ]

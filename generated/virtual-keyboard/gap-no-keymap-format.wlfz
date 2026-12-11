@@ -1,0 +1,15 @@
+# wlfz v1
+# Target operation: 4
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_virtual_keyboard_manager_v1 1
+req manager.create_virtual_keyboard o:seat new:virtual
+req virtual.keymap u:0 h:shm:4096:0 u:0
+roundtrip c0
+req virtual.key u:100 u:30 u:1
+req virtual.key u:101 u:30 u:0
+roundtrip c0
+req virtual.destroy
+req seat.release
+roundtrip c0
+disconnect c0

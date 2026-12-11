@@ -1,0 +1,52 @@
+# wlfz v1
+# Request a valid shape with an earlier leave serial after reentering the client surface.
+# Target operation: 35
+connect c0
+bind c0 seat wl_seat 7
+bind c0 pointer_manager zwlr_virtual_pointer_manager_v1 1
+req pointer_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 shape_manager wp_cursor_shape_manager_v1 2
+req shape_manager.get_pointer new:device o:pointer
+bind c0 layers zwlr_layer_shell_v1 5
+bind c0 compositor wl_compositor 6
+req compositor.create_surface new:surface
+req layers.get_layer_surface new:layer o:surface o:null u:2 s:phase4-cursor-shape
+req layer.set_size u:0 u:40
+req layer.set_anchor u:13
+req surface.commit
+roundtrip c0
+req layer.ack_configure u:$ev:layer.configure.0
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:204800:66 i:204800
+req pool.create_buffer new:buffer i:0 i:1280 i:40 i:5120 u:1
+req pool.destroy
+req surface.attach o:buffer i:0 i:0
+req surface.commit
+roundtrip c0
+req source.motion_absolute u:0 u:100 u:20 u:1280 u:800
+req source.frame
+roundtrip c0
+req device.set_shape u:$ev:pointer.enter.0 u:36
+roundtrip c0
+req source.motion_absolute u:1 u:100 u:400 u:1280 u:800
+req source.frame
+roundtrip c0
+req source.motion_absolute u:2 u:100 u:20 u:1280 u:800
+req source.frame
+roundtrip c0
+req device.set_shape u:$ev:pointer.leave.0 u:1
+roundtrip c0
+req device.destroy
+req shape_manager.destroy
+req pointer.release
+req source.destroy
+req pointer_manager.destroy
+req layer.destroy
+req surface.destroy
+req buffer.destroy
+req layers.destroy
+req seat.release
+roundtrip c0
+disconnect c0

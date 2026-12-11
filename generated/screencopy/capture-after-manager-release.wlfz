@@ -1,0 +1,25 @@
+# wlfz v1
+# Copy a version-3 frame after its manager is destroyed.
+# Target operation: 6
+connect c0
+bind c0 output wl_output 4
+roundtrip c0
+bind c0 manager zwlr_screencopy_manager_v1 3
+req manager.capture_output new:frame i:0 o:output
+roundtrip c0
+req manager.destroy
+roundtrip c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:8388608:0 i:8388608
+req pool.create_buffer new:buffer i:0 i:$ev:frame.buffer.1 i:$ev:frame.buffer.2 i:$ev:frame.buffer.3 u:$ev:frame.buffer.0
+req pool.destroy
+req frame.copy o:buffer
+wait 50
+roundtrip c0
+req frame.destroy
+req buffer.destroy
+req output.release
+req shm.release
+roundtrip c0
+disconnect c0

@@ -1,0 +1,30 @@
+# wlfz v1
+# Target operation: 15
+connect c0
+bind c0 seat wl_seat 8
+bind c0 vpm zwlr_virtual_pointer_manager_v1 1
+req vpm.create_virtual_pointer o:seat new:vp
+roundtrip c0
+wait 30
+roundtrip c0
+req seat.get_pointer new:ptr
+bind c0 out wl_output 4
+bind c0 sm ext_output_image_capture_source_manager_v1 1
+bind c0 cm ext_image_copy_capture_manager_v1 1
+req sm.create_source new:src o:out
+req cm.create_pointer_cursor_session new:cur o:src o:ptr
+req cur.get_capture_session new:sess
+roundtrip c0
+req cur.destroy
+roundtrip c0
+req sess.destroy
+req src.destroy
+req cm.destroy
+req sm.destroy
+req out.release
+req ptr.release
+req vp.destroy
+req vpm.destroy
+req seat.release
+roundtrip c0
+disconnect c0

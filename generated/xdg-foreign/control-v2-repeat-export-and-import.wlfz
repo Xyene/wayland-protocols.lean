@@ -1,0 +1,38 @@
+# wlfz v1
+# Two export handles for one surface. Revoke the first after importing it twice.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 exp zxdg_exporter_v2 1
+req comp.create_surface new:surface
+req wm.get_xdg_surface new:base o:surface
+req base.get_toplevel new:top
+req exp.export_toplevel new:first o:surface
+req exp.export_toplevel new:second o:surface
+roundtrip c0
+req exp.destroy
+roundtrip c0
+connect c1
+bind c1 imp zxdg_importer_v2 1
+req imp.import_toplevel new:one s:$ev:first.handle.0
+req imp.import_toplevel new:two s:$ev:first.handle.0
+req imp.import_toplevel new:three s:$ev:second.handle.0
+req imp.destroy
+roundtrip c1
+req first.destroy
+roundtrip c0
+roundtrip c1
+req second.destroy
+roundtrip c0
+roundtrip c1
+req one.destroy
+req two.destroy
+req three.destroy
+roundtrip c1
+disconnect c1
+req top.destroy
+req base.destroy
+req surface.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

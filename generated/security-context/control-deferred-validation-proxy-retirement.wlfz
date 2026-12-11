@@ -1,0 +1,16 @@
+# wlfz v1
+# Commit an opaque instance identifier, retire the proxy, then connect.
+connect c0
+bind c0 manager wp_security_context_manager_v1 1
+req manager.create_listener new:context h:listen_sock h:pipe_r
+req context.set_sandbox_engine s:org.example.Conformance
+req context.set_app_id s:application-1
+req context.set_instance_id s:instance-1
+req context.commit
+req context.destroy
+req manager.destroy
+roundtrip c0
+connect c1 sec
+roundtrip c1
+disconnect c1
+disconnect c0

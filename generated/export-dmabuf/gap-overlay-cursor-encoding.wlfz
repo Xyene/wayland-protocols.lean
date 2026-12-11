@@ -1,0 +1,21 @@
+# wlfz v1
+# Compare overlay arguments zero, one, and 255 on the same headless output.
+connect c0
+bind c0 out wl_output 4
+bind c0 exporter zwlr_export_dmabuf_manager_v1 1
+roundtrip c0
+req exporter.capture_output new:without_cursor i:0 o:out
+wait 100
+roundtrip c0
+req without_cursor.destroy
+req exporter.capture_output new:with_cursor i:1 o:out
+wait 100
+roundtrip c0
+req with_cursor.destroy
+req exporter.capture_output new:other i:255 o:out
+wait 100
+roundtrip c0
+req other.destroy
+req exporter.destroy
+req out.release
+roundtrip c0

@@ -116,5 +116,22 @@
     "expected": "Specify permitted codes or precedence for a constructor with multiple simultaneous faults.",
     "xml": "Attempting to create more than one lock surface for a given output is a duplicate_output protocol error.",
     "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_v1.get_lock_surface)"
+  },
+  {
+    "key": "session-lock/configure-during-output-removal",
+    "class": "model-bug",
+    "component": "model",
+    "title": "session-lock: the observation guard retired a live configure recipient",
+    "severity": "low",
+    "area": [
+      "session-lock"
+    ],
+    "programs": [
+      "generated/session-lock/gap-output-removal-child-lifetime.wlfz"
+    ],
+    "observed": "The same roundtrip delivered global_remove followed by configure(3, 0, 0) for the live lock surface. Child retirement and unlock completed. The prior checker stopped at configure.",
+    "expected": "Allow a new configure serial on an existing child while the parent lock is active. Unmap its surface when its output is removed.",
+    "xml": "This event is sent once on binding the interface and may be sent again at the compositor's discretion, for example if output geometry changes.",
+    "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_surface_v1.configure)"
   }
 ]

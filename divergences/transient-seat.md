@@ -28,3 +28,40 @@ Seven of ten clause IDs were reached. The normalized trace scan has 473 ready no
 - **Corrected model bug `transient-seat/refuted-schedule-masks-prefix`.** The initial adapter treated a contradictory timing or authorization alternative as unknown. On [03089](../programs-all/03089.wlfz) it reported `readyNeedsNewAdvertisement` at operation 6 despite a complete explanation of that advertisement and notice. The final adapter refutes an existing-name or wrong-phase hypothesis without recording evidence loss. The same trace now checks the early grant and stops at an unrelated unsupported tablet request at operation 12. This correction removed 79 misleading reasons and preserved all 2,346 verdict classes. [Initial replay](../runs/phase3-transient-seat-worker/replay.tsv), [final replay](../runs/phase3-transient-seat-worker/replay-final.tsv)
 
 Zero confirmed compositor deviations. See the [gap audit](../gaps/transient-seat.md) and [machine-readable findings](transient-seat.json).
+
+## Targeted conformance probes
+
+Four programs completed with `compositor ok` and consistent replay on
+five client connections. The combined baseline and expanded suite both
+cover 8 of 10 clause IDs. The create and destroy control binds the global
+named by `ready`, removes it by destroying its handle, then releases the
+retained core seat proxy. The two-seat control receives distinct names 56
+and 57, retires the manager and still binds both seats. Destroying the
+first handle removes only name 56. The program binds the second after
+that removal and destroys the remaining seat separately.
+[Lifecycle control](../generated/transient-seat/control-create-ready-remove.wlfz) · [Two-seat control](../generated/transient-seat/control-manager-release-handles.wlfz) · [Record statuses](../runs/phase4/transient-seat/record.tsv) · [Replay](../runs/phase4/transient-seat/replay.tsv)
+
+The authorization control receives `ready` on the ordinary connection.
+On the connection made through a committed security context, the
+registry withholds the transient-seat manager. The bind is skipped with
+`skip:no_global`, so there is no request on which the compositor can
+deliver `denied`. The two denied clauses stay open on actual recordings.
+A synthetic normalized test credits both clauses for one `denied` and
+rejects a second `denied` on the same creation. Those fixture results
+are model evidence.
+[Authorization control](../generated/transient-seat/gap-authorization-policy.wlfz) · [Recording](../runs/phase4/transient-seat/generated/transient-seat/gap-authorization-policy/repro.log) · [Single-denial fixture](../runs/phase4/transient-seat/denied.tsv) · [Duplicate-denial fixture](../runs/phase4/transient-seat/duplicate-denied.tsv)
+
+The last-input control gives the transient seat a virtual pointer, then
+destroys it. The seat reports capabilities 0, 1, and 0 in order. Two
+completed roundtrips after input retirement have no removal event.
+`global_remove(56)` follows the later explicit handle destroy. A synthetic
+early-removal fixture reaches the inert clause before sending the handle
+destructor and checks that the destructor still completes. No actual
+early removal was observed in these controls.
+[Last-input control](../generated/transient-seat/gap-early-removal-last-input.wlfz) · [Recording](../runs/phase4/transient-seat/generated/transient-seat/gap-early-removal-last-input/repro.log) · [Early-removal fixture](../runs/phase4/transient-seat/early-removal.tsv)
+
+The transient-seat invariant build passed 19 jobs. Its 20 axiom audits
+use only standard Lean axioms. The reachable early-removal witness is
+`earlyRemovalReachable`, and `authorizationExclusive` classifies the
+allowed and denied choices as disjoint.
+[Build and axiom audit](../runs/phase4/transient-seat/build.log)

@@ -1,0 +1,50 @@
+# wlfz v1
+# A mapped version-3 popup receives the requested token and role/base configure sequence.
+# Target operation: 29
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 3
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:20480:66 i:20480
+req pool.create_buffer new:top_buffer i:0 i:64 i:64 i:256 u:1
+req pool.create_buffer new:popup_buffer i:16384 i:32 i:32 i:128 u:1
+req comp.create_surface new:top_surface
+req wm.get_xdg_surface new:top_base o:top_surface
+req top_base.get_toplevel new:top
+req top_surface.commit
+roundtrip c0
+req top_base.ack_configure u:$ev!:top_base.configure.0
+req top_surface.attach o:top_buffer i:0 i:0
+req top_surface.commit
+roundtrip c0
+req wm.create_positioner new:pos
+req pos.set_size i:32 i:32
+req pos.set_anchor_rect i:0 i:0 i:16 i:16
+req comp.create_surface new:popup_surface
+req wm.get_xdg_surface new:popup_base o:popup_surface
+req popup_base.get_popup new:popup o:top_base o:pos
+req popup_surface.commit
+roundtrip c0
+req popup_base.ack_configure u:$ev!:popup_base.configure.0
+req popup_surface.attach o:popup_buffer i:0 i:0
+req popup_surface.commit
+roundtrip c0
+req pos.set_anchor_rect i:16 i:8 i:16 i:16
+req popup.reposition o:pos u:41
+req pos.destroy
+roundtrip c0
+req popup_base.ack_configure u:$ev!:popup_base.configure.0
+req popup_surface.commit
+roundtrip c0
+req popup.destroy
+req popup_base.destroy
+req popup_surface.destroy
+req popup_buffer.destroy
+req top.destroy
+req top_base.destroy
+req top_surface.destroy
+req top_buffer.destroy
+req pool.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

@@ -1,0 +1,17 @@
+# wlfz v1
+# Retire the factory, then finish registering the existing context.
+connect c0
+bind c0 manager wp_security_context_manager_v1 1
+req manager.create_listener new:context h:listen_sock h:pipe_r
+roundtrip c0
+req manager.destroy
+roundtrip c0
+req context.set_sandbox_engine s:org.example.Conformance
+req context.commit
+roundtrip c0
+connect c1 sec
+roundtrip c1
+req context.destroy
+roundtrip c0
+disconnect c1
+disconnect c0

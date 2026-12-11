@@ -25,10 +25,14 @@ def main():
     cli.add_argument("--replay-bin", type=Path, help="replay executable for this protocol")
     cli.add_argument("--all-recorded", action="store_true",
                      help="replay both corpora and recursively find targeted recordings")
+    cli.add_argument("--program-list", type=Path, help="restrict the suite to listed program paths")
+    cli.add_argument("--width", type=int, help="override the native checker frontier width")
     cli.add_argument("--coverage", action="store_true", help="emit clause and error evidence during replay")
     args = cli.parse_args()
     if args.coverage and args.mode != "replay":
         cli.error("--coverage requires replay")
+    if args.width is not None and (args.width < 1 or args.mode != "replay"):
+        cli.error("--width requires replay and a positive integer")
     if args.jobs < 1:
         cli.error("--jobs must be positive")
     if args.all_recorded and args.mode != "replay":
@@ -45,6 +49,11 @@ def main():
     if not args.no_targeted:
         glob = args.targeted.rglob if args.all_recorded or args.targeted_only else args.targeted.glob
         corpus += sorted(glob("*.wlfz"))
+
+    if args.program_list:
+        candidates = set(corpus)
+        wanted = dict.fromkeys(Path(line) for line in args.program_list.read_text().splitlines() if line)
+        corpus = [program for program in wanted if program in candidates]
 
     targeted_recordings = {}
     if args.all_recorded and not args.no_targeted:
@@ -91,6 +100,8 @@ def main():
     replay_bin = str(args.replay_bin.resolve()) if args.replay_bin else ".lake/build/bin/replay"
     cmd = ["../../tools/lean.sh", "jobs/lean-xdg/model", replay_bin]
     capabilities = subprocess.run(cmd + ["--interfaces"], check=False, capture_output=True, text=True)
+    if args.width is not None:
+        cmd.extend(["--width", str(args.width)])
     if args.coverage:
         cmd.append("--coverage")
     interfaces = frozenset(capabilities.stdout.splitlines())

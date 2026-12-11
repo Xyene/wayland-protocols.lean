@@ -1,0 +1,33 @@
+# wlfz v1
+# Target pad removal cleanup with version 2 dial. Requires headless tablet input.
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_tablet_manager_v2 2
+req manager.get_tablet_seat new:tablets o:seat
+roundtrip c0
+ctl "synth add tablet"
+roundtrip c0
+name tablet o:$ev:tablets.tablet_added.0
+ctl "synth add pad"
+roundtrip c0
+name pad o:$ev:tablets.pad_added.0
+name group o:$ev:pad.group.0
+name ring o:$ev:group.ring.0
+name strip o:$ev:group.strip.0
+name dial o:$ev:group.dial.0
+ctl "synth remove pad"
+roundtrip c0
+req ring.destroy
+req strip.destroy
+req group.destroy
+req pad.destroy
+req dial.destroy
+roundtrip c0
+ctl "synth remove tablet"
+roundtrip c0
+req tablet.destroy
+req tablets.destroy
+req manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

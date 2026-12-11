@@ -1,0 +1,20 @@
+# wlfz v1
+# Create a swipe subscription and confirm processing.
+connect c0
+bind c0 seat wl_seat 5
+bind c0 source_manager zwlr_virtual_pointer_manager_v1 1
+req source_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 gestures zwp_pointer_gestures_v1 2
+req gestures.get_swipe_gesture new:swipe o:pointer
+roundtrip c0
+req swipe.destroy
+roundtrip c0
+req gestures.release
+roundtrip c0
+req pointer.release
+req source.destroy
+req source_manager.destroy
+req seat.release
+roundtrip c0

@@ -1,0 +1,18 @@
+# wlfz v1
+# Export an existing xdg_surface before selecting its XDG role.
+# Target operation: 6
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 exp zxdg_exporter_v1 1
+req comp.create_surface new:surface
+req wm.get_xdg_surface new:base o:surface
+req exp.export new:exported o:surface
+roundtrip c0
+req exported.destroy
+req exp.destroy
+req base.destroy
+req surface.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

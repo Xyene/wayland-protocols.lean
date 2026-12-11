@@ -19,8 +19,8 @@
     "title": "Color representation: define chroma location compatibility for RGB",
     "severity": "low",
     "area": ["color-representation"],
-    "programs": ["programs-all/03910.wlfz"],
-    "observed": "An XRGB8888 surface accepts a commit with a valid chroma location and an advertised identity coefficient pair through roundtrip 28.",
+    "programs": ["programs-all/03910.wlfz", "generated/color-representation/gap-chroma-location-with-rgb.wlfz", "generated/color-representation/gap-chroma-location-single-pixel.wlfz"],
+    "observed": "Fresh XRGB8888 and single-pixel RGBA buffers each accept a commit with a valid chroma location and the advertised identity pair through a confirming sync. The composed checker reaches colorRepresentation.chromaOnRgb on both commits.",
     "expected": "The XML should define whether a valid location value is ignored for pixel formats without subsampled chroma or makes the commit incompatible.",
     "xml": "A call to wl_surface.commit verifies that the pixel format and chroma location type in the committed surface contents are compatible, if contents exist. The \"pixel_format\" protocol error is raised otherwise.",
     "xml_ref": "wayland-protocols/staging/color-representation/color-representation-v1.xml: wp_color_representation_surface_v1/request/set_chroma_location"

@@ -28,3 +28,26 @@ no confirmed relative child creation in either program. [01884 program](../progr
 Zero compositor deviations and zero model bugs were found. The
 source-pointer retirement interpretation is an XML gap with no
 archived observation that resolves it. [Gap](../gaps/relative-pointer.md#source-pointer-retirement)
+
+## Generated controls
+
+All five controls ran with `compositor ok`, no skips and no protocol errors.
+The combined checker accepts all five connections and supplies full evidence
+for each of the four previously uncovered clauses. A virtual pointer supplies
+the seat capability before the core pointer is created. The motion control
+maps a layer surface, dispatches pointer enter, then injects a relative
+motion and observes `relative_motion` with deltas `(3, 4)` at op 30.
+The manager destroy, child creation and child destroy each have a dedicated
+confirmed control. [Manager retirement](../generated/relative-pointer/zwp_relative_pointer_manager_v1.destroy.retire.wlfz) · [Child construction](../generated/relative-pointer/zwp_relative_pointer_manager_v1.get_relative_pointer.create.wlfz) · [Child retirement](../generated/relative-pointer/zwp_relative_pointer_v1.destroy.retire.wlfz) · [Motion](../generated/relative-pointer/zwp_relative_pointer_v1.relative_motion.seat_focus.wlfz) · [Combined replay](../runs/phase4/relative-pointer/replay.tsv)
+
+The source-pointer retirement control adds an observation to the existing
+gap. The child receives motion after manager retirement. After release of
+its source pointer, only the peer receives motion through the tested barrier.
+The child remains valid for destruction. Coverage rises from 1/5 to 5/5
+XML-backed clauses. There are no divergent verdicts in the generated controls.
+[Gap and recording](../gaps/relative-pointer.md#source-pointer-retirement)
+
+The composed generator verified the four clause targets and the source
+release step using a finite domain of ordered setup groups. The motion and
+retirement recipes retain the recorded capability, configure and input
+observations. The full replays retain all normalized observations. [Generator inputs](../runs/phase4/relative-pointer/generator-bounded-inputs.jsonl) · [Verified choices and cleanup](../runs/phase4/relative-pointer/generator-bounded-results.jsonl)

@@ -1,0 +1,39 @@
+# wlfz v1
+# Stage a newer hint after the child commit, then apply the older child state.
+# Target operation: 12
+connect c0
+bind c0 compositor wl_compositor 6
+bind c0 subcompositor wl_subcompositor 1
+bind c0 manager wp_content_type_manager_v1 1
+req compositor.create_surface new:parent
+req compositor.create_surface new:child
+req subcompositor.get_subsurface new:subsurface o:child o:parent
+req manager.get_surface_content_type new:content o:child
+req content.set_content_type u:1
+req child.commit
+roundtrip c0
+req content.set_content_type u:2
+req parent.commit
+roundtrip c0
+req child.commit
+req parent.commit
+roundtrip c0
+req content.destroy
+req manager.get_surface_content_type new:replacement o:child
+req child.commit
+req parent.commit
+roundtrip c0
+req manager.destroy
+req replacement.set_content_type u:3
+req child.commit
+req parent.commit
+roundtrip c0
+req replacement.destroy
+req child.commit
+req parent.commit
+req subsurface.destroy
+req child.destroy
+req parent.destroy
+req subcompositor.destroy
+roundtrip c0
+disconnect c0

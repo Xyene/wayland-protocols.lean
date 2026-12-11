@@ -53,3 +53,14 @@ payloads precede `wl_display.no_memory` errors in `00578`. Applicability
 of repeated key state, simultaneous invalid state and missing keymap,
 and lifetime after removal of the underlying seat remain open in the
 XML. [Format 0 recording](../runs/pilot/programs-all/01888/repro.log) · [Malformed file recording](../runs/pilot/programs-all/00578/repro.log) · [Gaps](../gaps/virtual-keyboard.md) · [Machine-readable findings](virtual-keyboard.json)
+
+## Phase 4 replay
+
+Four headless controls completed with `compositor ok`. Replay took 1.76 s.
+The mapped XKB and transient-seat controls are consistent. The two format-0
+controls are inconclusive. The short control stops on
+`virtualKeyboard.noKeymapFormat` at op 4. The focused control carries an
+earlier `virtualKeyboard.keymapContents` diagnostic from the reference XKB
+load. Its raw recording shows the focused core keyboard receive format 0
+and the matching key pair. Full coverage stays at nine of thirteen, with
+no new divergent verdict. [Record summary](../runs/phase4/virtual-keyboard/record.tsv) · [Replay](../runs/phase4/virtual-keyboard/replay.tsv) · [Phase 4 observations](../gaps/virtual-keyboard.md#phase-4-controls)

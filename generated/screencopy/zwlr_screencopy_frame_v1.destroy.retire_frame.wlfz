@@ -1,0 +1,17 @@
+# wlfz v1
+# Composed model search for zwlr_screencopy_frame_v1.destroy.retire_frame (5 expanded states)
+# Target operation: 7
+connect c0
+bind c0 obj3 zwlr_screencopy_manager_v1 3
+roundtrip c0
+bind c0 obj5 wl_output 4
+roundtrip c0
+req obj3.capture_output new:obj4 i:0 o:obj5
+roundtrip c0
+req obj4.destroy
+roundtrip c0
+req obj5.release
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

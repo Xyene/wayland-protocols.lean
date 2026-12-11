@@ -156,8 +156,19 @@ def SurfaceClass.canExport (c : SurfaceClass) : Revision → Bool
   | .v1 => match c with | .toplevel _ | .xdgBase => true | _ => false
   | .v2 => match c with | .toplevel _ => true | _ => false
 
+-- XDG Foreign v1 refers to xdg_surface.set_parent. That method belongs to
+-- XDG Shell v5's desktop-window role, before xdg_surface became a base object.
+def legacyExportScopeOpen : Revision → SurfaceClass → Bool
+  | .v1, .xdgBase => true
+  | _, _ => false
+
+inductive ExportScope where
+  | currentBase
+  | legacyRole
+  deriving Repr
+
 inductive Op where
-  | exportSurface (newId surface : Id)
+  | exportSurface (newId surface : Id) (scope : ExportScope)
   | importHandle (newId : Id) (handle : String) (origin : Origin)
   | setParentOf (child : Id)
   deriving Repr
@@ -346,12 +357,18 @@ def rules : Rules Data Op := fun s id obj action => do
   let (v, kind) ← findResource obj.iface
   let w := s.world
   match kind, action with
-  | .exporter, .protocol (.exportSurface newId surface) =>
+  | .exporter, .protocol (.exportSurface newId surface scope) =>
     if !w.fresh newId then return badObject
     let some wl := w.surface surface | return badObject
     let c := ⟨w, id, newId, surface, surfaceClass s surface wl⟩
-    let chosen := (Clause.active (exportClauses v) .state [] c).head?
-    return (chosen.map (Decision.ofClause · c)).getD badMethod
+    match scope with
+    | .currentBase =>
+      let chosen := (Clause.active (exportClauses v) .state [] c).head?
+      return (chosen.map (Decision.ofClause · c)).getD badMethod
+    | .legacyRole =>
+      return if legacyExportScopeOpen v c.surfaceType then
+        .gap {name := "xdgForeign.v1ExportSurfaceMeaning"}
+      else badMethod
   | .importer, .protocol (.importHandle newId handle origin) =>
     if !w.fresh newId then return badObject
     let c := ⟨w, newId, handle, origin⟩

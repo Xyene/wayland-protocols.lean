@@ -1,0 +1,54 @@
+# wlfz v1
+# Compare the idle timers before and after moving away from the inhibited window.
+# Target operation: 29
+connect c0
+ctl "workspace 1"
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 factory zwp_idle_inhibit_manager_v1 1
+bind c0 idle ext_idle_notifier_v1 2
+bind c0 seat wl_seat 7
+req comp.create_surface new:surf
+req wm.get_xdg_surface new:xdg o:surf
+req xdg.get_toplevel new:top
+req top.set_title s:idle-test
+req surf.commit
+roundtrip c0
+req xdg.ack_configure u:$ev:xdg.configure.0
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+req pixels.create_u32_rgba_buffer new:buffer u:0 u:0 u:0 u:4294967295
+bind c0 view wp_viewporter 1
+req view.get_viewport new:vp o:surf
+req vp.set_destination i:640 i:400
+req surf.attach o:buffer i:0 i:0
+req surf.commit
+roundtrip c0
+req factory.create_inhibitor new:inhibitor o:surf
+roundtrip c0
+req idle.get_idle_notification new:sensitive u:40 o:seat
+req idle.get_input_idle_notification new:input_only u:40 o:seat
+roundtrip c0
+wait 100
+roundtrip c0
+ctl "workspace 2"
+roundtrip c0
+wait 100
+roundtrip c0
+ctl "workspace 1"
+roundtrip c0
+req inhibitor.destroy
+req vp.destroy
+req top.destroy
+req xdg.destroy
+req surf.destroy
+req wm.destroy
+req buffer.destroy
+req pixels.destroy
+req view.destroy
+req sensitive.destroy
+req input_only.destroy
+req idle.destroy
+req factory.destroy
+req seat.release
+roundtrip c0
+disconnect c0

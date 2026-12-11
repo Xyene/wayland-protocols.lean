@@ -1,0 +1,45 @@
+# wlfz v1
+# Target operation: 21
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 exp zxdg_exporter_v2 1
+bind c0 imp zxdg_importer_v2 1
+req comp.create_surface new:root
+req wm.get_xdg_surface new:root_base o:root
+req root_base.get_toplevel new:root_top
+req comp.create_surface new:middle
+req wm.get_xdg_surface new:middle_base o:middle
+req middle_base.get_toplevel new:middle_top
+req comp.create_surface new:leaf
+req wm.get_xdg_surface new:leaf_base o:leaf
+req leaf_base.get_toplevel new:leaf_top
+req exp.export_toplevel new:root_export o:root
+req exp.export_toplevel new:middle_export o:middle
+roundtrip c0
+req imp.import_toplevel new:root_import s:$ev:root_export.handle.0
+req imp.import_toplevel new:middle_import s:$ev:middle_export.handle.0
+req root_import.set_parent_of o:middle
+roundtrip c0
+req middle_import.set_parent_of o:leaf
+roundtrip c0
+req root_top.destroy
+roundtrip c0
+req root_base.destroy
+req root.destroy
+roundtrip c0
+req root_import.destroy
+req middle_import.destroy
+req root_export.destroy
+req middle_export.destroy
+req imp.destroy
+req exp.destroy
+req leaf_top.destroy
+req leaf_base.destroy
+req leaf.destroy
+req middle_top.destroy
+req middle_base.destroy
+req middle.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

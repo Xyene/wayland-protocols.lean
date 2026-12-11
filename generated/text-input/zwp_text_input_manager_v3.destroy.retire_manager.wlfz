@@ -1,0 +1,7 @@
+# wlfz v1
+# Target operation: 2
+connect c0
+bind c0 manager zwp_text_input_manager_v3 1
+req manager.destroy
+roundtrip c0
+disconnect c0

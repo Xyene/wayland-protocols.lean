@@ -1,0 +1,36 @@
+# wlfz v1
+# Release the version-2 manager, grow the live pool, and use a buffer after pool destroy.
+# Target operation: 7
+connect c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:69632:66 i:4096
+req shm.release
+roundtrip c0
+req pool.resize i:69632
+req pool.create_buffer new:buffer i:4096 i:128 i:128 i:512 u:1
+req pool.destroy
+roundtrip c0
+bind c0 compositor wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req compositor.create_surface new:surface
+req wm.get_xdg_surface new:base o:surface
+req base.get_toplevel new:top
+req surface.commit
+roundtrip c0
+req base.ack_configure u:$ev:base.configure.0
+req surface.attach o:buffer i:0 i:0
+req surface.commit
+roundtrip c0
+wait 40
+roundtrip c0
+req surface.attach o:null i:0 i:0
+req surface.commit
+roundtrip c0
+req top.destroy
+req base.destroy
+req surface.destroy
+req buffer.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

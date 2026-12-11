@@ -112,6 +112,13 @@ private def eventInfo (iface : String) : List Wire.MessageInfo :=
   | "wl_data_offer" => Wire.wl_data_offer.events
   | _ => []
 
+private def refuteEvent (s : DState) (m : Message) : Bool :=
+  m.interface == offer && m.name == "action" &&
+    (s.world.data.offers.lookup m.object).any fun p =>
+      -- “This event will no longer be emitted after wl_data_device.drop
+      -- happened on the drag-and-drop destination.”
+      p.phase == .dropped || p.phase == .finished
+
 private def validateEvent (s : DState) (m : Message) : Option String := do
   if (eventInfo m.interface).any (fun info =>
     info.name == m.name && m.version.any (· < info.since)) then
@@ -157,6 +164,29 @@ def protocol : Protocol Data Op where
   decode
   decodeChoices
   observe := observeMessage
-  validateEvent
+  refuteEvent
+  validateEvent := validateEvent
+
+private def actionObservation : Message :=
+  ⟨"event", 4, 4, offer, "action", #[toJson (1 : Nat)], none, some 3, .null, none⟩
+
+private def dragging : DState :=
+  let state := Wayland.initial ({} : Data)
+  let world := World.putDevice state.world 3
+    {version := 3, seat := 1, dragOffer := some 4, dragFocused := true}
+  let world := World.putOffer world 4 {deviceId := 3, version := 3, phase := .dragging, action := 4}
+  {state with world}
+
+private def dropObservation : Message :=
+  ⟨"event", 3, 3, device, "drop", #[], none, some 3, .null, none⟩
+
+theorem destinationActionStopsAtDrop :
+    let dropped := {dragging with world := protocol.observe dragging.world dropObservation}
+    protocol.refuteEvent dragging actionObservation = false ∧
+    protocol.refuteEvent dropped actionObservation = true ∧
+    protocol.refuteEvent dropped {actionObservation with object := 5, interface := source} = false := by
+  exact ⟨rfl, rfl, rfl⟩
+
+#print axioms destinationActionStopsAtDrop
 
 end Wayland.DataDevice

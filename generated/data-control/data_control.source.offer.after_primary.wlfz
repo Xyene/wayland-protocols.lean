@@ -1,0 +1,22 @@
+# wlfz v1
+# Advertise another MIME after publishing primary selection.
+connect c0
+bind c0 seat wl_seat 5
+bind c0 manager ext_data_control_manager_v1 1
+req manager.get_data_device new:device o:seat
+roundtrip c0
+req manager.create_data_source new:source
+req source.offer s:text/plain
+req device.set_primary_selection o:source
+roundtrip c0
+name offered o:$ev:device.data_offer.0
+req source.offer s:text/late
+roundtrip c0
+req device.set_primary_selection o:null
+roundtrip c0
+req offered.destroy
+req source.destroy
+req device.destroy
+req manager.destroy
+req seat.release
+roundtrip c0

@@ -159,6 +159,32 @@ theorem missingHeadRejected :
     Wayland.step rules (reachableBy freshConfiguration) ⟨8, configurationIface, .protocol (.submit .test .failed)⟩ =
       .protocolError ⟨8, configurationIface, 2⟩ := rfl
 
+private def releaseSecondHead : Input := core 6 headIface .destroy
+
+private def testConfiguration : Request Op :=
+  ⟨8, configurationIface, .protocol (.submit .test .failed)⟩
+
+theorem releasePreservesPublishedCompleteness :
+    let inputs := freshConfiguration ++ [releaseSecondHead, r 8 configurationIface (.enableHead 9 4)]
+    Reachable (reachableBy inputs) ∧
+      Wayland.step rules (reachableBy inputs) testConfiguration = .protocolError ⟨8, configurationIface, 2⟩ :=
+  ⟨reachablePrefix _ (by rfl), rfl⟩
+
+private def epochAfterRelease : List Input :=
+  advertised ++ [releaseSecondHead, .event (.done 3 9), r 3 managerIface (.createConfiguration 8 9)]
+
+theorem releasedHeadCanHaveUnobservedPresence :
+    let inputs := epochAfterRelease ++ [r 8 configurationIface (.enableHead 9 4)]
+    Reachable (reachableBy inputs) ∧
+      Wayland.step rules (reachableBy inputs) testConfiguration =
+        .unspecified ⟨"outputManagement.releasedHeadPresence", false⟩ :=
+  ⟨reachablePrefix _ (by rfl), rfl⟩
+
+theorem omittedLiveHeadStillRejected :
+    Reachable (reachableBy epochAfterRelease) ∧
+      Wayland.step rules (reachableBy epochAfterRelease) testConfiguration = .protocolError ⟨8, configurationIface, 2⟩ :=
+  ⟨reachablePrefix _ (by rfl), rfl⟩
+
 theorem duplicateHeadRejected :
     Wayland.step rules (reachableBy completeConfiguration) ⟨8, configurationIface, .protocol (.disableHead 4)⟩ =
       .protocolError ⟨8, configurationIface, 1⟩ := rfl
@@ -238,6 +264,9 @@ theorem reachableSetterOverlaps :
 #print axioms donePublishesAtomically
 #print axioms changedPropertyWaitsForDone
 #print axioms missingHeadRejected
+#print axioms releasePreservesPublishedCompleteness
+#print axioms releasedHeadCanHaveUnobservedPresence
+#print axioms omittedLiveHeadStillRejected
 #print axioms duplicateHeadRejected
 #print axioms configurationCannotTestThenApply
 #print axioms cancelledOnChangedEpoch

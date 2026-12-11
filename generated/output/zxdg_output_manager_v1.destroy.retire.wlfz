@@ -1,0 +1,9 @@
+# wlfz v1
+# Composed model search for zxdg_output_manager_v1.destroy.retire (2 expanded states)
+# Target operation: 3
+connect c0
+bind c0 obj3 zxdg_output_manager_v1 3
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

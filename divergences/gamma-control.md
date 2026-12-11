@@ -13,3 +13,15 @@ Nine programs supply eleven full error matches for code 1, `invalid_gamma`. Eigh
 Three clause IDs lack full evidence. The two destruction effects `zwlr_gamma_control_manager_v1.destroy.preserve_controls` and `zwlr_gamma_control_v1.destroy.restore` lack a retained confirmation. `zwlr_gamma_control_v1.set_gamma.inactive` is reached as the five named stops and produces no successful or terminal-error witness.
 
 The [replay rows](../runs/phase3-gamma-control-worker/final-corpus.tsv), [axiom audit](../runs/phase3-gamma-control-worker/final-build.log) and [XML gaps](../gaps/gamma-control.md) provide the counts and proof scope. The [findings JSON](gamma-control.json) contains three gaps and zero confirmed compositor deviations.
+
+## Phase 4 controls
+
+The fresh alias control observes refusal without a size after the first
+owner's manager retires, then a size for the replacement after the owner
+retires. This gives full recorded evidence for both lifetime effects.
+A separate output-removal test receives `global_remove` without a
+`failed` notice through the barrier, then obtains a new control after
+re-enabling the output. A 3,072-byte SHM descriptor for an advertised
+512-element ramp receives `failed` without a fatal error. All three
+controls replay as consistent, and the post-failure setter remains an
+open disposition. [Programs, recordings and evidence](../generated/gamma-control/README.md)

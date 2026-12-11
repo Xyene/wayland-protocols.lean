@@ -1,0 +1,67 @@
+# wlfz v1
+# Compare deliberate withdrawal while focused with focus loss and unmap.
+connect c0
+bind c0 seat wl_seat 8
+bind c0 keyboard_manager zwp_virtual_keyboard_manager_v1 1
+req keyboard_manager.create_virtual_keyboard o:seat new:source
+req source.keymap u:1 h:keymap u:$keymap_size
+roundtrip c0
+req seat.get_keyboard new:keyboard
+roundtrip c0
+bind c0 compositor wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+bind c0 manager zwp_keyboard_shortcuts_inhibit_manager_v1 1
+roundtrip c0
+req shm.create_pool new:pool h:shm:131072:66 i:131072
+req pool.create_buffer new:buffer_a i:0 i:128 i:128 i:512 u:1
+req pool.create_buffer new:buffer_b i:65536 i:128 i:128 i:512 u:1
+req compositor.create_surface new:a
+req wm.get_xdg_surface new:base_a o:a
+req base_a.get_toplevel new:top_a
+req top_a.set_app_id s:phase4-shortcuts-a
+req a.commit
+roundtrip c0
+req base_a.ack_configure u:$ev:base_a.configure.0
+req a.attach o:buffer_a i:0 i:0
+req a.commit
+roundtrip c0
+req manager.inhibit_shortcuts new:inhibitor o:a o:seat
+roundtrip c0
+req compositor.create_surface new:b
+req wm.get_xdg_surface new:base_b o:b
+req base_b.get_toplevel new:top_b
+req top_b.set_app_id s:phase4-shortcuts-b
+req b.commit
+roundtrip c0
+req base_b.ack_configure u:$ev:base_b.configure.0
+req b.attach o:buffer_b i:0 i:0
+req b.commit
+roundtrip c0
+ctl "[app_id=phase4-shortcuts-a] focus"
+roundtrip c0
+req a.attach o:null i:0 i:0
+req a.commit
+roundtrip c0
+req manager.inhibit_shortcuts new:other_inhibitor o:b o:seat
+roundtrip c0
+ctl "seat seat0 shortcuts_inhibitor disable"
+roundtrip c0
+req other_inhibitor.destroy
+req inhibitor.destroy
+req manager.destroy
+req top_a.destroy
+req base_a.destroy
+req a.destroy
+req top_b.destroy
+req base_b.destroy
+req b.destroy
+req buffer_a.destroy
+req buffer_b.destroy
+req pool.destroy
+req wm.destroy
+req keyboard.release
+req source.destroy
+req seat.release
+roundtrip c0
+disconnect c0

@@ -6,8 +6,8 @@
     "title": "wl_fixes: registry destructor leaves residual resource lifetime unclear",
     "severity": "low",
     "area": ["wl_fixes", "wl_registry"],
-    "programs": ["programs-all/01014.wlfz", "programs-all/01765.wlfz"],
-    "observed": "The archived client destroys the explicit registry and completes a roundtrip. Another recording destroys both the explicit and initial registries on one connection. These traces do not expose residual server-side resource allocation.",
+    "programs": ["programs-all/01014.wlfz", "programs-all/01765.wlfz", "generated/fixes/gap-registry-retirement-resources.wlfz", "generated/fixes/control-removal-after-registry-retirement.wlfz", "generated/fixes/control-registry-id-reuse.wlfz"],
+    "observed": "The archived client destroys the explicit registry and completes a roundtrip. The focused controls confirm that the other registry remains usable and that a later wl_output binding reuses the retired registry's wire ID. Residual server-side resource allocation remains unobserved.",
     "expected": "Clarify which per-client resources survive a server-side registry destructor and distinguish them from the retired registry object.",
     "xml": "This request destroys a wl_registry object.",
     "xml_ref": "wayland/wayland.xml: wl_fixes/request/destroy_registry and wl_display/request/get_registry"

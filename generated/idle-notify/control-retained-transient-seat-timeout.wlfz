@@ -1,0 +1,26 @@
+# wlfz v1
+# Target operation: 15
+connect c0
+bind c0 tm ext_transient_seat_manager_v1 1
+req tm.create new:temp
+roundtrip c0
+req c0_registry.bind u:$ev:temp.ready.0 new:seat:wl_seat:8
+bind c0 n ext_idle_notifier_v1 2
+req n.get_idle_notification new:ordinary u:40 o:seat
+req n.get_input_idle_notification new:input u:250 o:seat
+roundtrip c0
+wait 90
+roundtrip c0
+wait 90
+roundtrip c0
+wait 90
+roundtrip c0
+req temp.destroy
+roundtrip c0
+req input.destroy
+req ordinary.destroy
+req n.destroy
+req seat.release
+req tm.destroy
+roundtrip c0
+disconnect c0

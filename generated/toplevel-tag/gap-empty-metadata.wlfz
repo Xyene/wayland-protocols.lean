@@ -1,0 +1,24 @@
+# wlfz v1
+# Separate processing fences for the empty tag and the empty description.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell xdg_wm_base 5
+bind c0 tags xdg_toplevel_tag_manager_v1 1
+req comp.create_surface new:surface
+req shell.get_xdg_surface new:base o:surface
+req base.get_toplevel new:top
+req tags.set_toplevel_tag o:top s:settings
+req tags.set_toplevel_description o:top s:Settings
+req surface.commit
+roundtrip c0
+req tags.set_toplevel_tag o:top s:""
+roundtrip c0
+req tags.set_toplevel_description o:top s:""
+roundtrip c0
+req tags.destroy
+req top.destroy
+req base.destroy
+req surface.destroy
+req shell.destroy
+roundtrip c0
+disconnect c0

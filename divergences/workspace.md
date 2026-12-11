@@ -27,3 +27,23 @@ The remaining eight clause IDs have no recorded evidence in this slice.
 The [gap audit](../gaps/workspace.md) explains the scope of the observed
 atomic batches. The full clause and verdict rows are saved at
 `runs/phase3-workspace-worker/replay-final.tsv`.
+
+## Additional workspace controls
+
+The child-after-finished gap has a 13-operation control. The
+server delivers `finished` at op 6, and the surviving workspace's
+`activate` request at op 7 completes through the next sync.
+The model records `workspace.commandDestination` at op 7.
+The corresponding XML sentence is “The compositor must process a
+series of requests preceding a commit request atomically.” The
+completed manager provides no route for such a commit.
+[Program](../generated/workspace/gap-child-after-manager-finished.wlfz) ·
+[Recording](../runs/phase4/workspace/generated/workspace/gap-child-after-manager-finished/repro.log) ·
+[XML](../../../protocols/wayland-protocols/staging/ext-workspace/ext-workspace-v1.xml#L77)
+
+The other nine controls replay consistently. They include a
+two-manager assignment that moves a workspace following the
+originating commit, a confirmed group destructor, and an isolated
+commit after another manager stopped with pending work.
+[Suite audit](../generated/workspace/README.md) ·
+[Combined replay](../runs/phase4/workspace/replay.tsv)

@@ -1,0 +1,17 @@
+# wlfz v1
+# Target operation: 8
+connect c0
+bind c0 compositor wl_compositor 6
+bind c0 seat wl_seat 8
+bind c0 manager zwp_keyboard_shortcuts_inhibit_manager_v1 1
+req compositor.create_surface new:surface
+req manager.inhibit_shortcuts new:inhibitor o:surface o:seat
+roundtrip c0
+roundtrip c0
+req inhibitor.destroy
+roundtrip c0
+req surface.destroy
+req manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

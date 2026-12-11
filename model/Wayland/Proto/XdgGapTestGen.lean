@@ -1,9 +1,9 @@
 import Wayland.Proto.XdgShell
-import Wayland.TestGen
+import Wayland.ComposedTestGen
 
 namespace Wayland.XdgGapTestGen
 
-open TestGen XdgShell
+open TestGen XdgShell ComposedTestGen
 
 structure Command where
   request : Request Op
@@ -59,13 +59,13 @@ private def purposes : List Purpose :=
     withPositioner := true, withParent := true, parentHasRole := true, childIsPopup := true,
     withSeat := true, target := grab}]
 
-private def visit (s : XState) (command : Command) : Edge XState Command :=
-  match XdgShell.step s command.request with
+private def visit (s : ModelState) (command : Command) : Edge ModelState Command :=
+  match xdgStep s command.request with
   | .ok next _ => ⟨command, some next, []⟩
   | .unspecified gap => ⟨command, none, [gap.name]⟩
   | .protocolError _ => ⟨command, none, []⟩
 
-private def tryTarget (s : XState) (command : Command) : Edge XState Command :=
+private def tryTarget (s : ModelState) (command : Command) : Edge ModelState Command :=
   -- The purpose is the final request. A successful attempt at it is not a
   -- prerequisite for another attempt at a different state.
   {visit s command with next := none}
@@ -74,8 +74,8 @@ private def tryTarget (s : XState) (command : Command) : Edge XState Command :=
 -- positioner, one seat, and permanent handle names. It explores legal
 -- orderings of independently enabled setup commands. Positioner and attach
 -- state prevent duplicate writes. No compositor output or input is assumed.
-private def expand (p : Purpose) (s : XState) : List (Edge XState Command) := Id.run do
-  let w := s.world
+private def expand (p : Purpose) (s : ModelState) : List (Edge ModelState Command) := Id.run do
+  let w := (xdgView s).world
   let mut actions := []
   if w.fresh 3 then
     actions := core 3 "wl_compositor" (.bind (.compositor 6) 6) "bind c0 comp wl_compositor 6" :: actions
@@ -114,7 +114,7 @@ abbrev depth := 14
 abbrev nodeBound := 100000
 
 private def search (p : Purpose) : Result Command :=
-  shortest XdgShell.initial (expand p) (toString (repr p.gap)) depth nodeBound
+  shortest ComposedTestGen.initial (expand p) (toString (repr p.gap)) depth nodeBound
 
 -- A concrete, opaque one-pixel buffer supplies the non-null attach witness
 -- for bufferedBase. These two execution operations are outside the model

@@ -1,0 +1,27 @@
+# wlfz v1
+# Retain an inhibitor on an unconfigured core surface after the two notices go idle.
+# Target operation: 11
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 factory zwp_idle_inhibit_manager_v1 1
+bind c0 idle ext_idle_notifier_v1 2
+bind c0 seat wl_seat 7
+req comp.create_surface new:surf
+req idle.get_idle_notification new:sensitive u:40 o:seat
+req idle.get_input_idle_notification new:input_only u:40 o:seat
+roundtrip c0
+wait 100
+roundtrip c0
+req factory.create_inhibitor new:inhibitor o:surf
+roundtrip c0
+wait 100
+roundtrip c0
+req inhibitor.destroy
+req surf.destroy
+req sensitive.destroy
+req input_only.destroy
+req idle.destroy
+req factory.destroy
+req seat.release
+roundtrip c0
+disconnect c0

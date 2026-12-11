@@ -1,0 +1,44 @@
+# wlfz v1
+# Target operation: 24
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 2
+bind c0 pres wp_presentation 2
+bind c0 out wl_output 4
+req shm.create_pool new:pool h:shm:131072:66 i:131072
+req pool.create_buffer new:buf i:0 i:256 i:128 i:1024 u:1
+req comp.create_surface new:surf
+req wm.get_xdg_surface new:base o:surf
+req base.get_toplevel new:top
+req surf.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req surf.attach o:buf i:0 i:0
+req surf.damage_buffer i:0 i:0 i:256 i:128
+req surf.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req pres.feedback o:surf new:first
+req surf.damage_buffer i:0 i:0 i:256 i:128
+req surf.commit
+wait 100
+roundtrip c0
+req pres.feedback o:surf new:second
+roundtrip c0
+wait 100
+roundtrip c0
+req surf.damage_buffer i:0 i:0 i:256 i:128
+req surf.commit
+wait 100
+roundtrip c0
+req top.destroy
+req base.destroy
+req surf.destroy
+req buf.destroy
+req pool.destroy
+req pres.destroy
+req out.release
+req wm.destroy
+roundtrip c0
+disconnect c0

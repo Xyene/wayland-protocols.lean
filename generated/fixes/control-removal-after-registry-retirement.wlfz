@@ -1,0 +1,15 @@
+# wlfz v1
+# The surviving registry receives a later global removal after initial registry teardown.
+# Target operation: 4
+connect c0
+bind c0 fixes wl_fixes 1
+req c0_display.get_registry new:aux
+roundtrip c0
+req fixes.destroy_registry o:c0_registry
+roundtrip c0
+ctl "output HEADLESS-1 disable"
+roundtrip c0
+req fixes.destroy_registry o:aux
+req fixes.destroy
+roundtrip c0
+disconnect c0

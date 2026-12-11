@@ -1,0 +1,27 @@
+# wlfz v1
+# Stage advertised RGB metadata after destroying the manager that made the child.
+# Target operation: 12
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 color wp_color_representation_manager_v1 1
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+req comp.create_surface new:surf
+roundtrip c0
+req color.get_surface new:child o:surf
+req pixels.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+roundtrip c0
+req color.destroy
+roundtrip c0
+req child.set_alpha_mode u:0
+req child.set_coefficients_and_range u:1 u:1
+req surf.attach o:buf i:0 i:0
+req surf.commit
+roundtrip c0
+req child.destroy
+req surf.commit
+roundtrip c0
+req surf.destroy
+req buf.destroy
+req pixels.destroy
+roundtrip c0
+disconnect c0

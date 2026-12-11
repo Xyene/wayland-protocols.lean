@@ -1,0 +1,43 @@
+# wlfz v1
+# Target operation: 24
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 2
+req shm.create_pool new:pool h:shm:262144:66 i:262144
+req pool.create_buffer new:buf i:0 i:256 i:128 i:1024 u:1
+req comp.create_surface new:win
+req wm.get_xdg_surface new:win_base o:win
+req win_base.get_toplevel new:win_top
+req win_top.set_title s:Rectangle
+req win_top.set_app_id s:phase4
+req win.commit
+roundtrip c0
+req win_base.ack_configure u:$ev!:win_base.configure.0
+req win.attach o:buf i:0 i:0
+req win.damage_buffer i:0 i:0 i:256 i:128
+req win.commit
+roundtrip c0
+req win_base.ack_configure u:$ev!:win_base.configure.0
+bind c0 list zwlr_foreign_toplevel_manager_v1 3
+roundtrip c0
+req comp.create_surface new:hint
+req c0_zwlr_foreign_toplevel_handle_v1_0.set_rectangle o:hint i:1 i:1 i:32 i:24
+roundtrip c0
+req c0_zwlr_foreign_toplevel_handle_v1_0.set_rectangle o:hint i:0 i:0 i:0 i:0
+roundtrip c0
+req win_top.destroy
+req win_base.destroy
+req win.destroy
+roundtrip c0
+req c0_zwlr_foreign_toplevel_handle_v1_0.set_rectangle o:hint i:0 i:0 i:0 i:24
+roundtrip c0
+req c0_zwlr_foreign_toplevel_handle_v1_0.destroy
+req list.stop
+roundtrip c0
+req hint.destroy
+req buf.destroy
+req pool.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

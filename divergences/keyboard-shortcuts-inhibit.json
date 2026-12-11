@@ -32,8 +32,8 @@
     "title": "Keyboard shortcuts inhibition: active notification when focus returns",
     "severity": "low",
     "area": ["keyboard-shortcuts-inhibit"],
-    "programs": [],
-    "observed": "The archived notices do not establish a focus loss and return with sufficient keyboard and authorization evidence to distinguish activation from restored relevance.",
+    "programs": ["generated/keyboard-shortcuts-inhibit/control-focus-and-authorization-notices.wlfz"],
+    "observed": "A fresh control delivers active at operation 27, keyboard focus loss at 37 and focus return at 39 with no additional authorization notice through the refocus barrier. The trace does not observe keyboard shortcut routing.",
     "expected": "Clarify whether an existing grant becoming effective after silent focus loss or unmap requires a new active notification.",
     "xml": "The compositor sends this event every time compositor shortcuts are inhibited on behalf of the surface.",
     "xml_ref": "wayland-protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml: zwp_keyboard_shortcuts_inhibitor_v1/event/active"

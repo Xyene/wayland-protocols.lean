@@ -1,0 +1,20 @@
+# wlfz v1
+# Target clause: zwp_relative_pointer_manager_v1.get_relative_pointer.create
+# Target operation: 7
+connect c0
+bind c0 seat wl_seat 5
+bind c0 virtual_manager zwlr_virtual_pointer_manager_v1 1
+req virtual_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 manager zwp_relative_pointer_manager_v1 1
+req manager.get_relative_pointer new:relative o:pointer
+roundtrip c0
+req relative.destroy
+req manager.destroy
+req pointer.release
+req source.destroy
+req virtual_manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

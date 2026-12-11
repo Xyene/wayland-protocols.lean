@@ -1,0 +1,13 @@
+# wlfz v1
+# A core v1 output can be supplied to the v3 logical output factory.
+# Target operation: 4
+connect c0
+bind c0 out wl_output 1
+bind c0 mgr zxdg_output_manager_v1 3
+roundtrip c0
+req mgr.get_xdg_output new:logical o:out
+roundtrip c0
+req logical.destroy
+req mgr.destroy
+roundtrip c0
+disconnect c0

@@ -1,0 +1,23 @@
+# wlfz v1
+# Issue a token after its manager retires, then pass the handle after token retirement.
+# Target operation: 13
+connect c0
+bind c0 issuer xdg_activation_v1 1
+req issuer.get_activation_token new:token
+req issuer.destroy
+roundtrip c0
+req token.commit
+roundtrip c0
+req token.destroy
+roundtrip c0
+connect c1
+bind c1 compositor wl_compositor 6
+bind c1 activation xdg_activation_v1 1
+req compositor.create_surface new:target
+req activation.activate s:$ev:token.done.0 o:target
+roundtrip c1
+req target.destroy
+req activation.destroy
+roundtrip c1
+disconnect c1
+disconnect c0

@@ -1,0 +1,45 @@
+# wlfz v1
+# Target zwp_tablet_tool_v2.set_cursor.role. Requires headless tablet input.
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_tablet_manager_v2 1
+req manager.get_tablet_seat new:tablets o:seat
+roundtrip c0
+bind c0 compositor wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 2
+req compositor.create_surface new:window
+req wm.get_xdg_surface new:base o:window
+req base.get_toplevel new:top
+req window.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req shm.create_pool new:pool h:shm:240000:80 i:240000
+req pool.create_buffer new:buffer i:0 i:300 i:200 i:1200 u:1
+req window.attach o:buffer i:0 i:0
+req window.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+ctl "synth add tablet"
+roundtrip c0
+name tablet o:$ev:tablets.tablet_added.0
+ctl "synth tablet pen in @view:0:content"
+roundtrip c0
+name pen o:$ev:tablets.tool_added.0
+req pen.set_cursor u:$ev:pen.proximity_in.0 o:window i:0 i:0
+roundtrip c0
+req pen.destroy
+ctl "synth remove tablet"
+roundtrip c0
+req tablet.destroy
+req top.destroy
+req base.destroy
+req window.destroy
+req buffer.destroy
+req pool.destroy
+req wm.destroy
+req tablets.destroy
+req manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

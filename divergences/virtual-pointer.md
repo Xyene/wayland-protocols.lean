@@ -29,3 +29,25 @@ v2 constructor's invalid-method branch lack coverage. The absolute-range
 gap was reached in eight replay verdicts and yielded no witness-based
 coverage. The bad-button-state, ambiguous constructor error, and opaque
 binding branches received no confirmed outcome. [Coverage evidence](../runs/phase3-virtual-pointer-worker/replay.tsv) · [Other gaps](../gaps/virtual-pointer.md)
+
+## Phase 4 headless controls
+
+- Repeating `axis_source` with finger then wheel before a standalone
+  detent yields one source event for wheel, one discrete event and one
+  axis event at operation 29. Sending a subsequent empty group yields
+  a standalone core `frame` at operation 31.
+  [Group control](../generated/virtual-pointer/gap-frame-group-rules.wlfz)
+- A v1 virtual-pointer child sends wheel-tilt source 3, which reaches
+  the v7 core pointer as source 3 with a horizontal discrete step and
+  axis event at operation 28.
+  [Version control](../generated/virtual-pointer/gap-wheel-tilt-version.wlfz)
+- A virtual pointer created for `HEADLESS-2` moves to (960, 540)
+  inside that output's layer surface at operation 41. After output
+  removal at operation 46, the same normalized center request delivers
+  a motion at (640, 400) on the remaining output at operation 49.
+  [Mapping control](../generated/virtual-pointer/gap-requested-output-routing.wlfz)
+
+These recordings resolve local behavior for the existing grouping,
+wheel-tilt and routing gap keys. No new compositor divergence or model
+bug was observed. [Combined replay](../runs/phase4/virtual-pointer/replay.tsv) ·
+[Gap and overlap audit](../gaps/virtual-pointer.md)

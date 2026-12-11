@@ -6,8 +6,8 @@
     "title": "Security context: repeated setter after commit has two specified errors",
     "severity": "low",
     "area": ["security-context"],
-    "programs": ["programs-all/00988.wlfz", "programs-all/03604.wlfz"],
-    "observed": "In 00988 operation 18 repeats a setter on a child committed at operation 15 and synchronized at operation 17. Operation 19 reports already_used on the child.",
+    "programs": ["programs-all/00988.wlfz", "programs-all/03604.wlfz", "generated/security-context/overlap-set-sandbox-engine-after-commit.wlfz", "generated/security-context/overlap-set-app-id-after-commit.wlfz", "generated/security-context/overlap-set-instance-id-after-commit.wlfz"],
+    "observed": "In 00988 operation 18 repeats a setter on a child committed at operation 15 and synchronized at operation 17. Operation 19 reports already_used on the child. The generated controls each receive the same exact error for the three separate fields.",
     "expected": "Specify which error applies when a setter is both repeated and sent after commit.",
     "xml": "It's a protocol error to send any request other than \"destroy\" after this request. In this case, the already_used error is sent.",
     "xml_ref": "wayland-protocols/staging/security-context/security-context-v1.xml: wp_security_context_v1/request/commit"
@@ -19,8 +19,8 @@
     "title": "Security context: nesting and invalid listening descriptor errors can overlap",
     "severity": "low",
     "area": ["security-context"],
-    "programs": [],
-    "observed": "A typed reachable prefix binds the manager with unknown origin, then presents a nested-origin request with explicitly invalid descriptor evidence. Both guards hold. No recorded constructor has positive nested-origin evidence.",
+    "programs": ["generated/security-context/wp_security_context_manager_v1.create_listener.nested.wlfz"],
+    "observed": "Both guards hold in a typed reachable control. A fresh contextual client receives its registry and completes a sync with the manager absent, providing evidence for the XML's registry-filtering alternative. The constructor-error overlap remains a typed witness.",
     "expected": "Specify a fault priority if the manager is exposed and both constructor error conditions hold, or permit both error identities.",
     "xml": "Compositors should forbid nesting multiple security contexts by not exposing wp_security_context_manager_v1 global to clients with a security context attached, or by sending the nested protocol error.",
     "xml_ref": "wayland-protocols/staging/security-context/security-context-v1.xml: wp_security_context_manager_v1/description"
@@ -32,8 +32,8 @@
     "title": "Security context: deferred invalid metadata has no attribution after proxy retirement",
     "severity": "low",
     "area": ["security-context"],
-    "programs": [],
-    "observed": "The archived slice has no invalid_metadata error. The model can commit and destroy the reporting proxy before an external metadata checker has provided a result.",
+    "programs": ["generated/security-context/control-deferred-validation-proxy-retirement.wlfz"],
+    "observed": "The generated control completes a contextual client sync after the creator has destroyed its reporting proxy. A metadata mismatch needs an external validator observation absent from the runner. The typed control has that observation.",
     "expected": "Describe how optional validation errors relate to retirement of the committed proxy and whether a completion bound exists.",
     "xml": "the invalid_metadata error may be sent eventually.",
     "xml_ref": "wayland-protocols/staging/security-context/security-context-v1.xml: wp_security_context_v1/request/commit"
@@ -45,8 +45,8 @@
     "title": "Security context: close descriptor failure behavior is unspecified",
     "severity": "low",
     "area": ["security-context"],
-    "programs": ["programs-all/00654.wlfz"],
-    "observed": "The first constructor's command template uses a devnull close descriptor. Its child handles metadata requests through already_set at operation 8. The archive exposes no descriptor hangup.",
+    "programs": ["programs-all/00654.wlfz", "generated/security-context/gap-close-descriptor-without-hangup.wlfz"],
+    "observed": "The first archived constructor uses a devnull close descriptor. Its child handles metadata requests through already_set at operation 8. The live gap control reports wl_display:2 at operation 6 and refuses the follow-up contextual connection. Both controls lack a descriptor hangup.",
     "expected": "State what descriptor capabilities the server may assume and what happens if the passed close descriptor cannot signal hangup.",
     "xml": "close_fd is a FD that will signal hangup when the compositor should stop accepting new connections on listen_fd.",
     "xml_ref": "wayland-protocols/staging/security-context/security-context-v1.xml: wp_security_context_manager_v1/request/create_listener"

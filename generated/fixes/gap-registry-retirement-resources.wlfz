@@ -1,0 +1,16 @@
+# wlfz v1
+# Retire a second registry and continue creating ordinary objects via the initial registry.
+# Target operation: 4
+connect c0
+bind c0 fixes wl_fixes 1
+req c0_display.get_registry new:aux
+roundtrip c0
+req fixes.destroy_registry o:aux
+roundtrip c0
+bind c0 comp wl_compositor 4
+req comp.create_surface new:surface
+req surface.destroy
+req fixes.destroy_registry o:c0_registry
+req fixes.destroy
+roundtrip c0
+disconnect c0

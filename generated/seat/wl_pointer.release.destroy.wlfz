@@ -1,0 +1,17 @@
+# wlfz v1
+# Release a version-5 pointer and confirm processing.
+# Target operation: 7
+connect c0
+bind c0 seat wl_seat 5
+bind c0 manager zwlr_virtual_pointer_manager_v1 1
+req manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+roundtrip c0
+req pointer.release
+roundtrip c0
+req source.destroy
+req manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

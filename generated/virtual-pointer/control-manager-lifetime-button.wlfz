@@ -1,0 +1,45 @@
+# wlfz v1
+# Press and release through a live pointer after destroying its factory.
+# Target operation: 27
+connect c0
+bind c0 seat wl_seat 7
+bind c0 pointer_manager zwlr_virtual_pointer_manager_v1 1
+req pointer_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 layers zwlr_layer_shell_v1 5
+bind c0 compositor wl_compositor 6
+req compositor.create_surface new:surface
+req layers.get_layer_surface new:layer o:surface o:null u:2 s:seat-wheel
+req layer.set_size u:0 u:40
+req layer.set_anchor u:13
+req surface.commit
+roundtrip c0
+req layer.ack_configure u:$ev:layer.configure.0
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:204800:66 i:204800
+req pool.create_buffer new:buffer i:0 i:1280 i:40 i:5120 u:1
+req pool.destroy
+req surface.attach o:buffer i:0 i:0
+req surface.commit
+roundtrip c0
+req source.motion_absolute u:0 u:100 u:20 u:1280 u:800
+req source.frame
+roundtrip c0
+req pointer_manager.destroy
+roundtrip c0
+req source.button u:1 u:272 u:1
+req source.frame
+roundtrip c0
+req source.button u:2 u:272 u:0
+req source.frame
+roundtrip c0
+req pointer.release
+req source.destroy
+req layer.destroy
+req surface.destroy
+req buffer.destroy
+req layers.destroy
+req seat.release
+roundtrip c0
+disconnect c0

@@ -1,0 +1,19 @@
+# wlfz v1
+# Target operation: 8
+connect c0
+bind c0 comp wl_compositor 1
+bind c0 sc wl_subcompositor 1
+req comp.create_surface new:parent
+req comp.create_surface new:child
+req sc.get_subsurface new:sub o:child o:parent
+req sc.destroy
+roundtrip c0
+req sub.set_position i:5 i:7
+req child.commit
+req parent.commit
+roundtrip c0
+req sub.destroy
+req child.destroy
+req parent.destroy
+roundtrip c0
+disconnect c0

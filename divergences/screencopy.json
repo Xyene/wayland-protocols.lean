@@ -95,5 +95,43 @@
     "expected": "The client should destroy a failed frame. The guidance leaves open how the server handles a copy request on the failed frame.",
     "xml": "Once either a \"ready\" or a \"failed\" event is received, the client should destroy the frame.",
     "xml_ref": "wlr-screencopy-unstable-v1.xml (zwlr_screencopy_frame_v1 description)"
+  },
+  {
+    "key": "screencopy/shm-release-after-ready",
+    "class": "model-bug",
+    "component": "model",
+    "title": "screencopy: missing SHM buffer release evidence after a successful copy",
+    "severity": "low",
+    "area": [
+      "screencopy",
+      "shm-buffer"
+    ],
+    "programs": [
+      "generated/screencopy/capture-after-manager-release.wlfz",
+      "generated/screencopy/gap-damage-flags-order.wlfz",
+      "generated/screencopy/region-within-output.wlfz"
+    ],
+    "observed": "Each successful capture delivers wl_buffer.release after ready. The Phase 3 model stops at that event because these buffers were used by screencopy without being attached to a wl_surface.",
+    "expected": "The checker accepts release after successful capture confirms use of the same buffer. The scoped SHM model fix records that use without giving surface-attachment credit.",
+    "xml": "Sent when this wl_buffer is no longer used by the compositor.",
+    "xml_ref": "wayland.xml (wl_buffer event/release)"
+  },
+  {
+    "key": "screencopy/straddling-region-offer",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "screencopy: SHM offer before failure of a positive region straddling an output",
+    "severity": "low",
+    "area": [
+      "screencopy"
+    ],
+    "programs": [
+      "generated/screencopy/clip-positive-region.wlfz",
+      "generated/screencopy/region-within-output.wlfz"
+    ],
+    "observed": "The logical output is 1280 by 800. At 1264, 784 the 32 by 32 request yields a 32 by 32 offer and failed, whereas the 16 by 16 contained request yields a 16 by 16 offer and ready.",
+    "expected": "The captured region is clipped to the output extent. The frame can fail before ready, and the XML does not fix the dimensions it advertises before a permitted failure.",
+    "xml": "The region will be clipped to the output's extents.",
+    "xml_ref": "wlr-screencopy-unstable-v1.xml (zwlr_screencopy_manager_v1 request/capture_output_region and zwlr_screencopy_frame_v1 description)"
   }
 ]

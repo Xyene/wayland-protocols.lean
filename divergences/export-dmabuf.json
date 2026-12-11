@@ -6,8 +6,8 @@
     "title": "export-dmabuf: non-boolean cursor overlay values have no specified handling",
     "severity": "low",
     "area": ["export-dmabuf"],
-    "programs": ["programs-all/00008.wlfz"],
-    "observed": "Capture at op 6 sends overlay_cursor=255. The frame receives a temporary cancellation at op 9.",
+    "programs": ["programs-all/00008.wlfz", "generated/export-dmabuf/gap-overlay-cursor-encoding.wlfz"],
+    "observed": "The archive sends overlay_cursor=255 and receives temporary cancellation. A targeted comparison sends 0, 1, and 255 on one output and all three frames receive temporary cancellation.",
     "expected": "The argument controls cursor inclusion. The XML does not specify a numeric mapping or rejection for values other than 0 and 1.",
     "xml": "include custom client hardware cursor on top of the frame",
     "xml_ref": "wlr-export-dmabuf-unstable-v1.xml (zwlr_export_dmabuf_manager_v1 request/capture_output/arg/overlay_cursor)"
@@ -19,8 +19,8 @@
     "title": "export-dmabuf: permanent cancellation does not define source identity across output replacement",
     "severity": "low",
     "area": ["export-dmabuf"],
-    "programs": ["programs-all/03344.wlfz"],
-    "observed": "The recording delivers global_remove(55) at op 21. Later captures using the retained wl_output proxy receive permanent cancellation at ops 24, 29 and 33.",
+    "programs": ["programs-all/03344.wlfz", "generated/export-dmabuf/gap-permanent-source-identity.wlfz"],
+    "observed": "The archive delivered permanent cancellations on a retained wl_output proxy. The targeted control delivered permanent cancellations on both bindings to removed name 55. A fresh binding to re-enabled HEADLESS-1 under registry name 56 produced temporary cancellation.",
     "expected": "Further attempts to capture that same source must fail. The XML leaves identity across replacement and the required cancellation reason for a retry open.",
     "xml": "If the failure is permanent, any further attempts to capture the same source will fail again.",
     "xml_ref": "wlr-export-dmabuf-unstable-v1.xml (zwlr_export_dmabuf_frame_v1 event/cancel)"
@@ -32,8 +32,8 @@
     "title": "export-dmabuf: descriptor index order and reuse are unspecified",
     "severity": "low",
     "area": ["export-dmabuf"],
-    "programs": [],
-    "observed": "The archived slice supplies no object event. The model checks the number of descriptor events against the advertised count.",
+    "programs": ["generated/export-dmabuf/gap-descriptor-index-layout.wlfz"],
+    "observed": "The archive and a targeted capture of committed headless layer content supplied no object event. Synthetic fixtures exercised ordered and reused indices, and both satisfied the model's advertised descriptor count.",
     "expected": "The XML identifies an object index and a plane index without prescribing their order, reuse rules or a one-to-one relationship.",
     "xml": "index of the current object",
     "xml_ref": "wlr-export-dmabuf-unstable-v1.xml (zwlr_export_dmabuf_frame_v1 event/object/arg/index and arg/plane_index)"

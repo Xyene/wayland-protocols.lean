@@ -1,0 +1,23 @@
+# wlfz v1
+# Observe group membership after removing a bound headless output.
+connect c0
+bind c0 output wl_output 4
+roundtrip c0
+bind c0 manager ext_workspace_manager_v1 1
+roundtrip c0
+name group o:$ev:manager.workspace_group.0
+name workspace o:$ev:manager.workspace.0
+ctl "create_output"
+roundtrip c0
+name second_group o:$ev:manager.workspace_group.0
+name second_workspace o:$ev:manager.workspace.0
+ctl "output HEADLESS-1 disable"
+roundtrip c0
+req workspace.destroy
+req group.destroy
+req second_workspace.destroy
+req second_group.destroy
+req manager.stop
+req output.release
+roundtrip c0
+disconnect c0

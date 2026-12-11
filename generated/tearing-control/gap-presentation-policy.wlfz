@@ -1,0 +1,41 @@
+# wlfz v1
+# Observe presentation feedback across a legal hint and its destruction.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 2
+bind c0 factory wp_tearing_control_manager_v1 1
+bind c0 presentation wp_presentation 2
+req comp.create_surface new:surface
+req wm.get_xdg_surface new:base o:surface
+req base.get_toplevel new:top
+req factory.get_tearing_control new:control o:surface
+req surface.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req shm.create_pool new:pool h:shm:32768:66 i:32768
+req pool.create_buffer new:buffer i:0 i:64 i:64 i:256 u:1
+req pool.destroy
+req control.set_presentation_hint u:1
+req presentation.feedback o:surface new:hinted
+req surface.attach o:buffer i:0 i:0
+req surface.damage_buffer i:0 i:0 i:64 i:64
+req surface.commit
+wait 100
+roundtrip c0
+req control.destroy
+req presentation.feedback o:surface new:reset
+req surface.damage_buffer i:0 i:0 i:64 i:64
+req surface.commit
+wait 100
+roundtrip c0
+req top.destroy
+req base.destroy
+req surface.destroy
+req buffer.destroy
+req shm.release
+req presentation.destroy
+req factory.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

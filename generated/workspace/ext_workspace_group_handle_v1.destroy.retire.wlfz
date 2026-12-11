@@ -1,0 +1,13 @@
+# wlfz v1
+# Retire an announced workspace group handle.
+# Target operation: 6
+connect c0
+bind c0 manager ext_workspace_manager_v1 1
+roundtrip c0
+name group o:$ev:manager.workspace_group.0
+name workspace o:$ev:manager.workspace.0
+req workspace.destroy
+req group.destroy
+req manager.stop
+roundtrip c0
+disconnect c0

@@ -115,6 +115,8 @@ def code_inventory(revision):
             gaps.update(f"xdgActivation.{name}AfterCommit" for name in re.findall(r'lateSetter "(\w+)"', source))
         gaps.update(re.findall(r'\.gap\s*\{name := "([\w.]+)"', source))
         gaps.update(re.findall(r'\bresolveClauseFaults "([\w.]+)"', source))
+        if path.stem in {"OutputManagement", "XdgForeign"}:
+            gaps.update(re.findall(r'\bgap "([\w.]+)"', source))
         if path.stem in prefixes:
             gaps.update(f"{prefixes[path.stem]}.{name}"
                         for name in re.findall(r'\bgap "([\w.]+)"', source))

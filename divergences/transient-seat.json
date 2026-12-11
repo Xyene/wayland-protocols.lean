@@ -6,8 +6,8 @@
     "title": "Transient seat: The XML leaves the privilege policy open",
     "severity": "low",
     "area": ["transient-seat"],
-    "programs": ["programs-all/02942.wlfz"],
-    "observed": "At roundtrip operation 15, client c0 received wl_registry.global(56, wl_seat, 9) and ext_transient_seat_v1.ready(56) in that order. No denial was recorded in the matching archive.",
+    "programs": ["programs-all/02942.wlfz", "generated/transient-seat/gap-authorization-policy.wlfz"],
+    "observed": "The archive and targeted ordinary connection received a seat advertisement followed by ready. The targeted sandboxed connection had no transient seat manager global, so the bind was skipped and no create or denied followed.",
     "expected": "A compositor-selected grant produces ready, and denial produces denied. The XML provides no client-eligibility predicate.",
     "xml": "The transient seat protocol can be used by privileged clients to create independent seats that will be removed from the compositor when the client destroys its transient seat.",
     "xml_ref": "wayland-protocols/staging/ext-transient-seat/ext-transient-seat-v1.xml protocol/description"
@@ -19,8 +19,8 @@
     "title": "Transient seat: The XML leaves early removal triggers open",
     "severity": "low",
     "area": ["transient-seat"],
-    "programs": ["programs-all/03089.wlfz"],
-    "observed": "The creator received ready(56) at operation 6, sent destroy at operation 8 and observed global_remove(56) at operation 13. This is an explicit-destroy control.",
+    "programs": ["programs-all/03089.wlfz", "generated/transient-seat/gap-early-removal-last-input.wlfz"],
+    "observed": "The archive received global_remove after explicit handle destruction. In the targeted probe the transient seat lost pointer capability and survived two roundtrips until eventual explicit handle destruction, which delivered global_remove.",
     "expected": "Early removal can also make the live handle inert. No rule specifies when the compositor elects to remove the associated seat early.",
     "xml": "The actual seat may be removed sooner, in which case the transient seat object shall become inert.",
     "xml_ref": "wayland-protocols/staging/ext-transient-seat/ext-transient-seat-v1.xml ext_transient_seat_manager_v1.request/create"

@@ -1,0 +1,29 @@
+# wlfz v1
+# Stop one manager with a queued create and try a commit on another binding.
+connect c0
+bind c0 manager ext_workspace_manager_v1 1
+roundtrip c0
+name group o:$ev:manager.workspace_group.0
+name workspace o:$ev:manager.workspace.0
+bind c0 observer ext_workspace_manager_v1 1
+roundtrip c0
+name observer_group o:$ev:observer.workspace_group.0
+name observer_workspace o:$ev:observer.workspace.0
+req group.create_workspace s:phase4-uncommitted
+roundtrip c0
+req manager.stop
+roundtrip c0
+req observer.commit
+roundtrip c0
+req observer_group.create_workspace s:phase4-positive-control
+req observer.commit
+roundtrip c0
+name new_workspace o:$ev:observer.workspace.0
+req new_workspace.destroy
+req observer_workspace.destroy
+req observer_group.destroy
+req observer.stop
+req workspace.destroy
+req group.destroy
+roundtrip c0
+disconnect c0

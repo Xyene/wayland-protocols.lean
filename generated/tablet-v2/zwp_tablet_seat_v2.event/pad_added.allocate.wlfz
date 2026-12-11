@@ -1,0 +1,24 @@
+# wlfz v1
+# Target zwp_tablet_seat_v2.event/pad_added.allocate. Requires headless tablet input.
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_tablet_manager_v2 1
+req manager.get_tablet_seat new:tablets o:seat
+roundtrip c0
+ctl "synth add tablet"
+roundtrip c0
+name tablet o:$ev:tablets.tablet_added.0
+ctl "synth add pad"
+roundtrip c0
+name pad o:$ev:tablets.pad_added.0
+ctl "synth remove pad"
+roundtrip c0
+req pad.destroy
+ctl "synth remove tablet"
+roundtrip c0
+req tablet.destroy
+req tablets.destroy
+req manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

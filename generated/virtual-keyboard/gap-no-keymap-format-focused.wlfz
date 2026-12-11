@@ -1,0 +1,48 @@
+# wlfz v1
+# Target operation: 24
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_virtual_keyboard_manager_v1 1
+req manager.create_virtual_keyboard o:seat new:reference
+req reference.keymap u:1 h:keymap u:$keymap_size
+roundtrip c0
+req seat.get_keyboard new:keyboard
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 2
+req shm.create_pool new:pool h:shm:131072:66 i:131072
+req pool.create_buffer new:buf i:0 i:256 i:128 i:1024 u:1
+req comp.create_surface new:surf
+req wm.get_xdg_surface new:base o:surf
+req base.get_toplevel new:top
+req surf.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req surf.attach o:buf i:0 i:0
+req surf.damage_buffer i:0 i:0 i:256 i:128
+req surf.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req manager.create_virtual_keyboard o:seat new:examined
+req examined.keymap u:0 h:shm:4096:0 u:0
+roundtrip c0
+req examined.key u:100 u:30 u:1
+req examined.key u:101 u:30 u:0
+roundtrip c0
+req examined.keymap u:1 h:keymap u:$keymap_size
+roundtrip c0
+req examined.key u:102 u:31 u:1
+req examined.key u:103 u:31 u:0
+roundtrip c0
+req keyboard.release
+req examined.destroy
+req reference.destroy
+req seat.release
+req top.destroy
+req base.destroy
+req surf.destroy
+req buf.destroy
+req pool.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

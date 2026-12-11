@@ -1,0 +1,42 @@
+# wlfz v1
+# Commit one SHM buffer to a root and a synchronized child before dispatch.
+# Target operation: 27
+connect c0
+bind c0 shm wl_shm 1
+bind c0 compositor wl_compositor 6
+bind c0 subcompositor wl_subcompositor 1
+bind c0 wm xdg_wm_base 5
+roundtrip c0
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+req pool.create_buffer new:buffer i:0 i:128 i:128 i:512 u:1
+req compositor.create_surface new:surface
+req compositor.create_surface new:child
+req wm.get_xdg_surface new:base o:surface
+req base.get_toplevel new:top
+req subcompositor.get_subsurface new:subsurface o:child o:surface
+req surface.commit
+roundtrip c0
+req base.ack_configure u:$ev:base.configure.0
+req child.attach o:buffer i:0 i:0
+req child.commit
+req surface.attach o:buffer i:0 i:0
+req surface.commit
+roundtrip c0
+wait 40
+roundtrip c0
+req child.attach o:null i:0 i:0
+req child.commit
+req surface.attach o:null i:0 i:0
+req surface.commit
+roundtrip c0
+req subsurface.destroy
+req child.destroy
+req top.destroy
+req base.destroy
+req surface.destroy
+req buffer.destroy
+req pool.destroy
+req wm.destroy
+req subcompositor.destroy
+roundtrip c0
+disconnect c0

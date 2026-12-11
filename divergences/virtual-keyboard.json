@@ -6,8 +6,8 @@
     "title": "Virtual keyboard leaves the effect of the no_keymap format open",
     "severity": "medium",
     "area": ["virtual-keyboard"],
-    "programs": ["programs-all/01888.wlfz"],
-    "observed": "A client sends keymap format 0 with a zero byte count, then sends a key on the same virtual keyboard. The roundtrip completes without a protocol error.",
+    "programs": ["programs-all/01888.wlfz", "generated/virtual-keyboard/gap-no-keymap-format.wlfz", "generated/virtual-keyboard/gap-no-keymap-format-focused.wlfz"],
+    "observed": "A client sends keymap format 0 with a zero byte count, then sends keys on the same virtual keyboard. The roundtrip completes without a protocol error. In the focused control the core keyboard receives keymap format 0 and the matching press and release events at op 28.",
     "expected": "Specify whether the core no_keymap format sets or clears a virtual keyboard's mapping, or must be rejected.",
     "xml": "Keymap must be set before issuing this request.",
     "xml_ref": "virtual-keyboard-unstable-v1.xml (zwp_virtual_keyboard_v1.request key and keymap), wayland.xml (wl_keyboard.enum keymap_format.entry no_keymap)"
@@ -58,8 +58,8 @@
     "title": "Virtual keyboard leaves the child lifetime after seat removal open",
     "severity": "low",
     "area": ["virtual-keyboard"],
-    "programs": [],
-    "observed": "The constructor associates a live seat with the virtual keyboard. No transition of the child after the underlying seat disappears is specified.",
+    "programs": ["generated/virtual-keyboard/gap-transient-seat-graceful-teardown.wlfz", "generated/virtual-keyboard/seat-proxy-release-and-keymap-replacement.wlfz"],
+    "observed": "The constructor associates a live seat with the virtual keyboard. In the proxy-release control the second seat alias receives key events after the constructor proxy's release. In the transient-seat control the keyboard is retired before actual seat removal.",
     "expected": "Specify the effect of losing the associated seat on the virtual keyboard and subsequent input requests.",
     "xml": "Creates a new virtual keyboard associated to a seat.",
     "xml_ref": "virtual-keyboard-unstable-v1.xml (zwp_virtual_keyboard_manager_v1.request create_virtual_keyboard)"

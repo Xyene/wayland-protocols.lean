@@ -1,0 +1,15 @@
+# wlfz v1
+# Target gap: output-power/registry-removal-notice-order
+# Target operation: 6
+connect c0
+bind c0 manager zwlr_output_power_manager_v1 1
+bind c0 out wl_output 3
+req manager.get_output_power new:power o:out
+roundtrip c0
+ctl "output - unplug"
+roundtrip c0
+req power.destroy
+req out.release
+req manager.destroy
+roundtrip c0
+disconnect c0

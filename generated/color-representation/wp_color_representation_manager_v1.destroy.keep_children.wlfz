@@ -1,0 +1,9 @@
+# wlfz v1
+# Composed model search for wp_color_representation_manager_v1.destroy.keep_children (2 expanded states)
+# Target operation: 3
+connect c0
+bind c0 obj3 wp_color_representation_manager_v1 1
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

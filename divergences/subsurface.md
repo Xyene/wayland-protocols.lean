@@ -48,3 +48,23 @@ observations still show the following positive behavior.
 | [Nested content](../runs/subsurface/verification/targeted/subsurface/nested-content/repro.log) | The pointer enters the intermediate child at ops 46, 60 and 72. The observation alone leaves the nested leaf's activation open. |
 
 Operation numbers are zero-based. See the [clause audit and scope](../gaps/subsurface.md).
+
+## Phase 4 controls
+
+All 16 headless runs returned `compositor ok`. The composed checker found
+seven consistent and nine inconclusive prefixes, with zero divergences.
+All 20 XML-backed clause IDs keep their previous evidence grade. The replay
+credits full single-fault attribution for two already covered IDs,
+`wl_subcompositor.get_subsurface.invalid_parent` and
+`wl_subcompositor.get_subsurface.live_role`. Three overlapping constructors
+credit the existence of a required error with open identity. Each recording
+reported `wl_subcompositor:0`. [Record summaries](../runs/phase4/subsurface/record.tsv) · [Composed replay](../runs/phase4/subsurface/replay.tsv) · [Constructor XML](../../../protocols/wayland/wayland.xml#L3220)
+
+| Control | Recorded observation and checker evidence |
+| --- | --- |
+| Manager unbind | Destroying the manager leaves the existing child resource usable. The checker credits manager retirement at op 6, child position at op 8, and child role retirement at op 12. The client destroys the role before the child surface and completes a final roundtrip. [Program](../generated/subsurface/control-manager-unbind-keeps-child.wlfz) |
+| Commit modes and placement | The checker credits synchronized commits at ops 8 and 16, a desynchronized commit at op 12, and valid stacking requests at ops 6 and 14. The client destroys the role and both surfaces before disconnecting. The syncs corroborate processing. Geometry and the visible stacking result would require separate observations. [Program](../generated/subsurface/control-commit-mode-and-placement.wlfz) |
+| Existing role and invalid parent | The checker credits `live_role` and `invalid_parent` with open error identity in the combined case. The individual controls match fully attributed `wl_subcompositor:0` and `wl_subcompositor:1`. [Overlap](../generated/subsurface/overlap-live-child-and-parent.wlfz) · [Live role](../generated/subsurface/wl_subcompositor.get_subsurface.live_role.wlfz) · [Invalid parent](../generated/subsurface/wl_subcompositor.get_subsurface.invalid_parent.wlfz) |
+| Conflicting role and invalid parent | Constructing a layer surface establishes the competing role in the composed model. The checker credits `conflicting_role` and `invalid_parent` with open error identity on the next constructor. [Program](../generated/subsurface/overlap-role-and-parent.wlfz) |
+| Orphan request families | All eight controls complete their post-request roundtrips. The checker reaches `orphanCommit`, `orphanPlacement`, `orphanMode`, or `orphanPosition` at the chosen request. The XML specifies unmapping when the parent is destroyed and leaves those later effects open. The four associated IDs stay at zero full evidence. [Gap controls](../generated/subsurface/) · [Parent-loss XML](../../../protocols/wayland/wayland.xml#L3293) |
+| Object argument validation | The remaining zero-full clause, `wl_subcompositor.get_subsurface.invalid_object`, stops at the raw request normalization boundary. The existing recording supplies no attributed model witness for that clause. [Composed replay](../runs/phase4/subsurface/replay.tsv) |

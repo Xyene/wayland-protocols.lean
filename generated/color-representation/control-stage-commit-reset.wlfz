@@ -1,0 +1,32 @@
+# wlfz v1
+# Commit metadata with no content and reset it before attaching the next RGB buffer.
+# Target operation: 13
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 color wp_color_representation_manager_v1 1
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+req comp.create_surface new:surf
+roundtrip c0
+req color.get_surface new:child o:surf
+req child.set_alpha_mode u:$ev:color.supported_alpha_mode.0
+req child.set_coefficients_and_range u:$ev:color.supported_coefficients_and_ranges.0 u:$ev:color.supported_coefficients_and_ranges.1
+req child.set_chroma_location u:1
+roundtrip c0
+req surf.commit
+roundtrip c0
+req child.destroy
+req pixels.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+req surf.attach o:buf i:0 i:0
+req surf.commit
+roundtrip c0
+req color.get_surface new:new_child o:surf
+req new_child.set_coefficients_and_range u:$ev:color.supported_coefficients_and_ranges.0 u:$ev:color.supported_coefficients_and_ranges.1
+req surf.commit
+roundtrip c0
+req new_child.destroy
+req surf.destroy
+req color.destroy
+req buf.destroy
+req pixels.destroy
+roundtrip c0
+disconnect c0

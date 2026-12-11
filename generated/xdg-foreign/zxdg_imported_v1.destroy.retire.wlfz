@@ -1,0 +1,13 @@
+# wlfz v1
+# Composed model search for zxdg_imported_v1.destroy.retire (3 expanded states)
+# Target operation: 5
+connect c0
+bind c0 obj3 zxdg_importer_v1 1
+roundtrip c0
+req obj3.import new:obj4 s:conformance
+roundtrip c0
+req obj4.destroy
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

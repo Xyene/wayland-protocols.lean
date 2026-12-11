@@ -1,0 +1,46 @@
+# wlfz v1
+# Target operation: 25
+connect c0
+bind c0 out wl_output 4
+roundtrip c0
+bind c0 sm ext_output_image_capture_source_manager_v1 1
+bind c0 cm ext_image_copy_capture_manager_v1 1
+req sm.create_source new:src o:out
+req cm.create_session new:sess o:src u:0
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096000:0 i:4096000
+req pool.create_buffer new:b i:0 i:$ev:sess.buffer_size.0 i:$ev:sess.buffer_size.1 i:5120 u:$ev:sess.shm_format.0
+req pool.destroy
+roundtrip c0
+req sess.create_frame new:f
+roundtrip c0
+req f.attach_buffer o:b
+req f.damage_buffer i:0 i:0 i:640 i:800
+req f.damage_buffer i:640 i:0 i:640 i:800
+req f.capture
+roundtrip c0
+wait 80
+roundtrip c0
+req f.destroy
+roundtrip c0
+req sess.create_frame new:f2
+roundtrip c0
+req f2.attach_buffer o:b
+req f2.damage_buffer i:0 i:0 i:640 i:800
+req f2.damage_buffer i:640 i:0 i:640 i:800
+req f2.capture
+roundtrip c0
+wait 80
+roundtrip c0
+req f2.destroy
+roundtrip c0
+req b.destroy
+req sess.destroy
+req src.destroy
+req cm.destroy
+req sm.destroy
+req out.release
+roundtrip c0
+disconnect c0

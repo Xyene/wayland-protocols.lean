@@ -1,0 +1,11 @@
+# wlfz v1
+# Target operation: 4
+connect c0
+bind c0 list ext_foreign_toplevel_list_v1 1
+roundtrip c0
+req list.stop
+req list.stop
+roundtrip c0
+req list.destroy
+roundtrip c0
+disconnect c0

@@ -92,3 +92,34 @@ The locked destroy error has partial attribution in eight programs.
 subsurface conflict control. The isolated run has zero matching
 `already_constructed` and `invalid_unlock` errors. Those two branches
 are exercised as deviations by their archived controls. [Clause evidence](../runs/phase3-session-lock-worker/replay-final.tsv) · [Subsurface control](../runs/session-lock/targeted/session-lock/subsurface-role-conflict/repro.log)
+
+## Generated lifecycle controls
+
+Two clients establish the normal retirement split. The first receives
+`locked` and uses `unlock_and_destroy`. The competing client receives
+`finished` and uses `destroy`. Both confirmed barriers complete. A separate
+single-client control destroys the manager, then configures and paints the
+lock surface before normal unlock and resource cleanup. Both recordings are
+consistent through disconnect. [Refusal control](../generated/session-lock/ext_session_lock_v1.destroy.retire.wlfz) · [Refusal replay](../runs/phase4/session-lock/ext_session_lock_v1.destroy.retire/replay.tsv) · [Unlock control](../generated/session-lock/ext_session_lock_v1.unlock_and_destroy.retire.wlfz) · [Unlock replay](../runs/phase4/session-lock/ext_session_lock_v1.unlock_and_destroy.retire/replay.tsv)
+
+### Configure on an output being removed
+
+Disabling the bound output delivers `wl_registry.global_remove(55)` and then
+`ext_session_lock_surface_v1.configure(3, 0, 0)` at op 11. The client destroys
+the still-live role at op 12 and completes cleanup. The older checker stops
+at the configure. It uses the output's inactive state as an event liveness
+check even though the XML permits another configure “at the compositor's
+discretion, for example if output geometry changes” and recommends destroying
+lock surfaces after their outputs are removed. The model now accepts the event
+while the parent lock remains active. The recorded retirement stays legal and
+the removed output still unmaps the surface. [Program](../generated/session-lock/gap-output-removal-child-lifetime.wlfz) · [Recording](../runs/phase4/session-lock/gap-output-removal-child-lifetime/repro.log) · [Replay](../runs/phase4/session-lock/gap-output-removal-child-lifetime/replay.tsv) · [Configure XML](../../../protocols/wayland-protocols/staging/ext-session-lock/ext-session-lock-v1.xml#L314) · [Destroy XML](../../../protocols/wayland-protocols/staging/ext-session-lock/ext-session-lock-v1.xml#L270)
+
+The Phase 3 baseline already has full evidence for every positive clause.
+`ext_session_lock_v1.destroy.invalid_destroy` remains partial because the
+recordings lack complete attribution after destructor proxy retirement.
+`ext_session_lock_v1.unlock_and_destroy.invalid_unlock` remains uncovered by
+matching evidence. The existing refused-lock control records successful
+processing. The three partial commit-error rows also have full evidence in
+other baseline programs. The positive lifecycle controls add accepted paths
+through confirmation and clean retirement. The archived controls and typed
+overlap witnesses retain the zero and partial error cases. [Recorded coverage](../coverage.md) · [Overlap audit](../gaps/session-lock.md)

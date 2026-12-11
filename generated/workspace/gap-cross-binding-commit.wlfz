@@ -1,0 +1,41 @@
+# wlfz v1
+# Assign a workspace to a different group using a second manager binding.
+# Target operation: 15
+connect c0
+bind c0 manager ext_workspace_manager_v1 1
+roundtrip c0
+name group o:$ev:manager.workspace_group.0
+name workspace o:$ev:manager.workspace.0
+bind c0 second ext_workspace_manager_v1 1
+roundtrip c0
+name other_group o:$ev:second.workspace_group.0
+name other_workspace o:$ev:second.workspace.0
+ctl "create_output"
+roundtrip c0
+name target_group o:$ev:second.workspace_group.0
+name target_workspace o:$ev:second.workspace.0
+name local_target_group o:$ev:manager.workspace_group.0
+name local_target_workspace o:$ev:manager.workspace.0
+req workspace.assign o:target_group
+roundtrip c0
+req second.commit
+roundtrip c0
+req manager.commit
+roundtrip c0
+name local_replacement o:$ev:manager.workspace.0
+name other_replacement o:$ev:second.workspace.0
+req local_replacement.destroy
+req other_replacement.destroy
+req target_workspace.destroy
+req target_group.destroy
+req other_workspace.destroy
+req other_group.destroy
+req second.stop
+roundtrip c0
+req local_target_workspace.destroy
+req local_target_group.destroy
+req workspace.destroy
+req group.destroy
+req manager.stop
+roundtrip c0
+disconnect c0

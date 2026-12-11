@@ -14,3 +14,33 @@ The output-only replay visited 1,951 matching programs in both normalized corpor
 - An XDG v1 child gets a legacy `done` even when its core source supports `wl_output.done`. [Program](../programs-all/01543.wlfz) · [Recording](../runs/pilot/programs-all/01543/repro.log)
 
 No output behavior in the checked recordings met the bar for a compositor deviation.
+
+## Phase 4 headless controls
+
+- The v3 publication control receives the logical geometry and the
+  exact source's core `done` at operation 5. The v2 comparison receives
+  the child's own `done`. A v3 child on a v1 source receives its initial
+  properties with neither completion event.
+  [V3 publication](../generated/output/zxdg_output_v1.wl_output_done.publish.wlfz) ·
+  [V2 comparison](../generated/output/control-legacy-done.wlfz) ·
+  [V1 source](../generated/output/gap-version-three-legacy-source.wlfz)
+- A live child after source release changes logical size from 1280×800
+  to 640×400. The remaining alias of the same output global receives
+  core `done`. The composed checker preserves the child and credits
+  publication only when the exact source binding delivers `done`.
+  [Source-release control](../generated/output/gap-source-release-publication.wlfz)
+- The constructor control receives global removal at operation 5 and
+  sends the constructor at operation 6. The new object delivers no
+  properties and can be destroyed. The composed checker stops at the
+  XML-open constructor disposition.
+  [Constructor after registry removal](../generated/output/gap-constructor-after-removal.wlfz)
+- The child still receives the changed logical size and the exact
+  source still completes the batch after the manager is destroyed.
+  [Manager-destruction control](../generated/output/control-manager-destruction-keeps-child.wlfz)
+
+The results corroborate the three existing gap keys. All runs reported
+`compositor ok`. Combined replay returned six consistent prefixes and
+one inconclusive prefix at `output.constructorAfterRemoval`. The
+audited competing guards are disjoint or their effects compose.
+[Replay](../runs/phase4/output/replay.tsv) ·
+[XML and overlap audit](../gaps/output.md)

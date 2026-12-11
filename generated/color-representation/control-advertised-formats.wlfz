@@ -1,0 +1,12 @@
+# wlfz v1
+# Record the sealed color capabilities and the headless renderer's SHM formats.
+# Target operation: 2
+connect c0
+bind c0 color wp_color_representation_manager_v1 1
+roundtrip c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req color.destroy
+req shm.release
+roundtrip c0
+disconnect c0

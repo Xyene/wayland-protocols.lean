@@ -1,0 +1,36 @@
+# wlfz v1
+# Same tag for two live toplevels, then for a replacement incarnation.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell xdg_wm_base 5
+bind c0 tags xdg_toplevel_tag_manager_v1 1
+bind c0 other_tags xdg_toplevel_tag_manager_v1 1
+req comp.create_surface new:first_surface
+req shell.get_xdg_surface new:first_base o:first_surface
+req first_base.get_toplevel new:first_top
+req comp.create_surface new:second_surface
+req shell.get_xdg_surface new:second_base o:second_surface
+req second_base.get_toplevel new:second_top
+req tags.set_toplevel_tag o:first_top s:settings
+req other_tags.set_toplevel_tag o:second_top s:settings
+roundtrip c0
+req tags.destroy
+req first_top.destroy
+req first_base.destroy
+req first_surface.destroy
+roundtrip c0
+req comp.create_surface new:replacement_surface
+req shell.get_xdg_surface new:replacement_base o:replacement_surface
+req replacement_base.get_toplevel new:replacement_top
+req other_tags.set_toplevel_tag o:replacement_top s:settings
+roundtrip c0
+req other_tags.destroy
+req replacement_top.destroy
+req replacement_base.destroy
+req replacement_surface.destroy
+req second_top.destroy
+req second_base.destroy
+req second_surface.destroy
+req shell.destroy
+roundtrip c0
+disconnect c0

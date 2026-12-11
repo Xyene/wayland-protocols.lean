@@ -1,0 +1,23 @@
+# wlfz v1
+# Target operation: 5
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 pres wp_presentation 2
+req comp.create_surface new:pending
+req pres.feedback o:pending new:first
+req pending.destroy
+roundtrip c0
+req pres.destroy
+roundtrip c0
+disconnect c0
+connect c1
+bind c1 comp_b wl_compositor 6
+bind c1 pres_b wp_presentation 2
+req comp_b.create_surface new:submitted
+req pres_b.feedback o:submitted new:second
+req submitted.commit
+req submitted.destroy
+roundtrip c1
+req pres_b.destroy
+roundtrip c1
+disconnect c1

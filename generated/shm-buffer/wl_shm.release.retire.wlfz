@@ -1,0 +1,9 @@
+# wlfz v1
+# Composed model search for wl_shm.release.retire (2 expanded states)
+# Target operation: 3
+connect c0
+bind c0 obj3 wl_shm 2
+roundtrip c0
+req obj3.release
+roundtrip c0
+disconnect c0

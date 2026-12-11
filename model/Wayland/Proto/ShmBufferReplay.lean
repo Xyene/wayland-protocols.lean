@@ -1,4 +1,5 @@
 import Wayland.Proto.ShmBuffer
+import Wayland.Proto.Screencopy
 import Wayland.Replay
 
 open Replay
@@ -49,6 +50,35 @@ private def selectedRelease (context : Release) : Option (Clause Release ShmWorl
   else if releaseMultiple.test context then some releaseMultiple
   else none
 
+private def finishScreencopy (w : ShmWorld) (frame : Id) (successful : Bool) : ShmWorld := Id.run do
+  let some buffer := w.data.screencopyBuffers.lookup frame | return w
+  let next := w.withData
+    {w.data with screencopyBuffers := w.data.screencopyBuffers.filter (·.1 != frame)}
+  if successful then
+    if let some entry := next.data.buffers.lookup buffer then
+      return putBuffer next buffer {entry with screencopyReady := true}
+  return next
+
+-- Screencopy's own replay rules validate the copy request and ready
+-- event. Its successful ready event corroborates the use of this
+-- particular buffer without assigning it any surface use.
+private def observeScreencopyRequest (w : ShmWorld) (m : Message) : ShmWorld := Id.run do
+  if m.interface != Screencopy.frameInterface then return w
+  match m.name with
+  | "copy" | "copy_with_damage" =>
+    let some buffer := nullable (m.arg 0) | return w
+    if (w.data.buffers.lookup buffer).isNone then return w
+    return w.withData {w.data with screencopyBuffers := store w.data.screencopyBuffers m.object buffer}
+  | "destroy" => return finishScreencopy w m.object false
+  | _ => return w
+
+private def finishRelease (c : Release) : ShmWorld :=
+  let next := (selectedRelease c).elim c.world (·.effect c)
+  if !c.buffer.screencopyReady then next
+  else
+    let buffer := (next.data.buffers.lookup c.bufferId).getD c.buffer
+    putBuffer next c.bufferId {buffer with screencopyReady := false}
+
 private def destroyedPending : Clause (ShmState × Id) ShmDecision where
   id := "wl_surface.commit.destroyed_pending_buffer"
   xml := ⟨"wayland/wayland.xml", "wl_surface", "request/attach",
@@ -75,15 +105,18 @@ def protocol : Protocol Data Op where
     | some (id, buffer) => {after with world := trackUse.effect (after.world, id, m.object, buffer)}
   afterRequestClauses before m after :=
     if (committedShmBuffer before m after).isSome then [trackUse.id] else []
+  observeRequest := observeScreencopyRequest
   observe w m :=
-    if let some (clause, context) := observation w m then clause.effect context
-    else ((release w m).bind fun context => (selectedRelease context).map (·.effect context)).getD w
+    if m.interface == Screencopy.frameInterface && (m.name == "ready" || m.name == "failed") then
+      finishScreencopy w m.object (m.name == "ready")
+    else if let some (clause, context) := observation w m then clause.effect context
+    else ((release w m).map finishRelease).getD w
   observeClauses w m :=
     if let some (clause, _) := observation w m then [clause.id]
     else ((release w m).bind selectedRelease).toList.map (·.id)
   validateEvent s m := do
     let context ← release s.world m
-    if (selectedRelease context).isNone then
+    if (selectedRelease context).isNone && !context.buffer.screencopyReady then
       some "shm.releaseUseEvidence"
     else none
 

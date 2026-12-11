@@ -1,0 +1,15 @@
+# wlfz v1
+# Model witness: inertUnknownOverlapReachable, both gap guards enabled.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 manager wp_tearing_control_manager_v1 1
+req comp.create_surface new:surface
+req manager.get_tearing_control new:control o:surface
+req surface.destroy
+roundtrip c0
+req control.set_presentation_hint u:5
+roundtrip c0
+req control.destroy
+req manager.destroy
+roundtrip c0
+disconnect c0

@@ -1,0 +1,19 @@
+# wlfz v1
+# Create a virtual keyboard before the input method requests its grab.
+connect c0
+bind c0 seat wl_seat 8
+bind c0 vk_manager zwp_virtual_keyboard_manager_v1 1
+bind c0 manager zwp_input_method_manager_v2 1
+req vk_manager.create_virtual_keyboard o:seat new:keyboard
+req keyboard.keymap u:1 h:keymap u:$keymap_size
+roundtrip c0
+req manager.get_input_method o:seat new:method
+req method.grab_keyboard new:grab
+roundtrip c0
+req grab.release
+req method.destroy
+req manager.destroy
+req keyboard.destroy
+req seat.release
+roundtrip c0
+disconnect c0

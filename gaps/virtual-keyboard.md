@@ -73,3 +73,32 @@ and XKB are disjoint, and the two XKB file outcomes are disjoint.
 acceptance is disjoint from each rejection or open case. The joint
 key-state and missing-map case has the reachable witness above. The model
 introduces no XML precedence edges. [Lean proofs](../model/Wayland/Proto/VirtualKeyboardInvariants.lean)
+
+## Phase 4 controls
+
+The focused format-0 control creates a fresh virtual keyboard while another
+virtual keyboard supplies the seat's initial XKB map. The focused client
+receives core `keymap(0, fd, 0)` and matching press and release events with
+timestamps 100 and 101 at op 28. Installing an XKB keymap on that same
+virtual keyboard delivers `keymap(1, fd, 31981)` at op 30 and another
+matching key pair at op 33. The short control also completes both key
+requests after format 0. Sway forwards raw input in the no-keymap format
+in this control.
+The effect of the enum on the extension's keymap prerequisite remains an
+XML interpretation gap. [Focused program](../generated/virtual-keyboard/gap-no-keymap-format-focused.wlfz) · [Focused recording](../runs/phase4/virtual-keyboard/generated/virtual-keyboard/gap-no-keymap-format-focused/repro.log) · [Short program](../generated/virtual-keyboard/gap-no-keymap-format.wlfz)
+
+The proxy-release control binds the same seat twice. One binding constructs
+the virtual keyboard and then releases its proxy at op 24. A core keyboard
+associated with the other binding still receives the modifier changes and
+key 30 press and release at op 30. It receives the replacement XKB map at
+op 32 and key 31 at op 35. The transient-seat control instead retires the
+virtual keyboard at op 9 and receives `wl_registry.global_remove` for its
+seat at op 12. This confirms the orderly teardown path. The XML leaves input
+after actual seat removal open. [Proxy release](../generated/virtual-keyboard/seat-proxy-release-and-keymap-replacement.wlfz) · [Transient seat](../generated/virtual-keyboard/gap-transient-seat-graceful-teardown.wlfz) · [Replay](../runs/phase4/virtual-keyboard/replay.tsv)
+
+The four zero-full rows remain open. The test environment exercises the
+admitted `create_virtual_keyboard` path. `key.unresolved_state` depends on applicability of the
+later core pseudo-state to the version-1 extension. `keymap.no_keymap_format`
+and `keymap.unverified_file` are open model cases. Observed receipt of a valid
+XKB keymap and normal input provides a positive file-loading control.
+Responses to unreadable XKB files remain open in the XML.

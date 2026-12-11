@@ -1,9 +1,9 @@
-import Wayland.TestGen
+import Wayland.ComposedTestGen
 import Wayland.Proto.XdgShellOverlap
 
 namespace Wayland.XdgTestGen
 
-open XdgShell TestGen
+open XdgShell TestGen ComposedTestGen
 
 private abbrev Command := Request XdgShell.Op
 
@@ -50,7 +50,7 @@ private def render (cmd : Command) : Option String :=
     req "get_popup" s!" {newArg id} {nullableArg parent} {objectArg pos}"
   | .protocol (.posSize w h) => req "set_size" s!" i:{w} i:{h}"
   | .protocol (.posAnchor w h) => req "set_anchor_rect" s!" i:0 i:0 i:{w} i:{h}"
-  | .protocol (.posEnum value _) => req "set_anchor" s!" u:{value}"
+  | .protocol (.posAnchorValue value) => req "set_anchor" s!" u:{value}"
   | .protocol (.ack serial) => req "ack_configure" s!" u:{serial}"
   | .protocol (.geometry w h) => req "set_window_geometry" s!" i:0 i:0 i:{w} i:{h}"
   | .protocol (.grab seat serial false _) => req "grab" s!" {objectArg seat} u:{serial}"
@@ -124,7 +124,7 @@ private def positionerDomain (s : XState) : List Command :=
      request positioner "xdg_positioner" (.posAnchor (-1) 1),
      request positioner "xdg_positioner" (.posAnchor 1 (-1)),
      request positioner "xdg_positioner" (.posAnchor 1 1),
-     request positioner "xdg_positioner" (.posEnum 9 8)]
+     request positioner "xdg_positioner" (.posAnchorValue 9)]
 
 private def surfaceDomain (s : XState) : List Command :=
   if !present s compositor then [bindCompositor 5, bindCompositor 4]
@@ -154,7 +154,7 @@ private def xdgSurfaceDomain (s : XState) : List Command := Id.run do
 private def gapLabel (reason : Gap) : String := s!"gap/{repr reason}"
 
 private def popupTargets (s : XState) (baseId : Id) (newId : Id) (parent : Option Id) (pos : Id)
-    (outcome : Outcome Data) : List String := Id.run do
+    (outcome : Outcome σ) : List String := Id.run do
   let some x := base s.world baseId | return []
   let some (.pos p) := resource s.world pos | return []
   let ctx : PopupConstruction := ⟨s, baseId, x, newId, p, parent⟩
@@ -175,7 +175,7 @@ private def popupTargets (s : XState) (baseId : Id) (newId : Id) (parent : Optio
   | .ok _ _ => return ["accept/get_popup"]
 
 private def positionerTargets (clause : Clause (Id × Int × Int) XDecision) (id : Id) (w h : Int)
-    (outcome : Outcome Data) : List String :=
+    (outcome : Outcome σ) : List String :=
   let ctx := (id, w, h)
   match outcome with
   | .protocolError got =>
@@ -188,7 +188,7 @@ private def positionerTargets (clause : Clause (Id × Int × Int) XDecision) (id
   | .ok _ _ => if !clause.test ctx then ["accept/" ++ clause.id] else []
   | _ => []
 
-private def labels (s : XState) (cmd : Command) (outcome : Outcome Data) : List String :=
+private def labels (s : XState) (cmd : Command) (outcome : Outcome σ) : List String :=
   let common := match outcome with
     | .protocolError fault => [s!"error/{fault.interface}:{fault.code}"]
     | .unspecified reason => [s!"gap/{reason.name}"]
@@ -197,9 +197,7 @@ private def labels (s : XState) (cmd : Command) (outcome : Outcome Data) : List 
     | .protocol (.getPopup newId parent pos) => popupTargets s cmd.object newId parent pos outcome
     | .protocol (.posSize w h) => positionerTargets positionerSizeClause cmd.object w h outcome
     | .protocol (.posAnchor w h) => positionerTargets positionerRectClause cmd.object w h outcome
-    | .protocol (.posEnum ..) =>
-      match outcome with | .protocolError ⟨_, "xdg_positioner", 0⟩ => ["positioner-enum"] | _ => []
-    | .core (.attach _ x y) => Id.run do
+      | .core (.attach _ x y) => Id.run do
       let some wl := s.world.surface cmd.object | return []
       let ctx : SurfaceAttach := ⟨cmd.object, wl.version, x, y⟩
       match outcome with
@@ -211,12 +209,13 @@ private def labels (s : XState) (cmd : Command) (outcome : Outcome Data) : List 
     | _ => []
   common ++ specific
 
-private def expand (domain : XState → List Command) (s : XState) : List (Edge XState Command) :=
-  (domain s).filterMap fun cmd => do
+private def expand (domain : XState → List Command) (s : ModelState) : List (Edge ModelState Command) :=
+  (domain (xdgView s)).filterMap fun cmd => do
     let _ ← render cmd
-    let outcome := XdgShell.step s cmd
+    let decision := xdgDecision s cmd
+    let outcome := resolve s decision
     let next := match outcome with | .ok s _ => some s | _ => none
-    return ⟨cmd, next, labels s cmd outcome⟩
+    return ⟨cmd, next, decision.clauses ++ labels (xdgView s) cmd outcome⟩
 
 private structure Purpose where
   name : String
@@ -254,7 +253,7 @@ private def purposes : List Purpose :=
    positionerPurpose "positioner-negative-anchor-width" (positionerRectClause.id ++ "/width"),
    positionerPurpose "positioner-negative-anchor-height" (positionerRectClause.id ++ "/height"),
    positionerPurpose "positioner-valid-anchor" ("accept/" ++ positionerRectClause.id),
-   positionerPurpose "positioner-invalid-anchor-enum" "positioner-enum",
+   positionerPurpose "positioner-invalid-anchor-enum" (gapLabel .invalidAnchorValue),
    surfacePurpose "surface-attach-nonzero-offset" attachOffsetClause.id,
    surfacePurpose "surface-attach-legacy-offset" "accept/legacy-attach-offset",
    surfacePurpose "surface-invalid-scale" "error/wl_surface:0",
@@ -273,7 +272,7 @@ private def purposes : List Purpose :=
 def maxNodes : Nat := 15000
 
 private def searches : List (Purpose × Result Command) :=
-  purposes.map fun p => (p, shortest XdgShell.initial (expand p.domain) p.target p.depth maxNodes)
+  purposes.map fun p => (p, shortest ComposedTestGen.initial (expand p.domain) p.target p.depth maxNodes)
 
 private def usesBuffer (cmd : Command) : Bool :=
   match cmd.action with | .core (.attach true ..) => true | _ => false
@@ -300,15 +299,15 @@ private def teardown : List Command :=
    destroy positioner "xdg_positioner", destroy manager "xdg_wm_base"]
 
 private def renderTeardown (commands : List Command) : List (String × String) := Id.run do
-  let some s := Overlap.runRequests XdgShell.initial commands | return []
+  let some s := runXdgRequests ComposedTestGen.initial commands | return []
   let legal := do
-    let finished ← Overlap.runRequests s teardown
+    let finished ← runXdgRequests s teardown
     if !finished.world.live.all (fun (id, _) => id == compositor) then none else
       let text ← renderProgram "popup-teardown-child-first" (commands ++ teardown)
       return ("popup-teardown-child-first.wlfz", text)
   let illegal := do
     let destroyBase := destroy receiver "xdg_surface"
-    let .protocolError fault := XdgShell.step s destroyBase | none
+    let .protocolError fault := xdgStep s destroyBase | none
     if fault != (⟨receiver, "xdg_surface", 6⟩ : Fault) then none else
       let text ← renderProgram "popup-teardown-base-first" (commands ++ [destroyBase])
       return ("popup-teardown-base-first.wlfz", text)

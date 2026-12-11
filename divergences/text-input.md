@@ -3,6 +3,7 @@
 | Finding | Class | Evidence |
 | --- | --- | --- |
 | `text-input/reassign-popup-role` | Deviation | Second popup constructor completes two confirmed roundtrips |
+| `text-input/competing-enable` | Deviation | Second enable activates the method and takes over edit delivery |
 | `text-input/method-child-lifetime` | Gap | Core destructor reports a live-role error after the method destructor |
 | `text-input/duplicate-keyboard-grab` | Gap | Second grab's release reports an unknown object |
 | `text-input/stale-method-commit` | Gap | Valid serial produces an edit batch and the stale control does not |
@@ -52,8 +53,42 @@ The focused targeted trace is the reproduction listed in the finding.
   matching delivery in the remainder of the trace. The XML's stale-state
   exception leaves forwarding and pending reset open.
   [Program](../targeted/text-input/method-serial.wlfz) · [Recording](../runs/text-input/targeted/text-input/method-serial/repro.log)
+- A Phase 4 control stages `commit_string("pending")` after two method
+  `done` events and commits it with serial 1 at op 28. No app edit arrives
+  at the following barrier. A subsequent commit with current serial 2
+  and no replacement string delivers only `done(2)`. An explicit
+  `commit_string("current")` with serial 2 then reaches the app. The
+  recording distinguishes forwarding from retaining a pending edit. The
+  XML leaves the stale commit's effect on the pending buffer open.
+  [Program](../generated/text-input/zwp_input_method_v2.commit.stale_serial.wlfz) · [Recording](../runs/phase4/text-input/final/generated/text-input/zwp_input_method_v2.commit.stale_serial/repro.log)
 
 [Gap and overlap audit](../gaps/text-input.md)
+
+## A second enable takes over the active seat
+
+Text-input v3 says “Requests to enable a text input when another text
+input is enabled on the same seat must be ignored by compositor.” Two
+objects bound to one seat both receive `enter` for the same mapped
+surface. Enabling and committing the first object yields `activate`
+and `done` at op 23. The second object's empty commit completes op 25
+without method activation. Its enable and commit at ops 26–27 produce
+another `activate` and `done` at op 28 while the first is still
+enabled. A method edit committed with serial 2 is then delivered to
+the second object at op 31. All 49 operations complete without a skipped
+command or protocol error. The extra activation and recipient change
+establish the violation independently of the absence of an error.
+[Text-input XML](../../../protocols/wayland-protocols/unstable/text-input/text-input-unstable-v3.xml#L99)
+· [Program](../generated/text-input/zwp_text_input_v3.enable.already_enabled.wlfz) · [Recording](../runs/phase4/text-input/final/generated/text-input/zwp_text_input_v3.enable.already_enabled/repro.log)
+
+The combined checker reaches `zwp_text_input_v3.enable.already_enabled`
+at op 26 with the op 28 barrier. Its current observation contract admits
+method activations and edit deliveries without a uniquely matched
+local source. A method can serve applications on other connections.
+Attributing activations to the exact committed owner would require
+positive evidence about the active application and the source of the
+delivered batch. This recording establishes clause reachability in the
+checker and the deviation through direct event evidence.
+[Replay](../runs/phase4/text-input/final/replay.tsv)
 
 ## Replay and proof audit
 

@@ -1,0 +1,38 @@
+# wlfz v1
+# Reuse the current toplevel role on the same base after retiring its first role object.
+# Target operation: 20
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:16384:66 i:16384
+req pool.create_buffer new:buf i:0 i:64 i:64 i:256 u:1
+req comp.create_surface new:surface
+req wm.get_xdg_surface new:base o:surface
+req base.get_toplevel new:first
+req surface.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req surface.attach o:buf i:0 i:0
+req surface.commit
+roundtrip c0
+req surface.attach o:null i:0 i:0
+req surface.commit
+roundtrip c0
+req first.destroy
+roundtrip c0
+req base.get_toplevel new:second
+req surface.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req surface.attach o:buf i:0 i:0
+req surface.commit
+roundtrip c0
+req second.destroy
+req base.destroy
+req surface.destroy
+req buf.destroy
+req pool.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

@@ -1,0 +1,67 @@
+# wlfz v1
+# Target operation: 30
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+bind c0 alpha wp_alpha_modifier_v1 1
+req alpha.get_surface new:m o:s
+bind c0 wm xdg_wm_base 5
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+bind c0 shm wl_shm 1
+roundtrip c0
+req shm.create_pool new:pool h:shm:480000:66 i:480000
+req pool.create_buffer new:b i:0 i:400 i:300 i:1600 u:1
+req pool.destroy
+req s.attach o:b i:0 i:0
+req s.damage_buffer i:0 i:0 i:400 i:300
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.commit
+roundtrip c0
+req s.frame new:initial
+req s.damage_buffer i:0 i:0 i:400 i:300
+req s.commit
+roundtrip c0
+wait 80
+roundtrip c0
+roundtrip c0
+req m.set_multiplier u:0
+roundtrip c0
+req s.frame new:transparent
+req s.damage_buffer i:0 i:0 i:400 i:300
+req s.commit
+roundtrip c0
+wait 80
+roundtrip c0
+req m.set_multiplier u:2147483648
+roundtrip c0
+req s.frame new:half
+req s.damage_buffer i:0 i:0 i:400 i:300
+req s.commit
+roundtrip c0
+wait 80
+roundtrip c0
+req m.set_multiplier u:4294967295
+roundtrip c0
+req s.frame new:opaque
+req s.damage_buffer i:0 i:0 i:400 i:300
+req s.commit
+roundtrip c0
+wait 80
+roundtrip c0
+req m.destroy
+req s.commit
+roundtrip c0
+req alpha.destroy
+req t.destroy
+req x.destroy
+req s.destroy
+req b.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

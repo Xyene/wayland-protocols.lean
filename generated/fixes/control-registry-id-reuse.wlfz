@@ -1,0 +1,18 @@
+# wlfz v1
+# Retire a registry before creating regular output bindings on the same connection.
+# Target operation: 4
+connect c0
+bind c0 fixes wl_fixes 1
+req c0_display.get_registry new:aux
+roundtrip c0
+req fixes.destroy_registry o:aux
+roundtrip c0
+bind c0 out1 wl_output 4
+bind c0 out2 wl_output 4
+roundtrip c0
+req out2.release
+req out1.release
+req fixes.destroy_registry o:c0_registry
+req fixes.destroy
+roundtrip c0
+disconnect c0

@@ -1,0 +1,19 @@
+# wlfz v1
+# Target operation: 11
+connect c0
+bind c0 transient_manager ext_transient_seat_manager_v1 1
+req transient_manager.create new:transient
+roundtrip c0
+req c0_registry.bind u:$ev:transient.ready.0 new:seat:wl_seat:9
+bind c0 manager zwp_virtual_keyboard_manager_v1 1
+req manager.create_virtual_keyboard o:seat new:virtual
+req virtual.keymap u:1 h:keymap u:$keymap_size
+roundtrip c0
+req virtual.destroy
+roundtrip c0
+req transient.destroy
+roundtrip c0
+req seat.release
+req transient_manager.destroy
+roundtrip c0
+disconnect c0

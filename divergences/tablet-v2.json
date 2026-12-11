@@ -8,7 +8,7 @@
     "area": [
       "tablet-v2"
     ],
-    "programs": [],
+    "programs": ["generated/tablet-v2/gap-inactive-cursor-role.wlfz"],
     "observed": "The model witness exercises an ineligible second tool requesting a surface already assigned to the first tool.",
     "expected": "Specify whether the role check applies to a request whose cursor effect is suppressed.",
     "xml": "This request only takes effect if the tool is in proximity of one of the requesting client's surfaces or the surface parameter is the current pointer surface.",
@@ -23,7 +23,7 @@
     "area": [
       "tablet-v2"
     ],
-    "programs": [],
+    "programs": ["generated/tablet-v2/gap-cursor-serial.wlfz", "generated/tablet-v2/gap-cursor-serial-role.wlfz"],
     "observed": "In the model witness the focused second tool supplies the first tool's serial for the already-roled cursor surface.",
     "expected": "Specify the disposition for obsolete and unrelated proximity serials, including simultaneous role conflicts.",
     "xml": "serial of the proximity_in event",
@@ -38,7 +38,7 @@
     "area": [
       "tablet-v2"
     ],
-    "programs": [],
+    "programs": ["generated/tablet-v2/gap-cursor-sharing.wlfz"],
     "observed": "The model witness reaches two tools trying to share one surface incarnation, each using its own current serial.",
     "expected": "Clarify whether sharing refers to the same wl_surface or to the same content supplied to separate cursor surfaces.",
     "xml": "This cursor surface may be the same as the mouse cursor, and it may be the same across tools but it is possible to be more fine-grained.",
@@ -53,10 +53,25 @@
     "area": [
       "tablet-v2"
     ],
-    "programs": [],
+    "programs": ["generated/tablet-v2/gap-pad-removal-dials.wlfz"],
     "observed": "The removal sentence names rings, strips and groups, while version 2 also creates dial objects with separate destructors.",
     "expected": "State whether dial objects must be destroyed before their group or before the pad during removal.",
     "xml": "When this event is received, the client must destroy all rings, strips and groups that were offered by this pad, and issue zwp_tablet_pad_v2.destroy the pad itself.",
     "xml_ref": "tablet-v2.xml (zwp_tablet_pad_v2.removed; zwp_tablet_pad_dial_v2.destroy)"
+  },
+  {
+    "key": "tablet-v2/event-coverage-omission",
+    "class": "model-bug",
+    "component": "model",
+    "title": "tablet-v2: accepted observations did not contribute clause evidence",
+    "severity": "low",
+    "area": [
+      "tablet-v2"
+    ],
+    "programs": ["generated/tablet-v2/gap-pad-removal-dials.wlfz"],
+    "observed": "The old adapter had no observeClauses implementation. A Lean fixture now exercises accepted, version-gated and duplicate dial announcements. The headless control could not create a pad or negotiate version 2.",
+    "expected": "A successfully processed dial announcement contributes its XML-backed clause ID. Unsupported or rejected events contribute no evidence.",
+    "xml": "This event is sent in the initial burst of events before the zwp_tablet_pad_group_v2.done event.",
+    "xml_ref": "tablet-v2.xml (zwp_tablet_pad_group_v2.dial)"
   }
 ]

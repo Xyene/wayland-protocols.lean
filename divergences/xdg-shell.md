@@ -189,6 +189,20 @@ explanation. The trace leaves open whether
 the antecedent was met. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L1325) ·
 [Recording](../runs/pilot/targeted/grab-child-after-dismiss/repro.log)
 
+## Phase 4 controls
+
+Four generated runs have divergent verdicts for three recorded findings.
+Both unissued-serial controls report `xdg_wm_base:4`, confirming D1 on the
+unissued branch of `ack_configure`. The duplicate popup constructor uses a
+complete positioner and reports `xdg_wm_base:0`, confirming D2 for a live
+popup role object. The buffered-base control sends a non-null attachment
+and the constructor without a commit and completes its final roundtrip,
+confirming D5. The existing findings quote the relevant XML and identify
+the required outcome. [Unissued serial](../generated/xdg-shell/xdg_surface.ack_configure.invalid_serial.wlfz) ·
+[Duplicate popup](../generated/xdg-shell/popup-duplicate-role.wlfz) ·
+[Pending attachment](../generated/xdg-shell/gap-buffered-base.wlfz) ·
+[Replay](../runs/phase4/xdg-shell/session2-replay.tsv)
+
 ## Previously linked findings
 
 The positioner audit separates undefined anchor values and adjustment bits from invalid gravity. Sway reports error 0 for all three in `00868`. Only the gravity request names that disposition. The earlier checker treated invalid anchor and gravity alike. [Positioner evidence](../gaps/xdg-shell.md#invalidanchorvalue-and-unknownconstraintbits)

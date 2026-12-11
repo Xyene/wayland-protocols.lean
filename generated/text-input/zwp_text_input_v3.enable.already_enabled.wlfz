@@ -1,0 +1,51 @@
+# wlfz v1
+# A second text input on the seat must leave the current input enabled.
+connect c0
+bind c0 seat wl_seat 8
+bind c0 imgr zwp_input_method_manager_v2 1
+bind c0 tmgr zwp_text_input_manager_v3 1
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+req imgr.get_input_method o:seat new:im
+req tmgr.get_text_input new:first o:seat
+req tmgr.get_text_input new:second o:seat
+roundtrip c0
+req pixels.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+req comp.create_surface new:app
+req wm.get_xdg_surface new:base o:app
+req base.get_toplevel new:top
+req app.commit
+roundtrip c0
+req base.ack_configure u:$ev:base.configure.0
+req app.attach o:buf i:0 i:0
+req app.commit
+roundtrip c0
+req first.enable
+req first.commit
+roundtrip c0
+req second.commit
+roundtrip c0
+req second.enable
+req second.commit
+roundtrip c0
+req im.commit_string s:edit
+req im.commit u:2
+roundtrip c0
+req second.disable
+req second.commit
+roundtrip c0
+req second.destroy
+req first.destroy
+req im.destroy
+req tmgr.destroy
+req imgr.destroy
+req top.destroy
+req base.destroy
+req app.destroy
+req buf.destroy
+req pixels.destroy
+req wm.destroy
+req seat.release
+roundtrip c0
+disconnect c0

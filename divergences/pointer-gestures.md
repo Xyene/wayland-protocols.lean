@@ -21,3 +21,37 @@ Two specification gaps concern identity and ordering across subscriptions,
 and delivery after release of the underlying pointer. They have
 machine-readable entries and independent model or XML justification.
 [Gap analysis](../gaps/pointer-gestures.md)
+
+## Targeted conformance probes
+
+All nine probes completed with `compositor ok` and consistent replay.
+Each uses a virtual pointer to negotiate pointer capability before calling
+`wl_seat.get_pointer`. The complete recordings cover all eight modeled
+request clause IDs, up from two. These six IDs gained evidence through
+completed roundtrips.
+[Record statuses](../runs/phase4/pointer-gestures/record-final.tsv) · [Replay](../runs/phase4/pointer-gestures/replay.tsv)
+
+| Newly covered clause | Targeted program |
+| --- | --- |
+| `zwp_pointer_gestures_v1.get_swipe_gesture.create` | [Swipe subscription](../generated/pointer-gestures/zwp_pointer_gestures_v1.get_swipe_gesture.create.wlfz) |
+| `zwp_pointer_gestures_v1.get_hold_gesture.create` | [Hold subscription](../generated/pointer-gestures/zwp_pointer_gestures_v1.get_hold_gesture.create.wlfz) |
+| `zwp_pointer_gestures_v1.release.retain_children` | [Release and destroy all three subscriptions](../generated/pointer-gestures/zwp_pointer_gestures_v1.release.retain_children.wlfz) |
+| `zwp_pointer_gesture_swipe_v1.destroy.retire` | [Swipe destructor](../generated/pointer-gestures/zwp_pointer_gesture_swipe_v1.destroy.retire.wlfz) |
+| `zwp_pointer_gesture_pinch_v1.destroy.retire` | [Pinch destructor](../generated/pointer-gestures/zwp_pointer_gesture_pinch_v1.destroy.retire.wlfz) |
+| `zwp_pointer_gesture_hold_v1.destroy.retire` | [Hold destructor](../generated/pointer-gestures/zwp_pointer_gesture_hold_v1.destroy.retire.wlfz) |
+
+The cross-subscription probe and its ordered control create two pointer
+objects on one seat and focus both on a mapped layer surface. The pointer
+release probe confirms destruction of a swipe subscription after its
+pointer has been released. These three probes received `wl_pointer.enter`.
+Their device creation and synthetic gesture operations failed. All nine
+recordings contain zero gesture deliveries. The effect of pointer release
+on an active swipe and the order of deliveries across subscriptions remain
+open. [Overlap probe](../generated/pointer-gestures/gap-cross-subscription-identity.wlfz) · [Ordered control](../generated/pointer-gestures/control-new-kind-after-end.wlfz) · [Pointer release probe](../generated/pointer-gestures/gap-pointer-release-delivery.wlfz)
+
+The eight remaining IDs require gesture-producing input. They are the
+begin, update and end clauses for swipe and pinch, and the begin and end
+clauses for hold. The headless virtual-pointer protocol supplies motion,
+button and axis requests. The new recordings exercise its pointer focus
+path, while the gesture event targets remain beyond the available input
+controls. [Gesture XML](../../../protocols/wayland-protocols/unstable/pointer-gestures/pointer-gestures-unstable-v1.xml) · [Virtual pointer XML](../../../protocols/wlroots/wlr-virtual-pointer-unstable-v1.xml)

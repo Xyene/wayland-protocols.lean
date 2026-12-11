@@ -456,7 +456,10 @@ def observe (w : World Data) (event : ServerEvent) : Except String (World Data) 
     return refreshLock (w.withData {w.data with locks := store w.data.locks id next}) id
   | .configure id cfg =>
     let some (slot, child) := w.data.childOf id | throw "configure without a live lock surface"
-    if !slot.active w.data then throw "configure on a lock surface the compositor no longer uses"
+    -- Output removal unmaps the child. Its resource lives until the client
+    -- destroys it, and the configure event permits output geometry changes.
+    if !(w.data.locks.lookup slot.1).any (·.active) then
+      throw "configure on a lock surface the compositor no longer uses"
     if child.configuration.sent.contains cfg.serial then throw "configure repeats a serial on the same lock surface"
     let configuration := child.configuration.receive cfg
     return w.withData {w.data with children := store w.data.children slot {child with configuration}}

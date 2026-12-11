@@ -9,16 +9,29 @@ private def decode (_ : ForeignState) (m : Message) (_ : List Message) : Option 
   let (v, kind) ← findResource m.interface
   match kind with
   | .exporter =>
-    if m.name == v.exportRequest then some (.exportSurface (num (m.arg 0)) (num (m.arg 1))) else none
+    if m.name == v.exportRequest then
+      some (.exportSurface (num (m.arg 0)) (num (m.arg 1)) .currentBase)
+    else none
   | .imported =>
     if m.name == "set_parent_of" then some (.setParentOf (num (m.arg 0))) else none
   | _ => none
 
 private def decodeChoices (s : ForeignState) (m : Message) : List Op := Id.run do
-  let some (v, .importer) := findResource m.interface | return []
-  if m.name != v.importRequest then return []
-  let .ok handle := (m.arg 1).getStr? | return []
-  return (s.world.data.allowedOrigins v handle).map (Op.importHandle (num (m.arg 0)) handle)
+  let some (v, kind) := findResource m.interface | return []
+  let newId := num (m.arg 0)
+  match kind with
+  | .exporter =>
+    if m.name != v.exportRequest then return []
+    let surface := num (m.arg 1)
+    let some wl := s.world.surface surface | return []
+    if legacyExportScopeOpen v (surfaceClass s surface wl) then
+      return [.exportSurface newId surface .currentBase, .exportSurface newId surface .legacyRole]
+    return []
+  | .importer =>
+    if m.name != v.importRequest then return []
+    let .ok handle := (m.arg 1).getStr? | return []
+    return (s.world.data.allowedOrigins v handle).map (Op.importHandle newId handle)
+  | _ => return []
 
 private def decodeEvent (m : Message) : Option ServerEvent := do
   let (v, kind) ← findResource m.interface

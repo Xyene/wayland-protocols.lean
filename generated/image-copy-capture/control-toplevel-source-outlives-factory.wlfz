@@ -1,0 +1,44 @@
+# wlfz v1
+# Target operation: 24
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req t.set_title s:headless-capture
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req shm.create_pool new:pool h:shm:480000:66 i:480000
+req pool.create_buffer new:b i:0 i:400 i:300 i:1600 u:1
+req pool.destroy
+req s.attach o:b i:0 i:0
+req s.damage_buffer i:0 i:0 i:400 i:300
+req s.commit
+roundtrip c0
+bind c0 listing ext_foreign_toplevel_list_v1 1
+roundtrip c0
+bind c0 sm ext_foreign_toplevel_image_capture_source_manager_v1 1
+bind c0 cm ext_image_copy_capture_manager_v1 1
+req sm.create_source new:src o:ext_foreign_toplevel_handle_v1_0
+roundtrip c0
+req sm.destroy
+roundtrip c0
+req cm.create_session new:sess o:src u:0
+roundtrip c0
+req sess.destroy
+req src.destroy
+req cm.destroy
+req ext_foreign_toplevel_handle_v1_0.destroy
+req listing.stop
+roundtrip c0
+req listing.destroy
+req t.destroy
+req x.destroy
+req s.destroy
+req b.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

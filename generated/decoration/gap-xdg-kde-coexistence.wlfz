@@ -1,0 +1,28 @@
+# wlfz v1
+# Target operation: 15
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+bind c0 dm zxdg_decoration_manager_v1 2
+req dm.get_toplevel_decoration new:d o:t
+bind c0 km org_kde_kwin_server_decoration_manager 1
+req km.create new:k o:s
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req d.set_mode u:2
+roundtrip c0
+req k.request_mode u:1
+roundtrip c0
+req k.release
+req d.destroy
+req dm.destroy
+req t.destroy
+req x.destroy
+req s.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

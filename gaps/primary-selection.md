@@ -24,6 +24,12 @@ the association with receiving and the policy for recency and acceptance
 open. A keyboard-enter serial is sufficient for the selection and
 subsequent transfer in 00738. [Serial description](../../../protocols/wayland-protocols/unstable/primary-selection/primary-selection-unstable-v1.xml#L52) · [Set selection](../../../protocols/wayland-protocols/unstable/primary-selection/primary-selection-unstable-v1.xml#L101) · [Receive](../../../protocols/wayland-protocols/unstable/primary-selection/primary-selection-unstable-v1.xml#L154) · [00738 recording](../runs/pilot/programs-all/00738/repro.log)
 
+A generated control supplies a witnessed keyboard-press serial in
+`set_selection` and completes a local transfer. The receive request carries
+only MIME and FD, the matching `send` arrives at op 40, and the recorder
+counts 128 bytes on each side. This gives a positive counterpart to the
+archived control that uses keyboard enter. [Program](../generated/primary-selection/gap-transfer-serial.wlfz) · [Recording](../runs/phase4/primary-selection/gap-transfer-serial/result.json)
+
 ## Unusable offers and cancelled sources
 
 The XML scopes the validity of a selected offer to the next selection or

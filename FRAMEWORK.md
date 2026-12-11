@@ -148,3 +148,47 @@ constructs IDs from a finite family of interfaces or requests, include
 that family in `coverage-report.py` so unobserved variants appear in the
 report. Keep explicit gap inventories in the protocol reports and record
 the search and observation limits alongside covered clauses.
+
+## Generate conformance sessions
+
+`lake build` includes the `generate` executable. From the job root,
+run the finite-domain generator against the coverage snapshot that defines
+the target set.
+
+```sh
+python3 -I replay-work/generate.py --coverage runs/phase4/baseline-coverage.md \
+  --audit runs/phase4/generator.tsv
+python3 -I replay-work/suite.py record --targeted-only --targeted generated \
+  --runs runs/phase4/generated --skipped skipped.txt
+python3 -I replay-work/suite.py replay --targeted-only --targeted generated \
+  --runs runs/phase4/generated --skipped skipped.txt --coverage
+```
+
+The Python driver derives constructors, available bind versions, typed
+arguments and destructors from the wire manifest and observed registry.
+Individual templates supply stimulus for stateful clauses. Each query
+contains a connection, a finite ordered setup, the target, and candidate
+destructors. Every command carries its proposed normalized observations.
+The Lean search visits setup subsequences breadth first and requires the
+target's operations to carry the requested clause. An explicit
+environment operation can require a corresponding observation. Live
+resources with a supplied destructor must retire on a successful path.
+For an expected protocol error the connection ends at the matched error.
+The generated wire program includes completed roundtrip attempts and a
+client disconnect.
+
+`frontier_sound` proves that each retained path follows the same relation
+as replay. `verifiedTarget_sound` applies it to the positive witness that
+both reaches the named clause and completes the teardown checks. The
+default per-query search limit is 4,096 expanded states, with frontier
+width 128 for witness verification. Minimality concerns the setup's finite
+subsequences, measured in commands. Unavailable events, XML-open outcomes
+and additional argument domains can require protocol-specific tests.
+The `--legacy` Lean entry point preserves the small typed Core and XDG
+domains for the existing gap and overlap controls.
+
+A synthetic expected observation tests model reachability. The recorded
+suite compares the actual client session, including skips, returned
+errors and delivered events. Only recorded accepted evidence contributes
+to `coverage.md`. A synthetic fixture, a direct cross-connection check or
+an abnormal recorder result belongs with its protocol evidence.

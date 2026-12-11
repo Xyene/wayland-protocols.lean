@@ -32,11 +32,16 @@ error, and the archived client receives a selection. [Reuse probe](../targeted/d
 
 The lifetime of a selection offer ends when its client loses keyboard
 focus. A keyboard leave followed by enter on another surface of the
-same client does not require a new offer. The connection-local adapter
-expires an offer when a new selection or null is delivered. It needs
-a cross-client focus observation to distinguish loss of client focus
-from a same-client focus transfer. Clipboard file contents and file
-descriptor lifetime are outside the projection.
+same client does not require a new offer. The headless control in this
+case sees a fresh offer for the unchanged selection. The connection-local
+adapter expires an offer when a new selection or null is delivered.
+It needs a cross-client focus observation to distinguish loss of client
+focus from a same-client focus transfer. A separate headless transfer
+observes keyboard leave on the publisher, an offer on the subscriber and
+32,768 bytes transferred. Clipboard file contents and file descriptor
+lifetime are outside the projection.
+[Same-client focus](../generated/data-device/clipboard-same-client-focus.wlfz) ·
+[Cross-client transfer](../generated/data-device/clipboard-focus-and-transfer.wlfz)
 
 ## Drag admission and completion
 

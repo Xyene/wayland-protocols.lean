@@ -63,3 +63,36 @@ The 26 audited theorems include `publishedSingleGroup`,
 `runs/phase3-workspace-worker/proofs.log` lists only `propext`,
 `Classical.choice`, and `Quot.sound`. See the replay report for
 unreached clauses.
+
+## Additional headless evidence
+
+The output-removal control keeps its old `wl_output` proxy live
+while the compositor sends workspace leave, workspace removal,
+group removal and registry global removal. The client receives no
+separate output leave for the retiring group.
+[Program](../generated/workspace/ext_workspace_group_handle_v1.output_leave.remove.wlfz) ·
+[Recording](../runs/phase4/workspace/generated/workspace/ext_workspace_group_handle_v1.output_leave.remove/repro.log)
+
+A workspace assignment names a group for a different headless output
+through a second manager binding. The compositor reports the actual
+move after the workspace's origin manager commits. The target
+binding's earlier commit completes without membership changes.
+Both views publish leave followed by enter for the moving workspace.
+[Program](../generated/workspace/gap-cross-binding-commit.wlfz) ·
+[Recording](../runs/phase4/workspace/generated/workspace/gap-cross-binding-commit/repro.log)
+
+A staged create survives local destruction of its group handle and
+is applied by the later manager commit. A removed workspace without
+the deactivate capability also exercises both ignore guards in a
+single request. Replay attributes both clauses to the same confirmed
+operation.
+[Pending create](../generated/workspace/gap-pending-before-manager-stop.wlfz) ·
+[Ignore overlap](../generated/workspace/overlap-workspace-removed-unsupported.wlfz) ·
+[Replay](../runs/phase4/workspace/replay.tsv)
+
+Stopping the origin manager with a pending create leaves the other
+binding's next commit without an announcement. A create staged on that
+other binding is published after its own commit. The sequence checks
+the completion of both commits from a live observer.
+[Program](../generated/workspace/gap-uncommitted-create-after-stop.wlfz) ·
+[Recording](../runs/phase4/workspace/generated/workspace/gap-uncommitted-create-after-stop/repro.log)

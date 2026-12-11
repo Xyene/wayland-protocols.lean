@@ -76,5 +76,78 @@
     "expected": "Validate finish using the destination's final preferred action when an ask was resolved.",
     "xml": "This event will no longer be emitted after wl_data_device.drop happened on the drag-and-drop destination, the client must honor the last action received, or the last preferred one set through wl_data_offer.set_actions when handling an \"ask\" action.",
     "xml_ref": "wayland/wayland.xml (wl_data_offer.action)"
+  },
+  {
+    "key": "data-device/destination-action-after-drop",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "data-device: a dropped offer emits a new action during ask resolution",
+    "severity": "low",
+    "area": [
+      "data-device"
+    ],
+    "programs": [
+      "generated/data-device/ask-finish-preferred-action.wlfz"
+    ],
+    "observed": "The operation 42 sync delivers drop and leave. The destination's final set_actions(1, 1) at operation 43 delivers action(1) on the same wl_data_offer at operation 44.",
+    "expected": "Resolve ask from the preferred action set by the destination and suppress further destination offer action events after its drop.",
+    "xml": "This event will no longer be emitted after wl_data_device.drop happened on the drag-and-drop destination",
+    "xml_ref": "wayland/wayland.xml (wl_data_offer.action)"
+  },
+  {
+    "key": "data-device/selection-after-keyboard-enter",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "Data-device selection arrives after the destination gains keyboard focus",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["generated/data-device/clipboard-selection-before-keyboard-enter.wlfz"],
+    "observed": "The destination wl_keyboard.enter appears at stderr row 263 of operation 52. The existing clipboard selection follows at row 267 on the same connection and during the same roundtrip.",
+    "expected": "Deliver the clipboard selection before the destination keyboard gains focus.",
+    "xml": "The selection event is sent to a client immediately before receiving keyboard focus and when a new selection is set while the client has keyboard focus.",
+    "xml_ref": "wayland/wayland.xml (wl_data_device.selection)"
+  },
+  {
+    "key": "data-device/version-two-source-cancel-on-clear",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "Clearing the clipboard cancels a version-2 source",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["generated/data-device/clipboard-clear-version-two.wlfz"],
+    "observed": "Clearing the selection with NULL at operation 38 yields wl_data_source.cancelled and selection(NULL) in the next roundtrip. The source was created from a version-2 manager and no other data source was created.",
+    "expected": "Unset the clipboard selection without cancelling the version-2 source.",
+    "xml": "For objects of version 2 or older, wl_data_source.cancelled will only be emitted if the data source was replaced by another data source.",
+    "xml_ref": "wayland/wayland.xml (wl_data_source.cancelled)"
+  },
+  {
+    "key": "data-device/same-client-focus-selection",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "In-client focus changes reissue the clipboard offer",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["generated/data-device/clipboard-same-client-focus.wlfz"],
+    "observed": "When the second surface of the same client gains focus, the compositor sends a new offer for the unchanged clipboard selection.",
+    "expected": "Allow a focus transition within the client to retain or republish the existing selection.",
+    "xml": "Switching surface with keyboard focus within the same client doesn't mean a new selection will be sent.",
+    "xml_ref": "wayland/wayland.xml (wl_data_device.selection)"
+  },
+  {
+    "key": "data-device/model-destination-action-after-drop",
+    "class": "model-bug",
+    "component": "model",
+    "title": "data-device: the former observer accepted destination action after drop",
+    "severity": "low",
+    "area": [
+      "data-device"
+    ],
+    "programs": [
+      "generated/data-device/ask-finish-preferred-action.wlfz"
+    ],
+    "observed": "The former model allowed a destination action observation after the model had applied a drop on the same offer.",
+    "expected": "Refute the destination action observation for a dropped or finished offer while leaving source-side ask resolution available.",
+    "xml": "This event will no longer be emitted after wl_data_device.drop happened on the drag-and-drop destination",
+    "xml_ref": "wayland/wayland.xml (wl_data_offer.action)"
   }
 ]

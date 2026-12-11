@@ -6,8 +6,8 @@
     "title": "Gamma control: gamma size on a refused control has an open disposition",
     "severity": "low",
     "area": ["gamma-control"],
-    "programs": ["programs-all/01723.wlfz"],
-    "observed": "c1 and c3 each create a second control for the same output. The second receives failed and a confirmed roundtrip with no size for that control.",
+    "programs": ["programs-all/01723.wlfz", "generated/gamma-control/control-manager-retirement-retains-ownership.wlfz"],
+    "observed": "c1 and c3 each create a second control for the same output. The second receives failed and a confirmed roundtrip with no size. The fresh alias control repeats this result after the first control's manager retires, then observes gamma_size on a replacement once the owner is destroyed.",
     "expected": "Clarify whether the immediate gamma_size requirement applies to control objects that are refused.",
     "xml": "This event is sent immediately when the gamma control object is created.",
     "xml_ref": "wlroots/wlr-gamma-control-unstable-v1.xml zwlr_gamma_control_v1/event/gamma_size"
@@ -32,8 +32,8 @@
     "title": "Gamma control: FD length units and failure classification are ambiguous",
     "severity": "low",
     "area": ["gamma-control"],
-    "programs": ["programs-all/01723.wlfz", "programs-all/01437.wlfz"],
-    "observed": "After receiving a ramp size of 512, the recorded small SHM and devnull recipes produce invalid_gamma in 01723, while the pipe recipe produces failed in 01437.",
+    "programs": ["programs-all/01723.wlfz", "programs-all/01437.wlfz", "generated/gamma-control/control-ramp-sized-descriptor.wlfz"],
+    "observed": "After receiving a ramp size of 512, the recorded small SHM and devnull recipes produce invalid_gamma in 01723, while the pipe recipe produces failed in 01437. A fresh 3072-byte SHM recipe also receives failed without a fatal error.",
     "expected": "Specify the element width and byte length and clarify which FD shape or mapping failures raise invalid_gamma or send failed.",
     "xml": "The file descriptor data must have the same length as three times the gamma size.",
     "xml_ref": "wlroots/wlr-gamma-control-unstable-v1.xml zwlr_gamma_control_v1/request/set_gamma"

@@ -1,0 +1,13 @@
+# wlfz v1
+# Reuse a consumed clipboard source on a version-1 wlr device.
+connect c0
+bind c0 seat wl_seat 5
+bind c0 manager zwlr_data_control_manager_v1 1
+req manager.get_data_device new:device o:seat
+roundtrip c0
+req manager.create_data_source new:source
+req source.offer s:text/plain
+req device.set_selection o:source
+roundtrip c0
+req device.set_selection o:source
+roundtrip c0

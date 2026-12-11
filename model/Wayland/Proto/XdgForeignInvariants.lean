@@ -45,6 +45,14 @@ theorem exportGuardPartition (v : Revision) (c : ExportRequest) :
   rcases c with ⟨world, receiver, newId, surface, typ⟩
   cases v <;> cases typ <;> rfl
 
+theorem v1BaseExportInterpretations (base : c.surfaceType = .xdgBase) :
+    (exportGood .v1).Enabled c ∧ legacyExportScopeOpen .v1 c.surfaceType = true := by
+  simp [Clause.Enabled, exportGood, Guard.ofBool, SurfaceClass.canExport, legacyExportScopeOpen, base]
+
+theorem legacyExportScopeOnlyForV1Base :
+    legacyExportScopeOpen v surfaceType = true ↔ v = .v1 ∧ surfaceType = .xdgBase := by
+  cases v <;> cases surfaceType <;> simp [legacyExportScopeOpen]
+
 theorem assignmentExcludesOtherClauses (enabled : (parentGood v).Enabled c) :
     ¬ (parentBad v).Enabled c ∧ ¬ (parentUnavailable v).Enabled c ∧
       ¬ (parentRetired v).Enabled c ∧ ¬ (parentCycle v).Enabled c := by
@@ -166,6 +174,8 @@ end Overlap
 #print axioms destroyedRoleCannotKeepParent
 #print axioms newImportKeepsExistingHandle
 #print axioms exportGuardPartition
+#print axioms v1BaseExportInterpretations
+#print axioms legacyExportScopeOnlyForV1Base
 #print axioms assignmentExcludesOtherClauses
 #print axioms cycleExcludesOtherFaults
 #print axioms retiredExcludesInvalidChild

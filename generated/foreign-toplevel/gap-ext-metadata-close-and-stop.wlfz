@@ -1,0 +1,68 @@
+# wlfz v1
+# Target operation: 24
+connect c0
+bind c0 list ext_foreign_toplevel_list_v1 1
+bind c0 out wl_output 4
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 2
+req shm.create_pool new:pool h:shm:262144:66 i:262144
+req pool.create_buffer new:buf i:0 i:256 i:128 i:1024 u:1
+req comp.create_surface new:win
+req wm.get_xdg_surface new:win_base o:win
+req win_base.get_toplevel new:win_top
+req win_top.set_title s:InitialTitle
+req win.commit
+roundtrip c0
+req win_base.ack_configure u:$ev!:win_base.configure.0
+req win.attach o:buf i:0 i:0
+req win.damage_buffer i:0 i:0 i:256 i:128
+req win.commit
+roundtrip c0
+req win_base.ack_configure u:$ev!:win_base.configure.0
+req win_top.set_app_id s:phase4
+req win_top.set_title s:UpdatedTitle
+req win.commit
+roundtrip c0
+req list.stop
+roundtrip c0
+req pool.create_buffer new:second_buf i:131072 i:256 i:128 i:1024 u:1
+req comp.create_surface new:second
+req wm.get_xdg_surface new:second_base o:second
+req second_base.get_toplevel new:second_top
+req second_top.set_title s:AfterStop
+req second_top.set_app_id s:phase4
+req second.commit
+roundtrip c0
+req second_base.ack_configure u:$ev!:second_base.configure.0
+req second.attach o:second_buf i:0 i:0
+req second.damage_buffer i:0 i:0 i:256 i:128
+req second.commit
+roundtrip c0
+req second_base.ack_configure u:$ev!:second_base.configure.0
+req second.commit
+wait 50
+roundtrip c0
+bind c0 verify_list ext_foreign_toplevel_list_v1 1
+roundtrip c0
+req verify_list.stop
+roundtrip c0
+req second_top.destroy
+req second_base.destroy
+req second.destroy
+req win_top.destroy
+req win_base.destroy
+req win.destroy
+roundtrip c0
+req c0_ext_foreign_toplevel_handle_v1_0.destroy
+req c0_ext_foreign_toplevel_handle_v1_1.destroy
+req c0_ext_foreign_toplevel_handle_v1_2.destroy
+req list.destroy
+req verify_list.destroy
+req second_buf.destroy
+req out.release
+req buf.destroy
+req pool.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

@@ -1,18 +1,23 @@
 name = "wayland"
 version = "0.1.0"
-defaultTargets = ["Wayland", "replay"]
+defaultTargets = ["Wayland", "replay", "generate"]
 
 [[lean_lib]]
 name = "Wayland"
 globs = [
   "Wayland.Clauses",
   "Wayland.Combined",
+  "Wayland.ComposedTestGen",
   "Wayland.Composition",
   "Wayland.ConformanceReplay",
   "Wayland.Core",
   "Wayland.Replay",
   "Wayland.ReplaySchedule",
   "Wayland.ReplaySoundness",
+  "Wayland.TestGen",
+  "Wayland.Proto.CoreTestGen",
+  "Wayland.Proto.XdgTestGen",
+  "Wayland.Proto.XdgGapTestGen",
   "Wayland.Proto.DataDevice",
   "Wayland.Proto.DataDeviceInvariants",
   "Wayland.Proto.DataDeviceReplay",
@@ -153,3 +158,7 @@ globs = [
 [[lean_exe]]
 name = "replay"
 root = "Main"
+
+[[lean_exe]]
+name = "generate"
+root = "Generate"

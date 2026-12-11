@@ -1,0 +1,16 @@
+# wlfz v1
+# Exercise standard packed formats and full row padding on a version-1 pool.
+# Target operation: 6
+connect c0
+bind c0 shm wl_shm 1
+roundtrip c0
+req shm.create_pool new:pool h:shm:64:66 i:32
+req pool.create_buffer new:argb i:0 i:2 i:2 i:16 u:0
+req pool.resize i:64
+req pool.create_buffer new:xrgb i:32 i:2 i:2 i:16 u:1
+roundtrip c0
+req pool.destroy
+req argb.destroy
+req xrgb.destroy
+roundtrip c0
+disconnect c0

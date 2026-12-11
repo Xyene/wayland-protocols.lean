@@ -1,0 +1,71 @@
+# wlfz v1
+# Observe the clipboard when focus moves to a second surface of the same client.
+connect c2
+bind c2 input_seat wl_seat 5
+bind c2 keyboard_manager zwp_virtual_keyboard_manager_v1 1
+req keyboard_manager.create_virtual_keyboard o:input_seat new:vk
+req vk.keymap u:1 h:keymap u:$keymap_size
+roundtrip c2
+connect c0
+bind c0 seat wl_seat 5
+req seat.get_keyboard new:keyboard
+bind c0 dm wl_data_device_manager 2
+req dm.get_data_device new:dev o:seat
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 1
+req comp.create_surface new:t
+req wm.get_xdg_surface new:base o:t
+req base.get_toplevel new:top
+req t.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+bind c0 pixel wp_single_pixel_buffer_manager_v1 1
+req pixel.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+req t.attach o:buf i:0 i:0
+req t.commit
+roundtrip c0
+req vk.key u:1 u:30 u:1
+roundtrip c2
+roundtrip c0
+req dm.create_data_source new:source
+req source.offer s:text/plain
+req dev.set_selection o:source u:$ev!:keyboard.key.0
+roundtrip c0
+name own_offer o:$ev!:dev.selection.0
+req vk.key u:2 u:30 u:0
+roundtrip c2
+roundtrip c0
+req comp.create_surface new:second
+req wm.get_xdg_surface new:second_base o:second
+req second_base.get_toplevel new:second_top
+req second.commit
+roundtrip c0
+req second_base.ack_configure u:$ev!:second_base.configure.0
+req pixel.create_u32_rgba_buffer new:second_buf u:0 u:0 u:0 u:4294967295
+req second.attach o:second_buf i:0 i:0
+req second.commit
+roundtrip c0
+roundtrip c0
+name focused_offer o:$ev!:dev.selection.0
+req own_offer.destroy
+req focused_offer.destroy
+req dev.release
+req source.destroy
+req keyboard.release
+req second_top.destroy
+req second_base.destroy
+req second.destroy
+req second_buf.destroy
+req top.destroy
+req base.destroy
+req t.destroy
+req buf.destroy
+req pixel.destroy
+req wm.destroy
+req seat.release
+roundtrip c0
+disconnect c0
+req vk.destroy
+req input_seat.release
+roundtrip c2
+disconnect c2

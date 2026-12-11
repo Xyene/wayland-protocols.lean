@@ -1,0 +1,35 @@
+# wlfz v1
+# Transform and scale the 128-by-64 buffer to a 32-by-64 source extent.
+# Crop exactly to the right and bottom edges with a fractional source.
+# Target operation: 15
+connect c0
+bind c0 compositor wl_compositor 6
+bind c0 manager wp_viewporter 1
+bind c0 shm wl_shm 1
+roundtrip c0
+req compositor.create_surface new:surface
+req manager.get_viewport new:viewport o:surface
+req shm.create_pool new:pool h:shm:32768:66 i:32768
+req pool.create_buffer new:buffer i:0 i:128 i:64 i:512 u:1
+roundtrip c0
+req surface.set_buffer_transform i:1
+req surface.set_buffer_scale i:2
+req viewport.set_source f:19.5 f:48 f:12.5 f:16
+req viewport.set_destination i:24 i:16
+req surface.attach o:buffer i:0 i:0
+req surface.commit
+roundtrip c0
+req viewport.set_source f:-1 f:-1 f:-1 f:-1
+req surface.commit
+roundtrip c0
+req viewport.set_destination i:-1 i:-1
+req surface.commit
+roundtrip c0
+req viewport.destroy
+req surface.commit
+req surface.destroy
+req buffer.destroy
+req pool.destroy
+req manager.destroy
+roundtrip c0
+disconnect c0

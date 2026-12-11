@@ -15,6 +15,10 @@ effective hint or downgrade unobservable. The checker stops at
 · [Program](../programs-all/01653.wlfz)
 · [Recording](../runs/pilot/programs-all/01653/repro.log)
 
+Phase 4 replicated the passing roundtrip with a short single-client
+control. The combined replay reaches the same named gap. [Program](../generated/tearing-control/wp_tearing_control_v1.set_presentation_hint.unknown_hint.wlfz)
+· [Replay](../runs/phase4/tearing-control/replay.tsv)
+
 ## Setter on an inert control
 
 The XML says the control becomes inert when its associated surface is
@@ -52,3 +56,10 @@ commits. An archive's roundtrip confirms request processing without
 establishing buffer scanout, tearing, or a choice to honor the hint.
 [Policy grant](../../../protocols/wayland-protocols/staging/tearing-control/tearing-control-v1.xml#L103)
 · [Reset and synchronized-commit proofs](../model/Wayland/Proto/TearingControlInvariants.lean)
+
+The Phase 4 control requests presentation feedback for a first mapped
+submission after staging `async` and for a second submission after
+destroying the control. It receives `discarded` and `presented`,
+respectively. Sway's choice to apply the hint remains unobserved.
+[Program](../generated/tearing-control/gap-presentation-policy.wlfz)
+· [Recording](../runs/phase4/tearing-control/generated/tearing-control/gap-presentation-policy/repro.log)

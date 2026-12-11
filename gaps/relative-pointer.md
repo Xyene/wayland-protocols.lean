@@ -20,6 +20,14 @@ The model keeps the copied seat key through pointer release and accepts
 positive focus evidence from another pointer of that seat. The archives
 contain no motion following a relative pointer constructor. [Relative-pointer XML](../../../protocols/wayland-protocols/unstable/relative-pointer/relative-pointer-unstable-v1.xml#L72) · [Core pointer release](../../../protocols/wayland/wayland.xml#L2306)
 
+The generated control receives relative motion with both pointers live at op
+31 and again after manager destruction at op 36. It then releases the source
+`wl_pointer` at op 37 and confirms it at op 38. The surviving pointer of the
+same seat receives core motion and frame at op 41. The relative child emits
+no event at that barrier and its destructor succeeds later. This exchange
+records how sway handles source release with a live peer pointer. The XML
+leaves that behavior open. [Program](../generated/relative-pointer/gap-source-pointer-retirement.wlfz) · [Recording](../runs/phase4/relative-pointer/gap-source-pointer-retirement/repro.log) · [Replay](../runs/phase4/relative-pointer/gap-source-pointer-retirement/replay.tsv)
+
 ## Constructor overlap
 
 Manager bind, constructor and destructor dispatch are disjoint by

@@ -1,0 +1,81 @@
+# wlfz v1
+# Compare inactivity notifications with half-width and full-width opaque covers.
+# Target operation: 43
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 layers zwlr_layer_shell_v1 5
+bind c0 factory zwp_idle_inhibit_manager_v1 1
+bind c0 idle ext_idle_notifier_v1 2
+bind c0 seat wl_seat 7
+req comp.create_surface new:surf
+req layers.get_layer_surface new:role o:surf o:null u:2 s:idle-test
+req role.set_size u:0 u:40
+req role.set_anchor u:13
+req surf.commit
+roundtrip c0
+req role.ack_configure u:$ev:role.configure.0
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+req pixels.create_u32_rgba_buffer new:buffer u:0 u:0 u:0 u:4294967295
+bind c0 view wp_viewporter 1
+req view.get_viewport new:vp o:surf
+req vp.set_destination i:$ev:role.configure.1 i:$ev:role.configure.2
+req surf.attach o:buffer i:0 i:0
+req surf.commit
+roundtrip c0
+req factory.create_inhibitor new:inhibitor o:surf
+roundtrip c0
+req idle.get_idle_notification new:sensitive u:40 o:seat
+req idle.get_input_idle_notification new:input_only u:40 o:seat
+roundtrip c0
+wait 100
+roundtrip c0
+req comp.create_surface new:cover
+req layers.get_layer_surface new:cover_role o:cover o:null u:3 s:idle-cover
+req cover_role.set_size u:640 u:40
+req cover_role.set_anchor u:5
+req cover.commit
+roundtrip c0
+req cover_role.ack_configure u:$ev:cover_role.configure.0
+req view.get_viewport new:cover_vp o:cover
+req cover_vp.set_destination i:640 i:40
+req cover.attach o:buffer i:0 i:0
+req cover.commit
+roundtrip c0
+req idle.get_idle_notification new:partial u:40 o:seat
+wait 100
+roundtrip c0
+req cover_role.set_size u:1280 u:40
+req cover.commit
+roundtrip c0
+req cover_role.ack_configure u:$ev:cover_role.configure.0
+req cover_vp.set_destination i:1280 i:40
+req cover.commit
+roundtrip c0
+req idle.get_idle_notification new:full u:40 o:seat
+req idle.get_input_idle_notification new:cover_input u:40 o:seat
+wait 100
+roundtrip c0
+req inhibitor.destroy
+roundtrip c0
+wait 100
+roundtrip c0
+req cover_vp.destroy
+req cover_role.destroy
+req cover.destroy
+req partial.destroy
+req full.destroy
+req cover_input.destroy
+req vp.destroy
+req role.destroy
+req surf.destroy
+req buffer.destroy
+req view.destroy
+req pixels.destroy
+req layers.destroy
+req sensitive.destroy
+req input_only.destroy
+req idle.destroy
+req factory.destroy
+req seat.release
+roundtrip c0
+disconnect c0

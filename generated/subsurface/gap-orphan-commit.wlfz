@@ -1,0 +1,18 @@
+# Commit after parent loss with an earlier synchronized child update queued.
+connect c0
+bind c0 sc wl_subcompositor 1
+bind c0 comp wl_compositor 1
+req comp.create_surface new:a
+req comp.create_surface new:p
+req sc.get_subsurface new:sub o:a o:p
+req p.commit
+req a.commit
+roundtrip c0
+req p.destroy
+req a.commit
+roundtrip c0
+req sub.destroy
+req a.destroy
+req sc.destroy
+roundtrip c0
+disconnect c0

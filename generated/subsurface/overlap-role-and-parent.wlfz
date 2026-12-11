@@ -1,0 +1,9 @@
+# A layer surface is reconstructed with itself as subsurface parent.
+connect c0
+bind c0 sc wl_subcompositor 1
+bind c0 comp wl_compositor 1
+req comp.create_surface new:a
+bind c0 shell zwlr_layer_shell_v1 1
+req shell.get_layer_surface new:layer o:a o:null u:2 s:panel
+req sc.get_subsurface new:sub o:a o:a
+roundtrip c0

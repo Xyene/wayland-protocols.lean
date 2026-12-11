@@ -18,7 +18,15 @@ A second construction prefix gives the child base a toplevel role. Keeping that 
 | Live role and role mismatch | `liveAndMismatchOverlap` | Receiver error 2 and manager error 0 |
 | Incomplete positioner and role mismatch | `incompleteAndMismatchOverlap` | Manager errors 5 and 0 |
 
-Each witness proves the third clause disabled and checks the fatal `constructorPrecedence` result on the final request. The paired effects differ by interface or by code. The witnesses use a live positioner argument and fresh output ID, so wire argument validation is out of scope. Requests that combine either state error with a [degenerate anchor](xdg-shell.md#degenerateanchor) or an [unclear parent](xdg-shell.md#rolelessparent) remain open for interpretation. There is no compositor finding for any combined case here.
+Each witness proves the third clause disabled and checks the fatal `constructorPrecedence` result on the final request. The paired effects differ by interface or by code. The witnesses use a live positioner argument and fresh output ID, so wire argument validation is out of scope. Requests that combine either state error with a [degenerate anchor](xdg-shell.md#degenerateanchor) or an [unclear parent](xdg-shell.md#rolelessparent) remain open for interpretation.
+
+The recorded sway build reports `xdg_wm_base.invalid_positioner` in the
+incomplete-and-live and incomplete-and-mismatch controls, and
+`xdg_wm_base.role` in the live-and-mismatch control. Replay confirms a
+mandatory error with open identity in all three cases. [Incomplete and live](../generated/xdg-shell/popup-incomplete-and-live.wlfz) ·
+[Incomplete and mismatch](../generated/xdg-shell/popup-incomplete-and-incompatible.wlfz) ·
+[Live and mismatch](../generated/xdg-shell/popup-live-and-incompatible.wlfz) ·
+[Replay](../runs/phase4/xdg-shell/session2-replay.tsv)
 
 `toplevelFaultsOverlap` checks the mirror case. A `get_toplevel` on a live popup base enables both the live-role error and the permanent-role mismatch. With a live toplevel it produces only `already_constructed`. After destroying the popup its base produces only `xdg_wm_base.role`. The two identities differ by interface and code. The XML supplies no ordering for the combined case.
 

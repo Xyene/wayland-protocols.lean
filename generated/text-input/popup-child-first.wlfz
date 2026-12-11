@@ -1,0 +1,18 @@
+# wlfz v1
+# Retire the popup before its underlying surface and method.
+# Target operation: 8
+connect c0
+bind c0 seat wl_seat 8
+bind c0 manager zwp_input_method_manager_v2 1
+bind c0 comp wl_compositor 6
+req manager.get_input_method o:seat new:method
+req comp.create_surface new:surface
+req method.get_input_popup_surface new:popup o:surface
+roundtrip c0
+req popup.destroy
+req surface.destroy
+req method.destroy
+req manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

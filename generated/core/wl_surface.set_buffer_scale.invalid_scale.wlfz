@@ -1,0 +1,11 @@
+# wlfz v1
+# Composed model search for wl_surface.set_buffer_scale.invalid_scale (3 expanded states)
+# Target operation: 5
+connect c0
+bind c0 obj3 wl_compositor 6
+roundtrip c0
+req obj3.create_surface new:obj4
+roundtrip c0
+req obj4.set_buffer_scale i:0
+roundtrip c0
+disconnect c0

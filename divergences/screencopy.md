@@ -17,3 +17,31 @@ The native Seat and Screencopy product replayed 245 matching archived programs, 
 ## Clause coverage
 
 The scoped check reached 14 of 18 clauses. The four uncovered clauses are manager destruction, DMA-BUF offer, copy before enumeration completes, and copy after failure of an unused frame. It fully attributed code 0 on three recorded prefixes and code 1 on three. Raw matched archives contain 18 instances of code 1, three instances of code 0, and no DMA-BUF offers. The scoped model reaches fewer errors because some earlier evidence is missing or an unrelated protocol or search boundary intervenes. The archived corpus includes SHM offers, buffer completion, ordinary and damage copy requests, flags, damage, ready, and failure. No compositor deviation is confirmed for screencopy. [Clause and error rows](../runs/phase3-screencopy-worker/replay.tsv)
+
+## Additional headless controls
+
+- **Model bug, missing evidence for release after successful capture.**
+  Three SHM copy controls reach a successful `ready` followed by
+  `wl_buffer.release`, and their Phase 3 prefixes stop at that release.
+  The core XML says the event is “Sent when this wl_buffer is no
+  longer used by the compositor.” The combined model now records
+  the accepted copy's known SHM buffer and uses the validated
+  successful frame event as completion evidence. All three controls
+  replay through teardown.
+  [Program](../generated/screencopy/capture-after-manager-release.wlfz) ·
+  [Recording](../runs/phase4/screencopy/generated/screencopy/capture-after-manager-release/repro.log) ·
+  [First stops](../runs/phase4/screencopy/first-phase3-stop.tsv) ·
+  [Core XML](../../../protocols/wayland/wayland.xml#L553)
+- **Gap, SHM offer for a positive region straddling an output.**
+  A 32 × 32 request at 1264, 784 on a verified 1280 × 800 logical
+  output advertises 32 × 32, then fails with an offer-matching
+  buffer. A 16 × 16 request at the same origin advertises 16 × 16
+  and succeeds. The XML says “The region will be clipped to the
+  output's extents.” The frame description also permits failure at
+  any point before `ready`. The first exchange exposes no
+  successfully copied region and leaves the choice of offer before
+  failure open.
+  [Straddling program](../generated/screencopy/clip-positive-region.wlfz) ·
+  [Recording](../runs/phase4/screencopy/generated/screencopy/clip-positive-region/repro.log) ·
+  [Contained control](../generated/screencopy/region-within-output.wlfz) ·
+  [XML](../../../protocols/wlroots/wlr-screencopy-unstable-v1.xml#L57)

@@ -55,3 +55,26 @@ The retained explanations reached four of six protocol clauses. The raw
 archive scan found 164 `active` notices across 103 programs, 13 `inactive`
 notices across 12 programs, and manager error 0 in 13 programs. Native
 coverage counts the clauses enabled by a retained explanation. [Coverage comparison](../runs/phase3-keyboard-shortcuts-worker/comparison.txt)
+
+## Phase 4 controls
+
+The fresh focus control delivers an initial `active`, a confirmed focus
+loss and return without a new authorization notice, and an explicit
+seat-wide withdrawal that delivers `inactive`. Keyboard shortcut routing
+after refocus remains unobserved. A lifetime control destroys the
+manager and a seat binding while keeping the inhibitor live, then
+destroys the inhibitor and creates a replacement on the same logical
+seat. The replacement remains destroyable after surface retirement.
+[Focus control](../generated/keyboard-shortcuts-inhibit/control-focus-and-authorization-notices.wlfz)
+· [Lifetime control](../generated/keyboard-shortcuts-inhibit/control-lifetime-and-replacement.wlfz)
+
+The surface-first retirement control receives `inactive` immediately
+after sending the surface destructor in three independent runs. The
+inhibitor-first control receives no such notice in three runs. The XML
+expressly excludes this notice when the surface is destroyed. The
+combined replay places the notice before the hidden processing of the
+surface destructor, so the observed ordering remains consistent and the
+cause of the notice is unconfirmed.
+[Surface-first control](../generated/keyboard-shortcuts-inhibit/control-surface-retirement-notice.wlfz)
+· [Inhibitor-first control](../generated/keyboard-shortcuts-inhibit/control-child-retirement-notice.wlfz)
+· [Recordings and replay](../generated/keyboard-shortcuts-inhibit/README.md)

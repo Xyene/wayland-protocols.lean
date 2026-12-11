@@ -9,10 +9,12 @@
       "xdg-shell"
     ],
     "programs": [
-      "targeted/ack-twice.wlfz"
+      "targeted/ack-twice.wlfz",
+      "generated/xdg-shell/xdg-ack-unknown-serial.wlfz",
+      "generated/xdg-shell/xdg_surface.ack_configure.invalid_serial.wlfz"
     ],
-    "observed": "The duplicate acknowledgement reports xdg_wm_base:4, which is invalid_surface_state.",
-    "expected": "The duplicate acknowledgement raises xdg_surface.invalid_serial (4).",
+    "observed": "The duplicate acknowledgement and both generated controls using an unissued serial report xdg_wm_base:4, which is invalid_surface_state.",
+    "expected": "A duplicate or unissued acknowledgement raises xdg_surface.invalid_serial (4).",
     "xml": "It is an error to issue multiple ack_configure requests referencing a serial from the same configure event, or to issue an ack_configure request referencing a serial from a configure event issued before the event identified by the last ack_configure request for the same xdg_surface. Doing so will raise an invalid_serial error.",
     "xml_ref": "xdg-shell.xml (xdg_surface.ack_configure)",
     "known": "wlr/99"
@@ -27,10 +29,11 @@
       "xdg-shell"
     ],
     "programs": [
-      "targeted/double-role.wlfz"
+      "targeted/double-role.wlfz",
+      "generated/xdg-shell/popup-duplicate-role.wlfz"
     ],
-    "observed": "A second get_toplevel on the same base with a live toplevel reports xdg_wm_base:0 (role).",
-    "expected": "The assigned role is still xdg_toplevel. The base reports xdg_surface.already_constructed (2).",
+    "observed": "A repeated get_toplevel with a live toplevel and a repeated get_popup with a live popup each report xdg_wm_base:0 (role). The popup control uses a complete positioner.",
+    "expected": "The request asks for the currently assigned role. The base reports xdg_surface.already_constructed (2).",
     "xml": "Surface was already constructed",
     "xml_ref": "xdg-shell.xml (xdg_surface.error.already_constructed)"
   },
@@ -78,7 +81,8 @@
       "xdg-shell"
     ],
     "programs": [
-      "targeted/pending-buffer-base.wlfz"
+      "targeted/pending-buffer-base.wlfz",
+      "generated/xdg-shell/gap-buffered-base.wlfz"
     ],
     "observed": "The client attaches a buffer, skips the commit, creates an XDG base, and completes both roundtrips without error.",
     "expected": "A protocol error for an attached buffer, including before a commit.",
@@ -519,8 +523,12 @@
     "area": [
       "xdg-shell"
     ],
-    "programs": [],
-    "observed": "Three Lean-reachable model prefixes independently overlap an incomplete positioner, a live role object, or a different permanent role. The combined cases have model witnesses and no recorded compositor result.",
+    "programs": [
+      "generated/xdg-shell/popup-incomplete-and-live.wlfz",
+      "generated/xdg-shell/popup-live-and-incompatible.wlfz",
+      "generated/xdg-shell/popup-incomplete-and-incompatible.wlfz"
+    ],
+    "observed": "The incomplete-and-live and incomplete-and-incompatible controls report xdg_wm_base.invalid_positioner (5). Live-and-incompatible reports xdg_wm_base.role (0). All three are consistent with the model's mandatory error of open identity.",
     "expected": "Specify the error order or permit either identity when multiple fatal constructor preconditions hold.",
     "xml": "Passing an incomplete xdg_positioner object when positioning a surface raises an invalid_positioner error. / Surface was already constructed / given wl_surface has another role",
     "xml_ref": "xdg-shell.xml (xdg_positioner description, xdg_surface.error.already_constructed, and xdg_wm_base.error.role)"

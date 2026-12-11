@@ -1,0 +1,33 @@
+# wlfz v1
+# Map a premultiplied 1×1 buffer after its factory has retired.
+connect c0
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+req pixels.create_u32_rgba_buffer new:pixel u:1073741824 u:0 u:17 u:2147483648
+req pixels.destroy
+roundtrip c0
+bind c0 compositor wl_compositor 6
+bind c0 layers zwlr_layer_shell_v1 5
+bind c0 viewporter wp_viewporter 1
+req compositor.create_surface new:surface
+req layers.get_layer_surface new:layer o:surface o:null u:2 s:pixel-alpha
+req layer.set_size u:32 u:32
+req layer.set_anchor u:5
+req viewporter.get_viewport new:viewport o:surface
+req viewport.set_destination i:32 i:32
+req surface.commit
+roundtrip c0
+req layer.ack_configure u:$ev:layer.configure.0
+req surface.attach o:pixel i:0 i:0
+req surface.damage_buffer i:0 i:0 i:1 i:1
+req surface.commit
+roundtrip c0
+req surface.attach o:null i:0 i:0
+req surface.commit
+roundtrip c0
+req viewport.destroy
+req layer.destroy
+req surface.destroy
+req pixel.destroy
+req viewporter.destroy
+req layers.destroy
+roundtrip c0

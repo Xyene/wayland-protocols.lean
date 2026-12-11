@@ -1,0 +1,60 @@
+# wlfz v1
+# Compare the two notification modes on c1 when c0 starts an inhibitor.
+connect c0
+bind c0 wm xdg_wm_base 5
+bind c0 comp wl_compositor 6
+bind c0 shm wl_shm 1
+bind c0 im zwp_idle_inhibit_manager_v1 1
+req comp.create_surface new:unmapped
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req shm.create_pool new:pool h:shm:4096000:66 i:4096000
+req pool.create_buffer new:b i:0 i:1280 i:800 i:5120 u:1
+req pool.destroy
+req s.attach o:b i:0 i:0
+req s.damage_buffer i:0 i:0 i:1280 i:800
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.commit
+roundtrip c0
+connect c1
+bind c1 seat wl_seat 8
+bind c1 n ext_idle_notifier_v1 2
+req n.get_idle_notification new:ordinary u:40 o:seat
+req n.get_input_idle_notification new:input u:40 o:seat
+roundtrip c1
+wait 90
+roundtrip c1
+req im.create_inhibitor new:unmapped_inhibitor o:unmapped
+roundtrip c0
+wait 90
+roundtrip c1
+req im.create_inhibitor new:visible_inhibitor o:s
+roundtrip c0
+wait 90
+roundtrip c1
+req visible_inhibitor.destroy
+roundtrip c0
+wait 90
+roundtrip c1
+req input.destroy
+req ordinary.destroy
+req n.destroy
+req seat.release
+roundtrip c1
+disconnect c1
+req unmapped_inhibitor.destroy
+req unmapped.destroy
+req im.destroy
+req t.destroy
+req x.destroy
+req s.destroy
+req b.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

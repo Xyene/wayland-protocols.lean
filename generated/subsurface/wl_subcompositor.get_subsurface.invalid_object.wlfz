@@ -1,0 +1,7 @@
+# An unknown surface ID triggers the display invalid_object error.
+connect c0
+bind c0 sc wl_subcompositor 1
+bind c0 comp wl_compositor 1
+req comp.create_surface new:a
+rawreq sc 1 new:sub:wl_subsurface:1 o:#48879 o:a
+roundtrip c0

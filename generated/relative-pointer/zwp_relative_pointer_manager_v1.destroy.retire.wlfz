@@ -1,0 +1,8 @@
+# wlfz v1
+# Target clause: zwp_relative_pointer_manager_v1.destroy.retire
+# Target operation: 2
+connect c0
+bind c0 manager zwp_relative_pointer_manager_v1 1
+req manager.destroy
+roundtrip c0
+disconnect c0

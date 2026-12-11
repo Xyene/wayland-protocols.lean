@@ -1,0 +1,9 @@
+# wlfz v1
+# Composed model search for ext_image_copy_capture_manager_v1.destroy.manager (2 expanded states)
+# Target operation: 3
+connect c0
+bind c0 obj3 ext_image_copy_capture_manager_v1 1
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

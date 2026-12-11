@@ -1,0 +1,34 @@
+# wlfz v1
+# Target operation: 19
+connect c0
+bind c0 seat wl_seat 8
+bind c0 vpm zwlr_virtual_pointer_manager_v1 2
+req vpm.create_virtual_pointer o:seat new:vp
+roundtrip c0
+wait 30
+roundtrip c0
+req seat.get_pointer new:ptr
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+bind c0 pc zwp_pointer_constraints_v1 1
+roundtrip c0
+bind c0 other_seat wl_seat 8
+roundtrip c0
+req other_seat.get_pointer new:other_ptr
+req pc.lock_pointer new:k o:s o:ptr o:null u:1
+roundtrip c0
+req k.destroy
+roundtrip c0
+req pc.confine_pointer new:next o:s o:other_ptr o:null u:1
+roundtrip c0
+req next.destroy
+req other_ptr.release
+req other_seat.release
+req pc.destroy
+req s.destroy
+req ptr.release
+req vp.destroy
+req vpm.destroy
+req seat.release
+roundtrip c0
+disconnect c0

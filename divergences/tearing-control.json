@@ -9,9 +9,10 @@
       "tearing-control"
     ],
     "programs": [
-      "programs-all/01653.wlfz"
+      "programs-all/01653.wlfz",
+      "generated/tearing-control/wp_tearing_control_v1.set_presentation_hint.unknown_hint.wlfz"
     ],
-    "observed": "On connection c1, the client sends set_presentation_hint(5) at operation 14 and commits the surface at 15. The roundtrip at 16 completes without a protocol error.",
+    "observed": "On archived connection c1, the client sends set_presentation_hint(5) at operation 14 and commits the surface at 15. The roundtrip at 16 completes without a protocol error. The Phase 4 control corroborates this on connection c0 with a setter at operation 6, commit at 8 and completed roundtrips at 7 and 12.",
     "expected": "Define the disposition of hint values other than vsync and async. The recording does not expose any effective presentation hint.",
     "xml": "This enum provides information for if submitted frames from the client may be presented with tearing.",
     "xml_ref": "wayland-protocols/staging/tearing-control/tearing-control-v1.xml wp_tearing_control_v1/enum/presentation_hint"
@@ -48,5 +49,18 @@
     "expected": "Model the commit-time invalid_size branch for a known buffer size that is not divisible by the applied scale.",
     "xml": "This means that at commit time the supplied buffer size must be an integer multiple of the buffer_scale. If that's not the case, an invalid_size error is sent.",
     "xml_ref": "wayland/wayland.xml wl_surface/request/attach"
+  },
+  {
+    "key": "tearing-control/presentation-policy",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Tearing control: presentation feedback across an asynchronous hint and reset",
+    "severity": "low",
+    "area": ["tearing-control", "presentation-time"],
+    "programs": ["generated/tearing-control/gap-presentation-policy.wlfz"],
+    "observed": "The recording delivers discarded for the initial submission with async requested and presented for the submission after destruction of the control, both at operation 28. Combined replay is consistent.",
+    "expected": "The compositor can respect or ignore the hint dynamically. The feedback reports submission disposition and leaves the actual use of the hint open.",
+    "xml": "The compositor is free to dynamically respect or ignore this hint based on various conditions like hardware capabilities, surface state and user preferences.",
+    "xml_ref": "wayland-protocols/staging/tearing-control/tearing-control-v1.xml wp_tearing_control_v1/request/set_presentation_hint"
   }
 ]

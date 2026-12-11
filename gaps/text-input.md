@@ -26,6 +26,18 @@ The keyboard-grab request describes the configured grab and how to release it. I
 
 For a stale input-method commit, the XML says the compositor “must proceed as normal, except it should not change the current state of the zwp_input_method_v2 object.” The separation of current method state, pending edit reset and emitted app events needs clarification. In the archive, serial 1 sends `commit_string("matched")` and `done(1)`, while serial 0 sends no corresponding edit events through two later roundtrips. The model preserves the current method state for a stale serial and stops at `textInput.staleMethodCommit` when an active delivery would depend on the reading. The archived whole-prefix check also reaches its width bound on this longer probe. [Commit XML](../../../protocols/wlroots/input-method-unstable-v2.xml#L283) · [Program](../targeted/text-input/method-serial.wlfz) · [Recording](../runs/text-input/targeted/text-input/method-serial/repro.log)
 
+The generated control observes two `done` events, stages a string and
+commits with serial 1. The client sees no staged string on that commit
+or on the next commit using current serial 2 with no replacement edit.
+A fresh string committed with serial 2 is delivered. This determines
+the observed forwarding and pending-edit behavior for this session.
+The combined whole-prefix replay remains width-bound at 128, 512 and
+4096, and the Lean clause check independently selects the XML-open
+stale response after two `done` events.
+[Program](../generated/text-input/zwp_input_method_v2.commit.stale_serial.wlfz)
+· [Recording](../runs/phase4/text-input/final/generated/text-input/zwp_input_method_v2.commit.stale_serial/repro.log)
+· [Model check](../generated/text-input/ModelCheck.lean)
+
 The XML gives byte bounds and cursor rules but no error code or required ignore behaviour for malformed offsets and overlength strings. The model records `textInput.invalidText`. The Lean string preserves decoded UTF-8; capturing a wire string with invalid UTF-8 requires explicit recorder evidence. [Text limits](../../../protocols/wayland-protocols/unstable/text-input/text-input-unstable-v3.xml#L63) · [Method string limits](../../../protocols/wlroots/input-method-unstable-v2.xml#L210)
 
 ## Evidence scope

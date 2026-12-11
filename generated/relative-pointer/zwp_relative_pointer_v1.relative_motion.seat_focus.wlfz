@@ -1,0 +1,47 @@
+# wlfz v1
+# Target clause: zwp_relative_pointer_v1.relative_motion.seat_focus
+# Target operation: 30
+connect c0
+bind c0 seat wl_seat 5
+bind c0 virtual_manager zwlr_virtual_pointer_manager_v1 1
+req virtual_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 manager zwp_relative_pointer_manager_v1 1
+req manager.get_relative_pointer new:relative o:pointer
+roundtrip c0
+bind c0 layers zwlr_layer_shell_v1 5
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+req layers.get_layer_surface new:layer o:s o:null u:2 s:relative-pointer
+req layer.set_size u:0 u:40
+req layer.set_anchor u:13
+req s.commit
+roundtrip c0
+req layer.ack_configure u:$ev!:layer.configure.0
+bind c0 shm wl_shm 2
+req shm.create_pool new:pool h:shm:204800:66 i:204800
+req pool.create_buffer new:buffer i:0 i:1280 i:40 i:5120 u:1
+req pool.destroy
+req s.attach o:buffer i:0 i:0
+req s.commit
+roundtrip c0
+req source.motion_absolute u:1 u:100 u:20 u:1280 u:800
+req source.frame
+roundtrip c0
+req source.motion u:2 f:3 f:4
+req source.frame
+roundtrip c0
+req layer.destroy
+req s.destroy
+req buffer.destroy
+req shm.release
+req layers.destroy
+req relative.destroy
+req manager.destroy
+req pointer.release
+req source.destroy
+req virtual_manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

@@ -1,0 +1,13 @@
+# wlfz v1
+# Check whether the compositor hides the manager on a security-context connection.
+connect c0
+bind c0 manager wp_security_context_manager_v1 1
+req manager.create_listener new:context h:listen_sock h:pipe_r
+req context.commit
+req context.destroy
+req manager.destroy
+roundtrip c0
+connect c1 sec
+roundtrip c1
+disconnect c1
+disconnect c0

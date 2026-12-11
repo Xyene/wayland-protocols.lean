@@ -51,3 +51,44 @@ for virtual-pointer operations. The Lean controls check all four
 setter error identities as well as the duplicate-association error.
 [Alpha error recording](../runs/pilot/programs-all/02292/repro.log)
 · [Proofs](../model/Wayland/Proto/ColorRepresentationInvariants.lean)
+
+## Phase 4 capability and commit controls
+
+An isolated v1 bind delivers electrical premultiplication mode 0 and
+the identity/full coefficient pair (1, 1) before `done`. The SHM format
+batch advertises RGB families. The server registry has no DMA-BUF
+factory, and the format list includes none of the four YCbCr formats
+recognized by the model. The matrix-format fault therefore lacks a
+matching advertised setup on this host.
+[Capability and format control](../generated/color-representation/control-advertised-formats.wlfz) ·
+[Recording](../runs/phase4/color-representation/generated/color-representation/control-advertised-formats/repro.log)
+
+The associated child continues to accept both advertised setters and
+the next RGB commit after the manager is destroyed. A separate
+no-content commit accepts staged chroma, alpha and matrix values.
+Destroying the child stages the reset, and a later RGB attach and
+commit completes before the surface is associated again. The
+inert-child comparison successfully destroys the child after the
+surface is gone. The original inert-versus-invalid error precedence
+finding retains its archived controls.
+[Live child](../generated/color-representation/control-live-child-after-manager.wlfz) ·
+[Staged reset](../generated/color-representation/control-stage-commit-reset.wlfz) ·
+[Inert child](../generated/color-representation/control-destroy-inert-child.wlfz) ·
+[Proof audit](../runs/phase4/color-representation/proof.log)
+
+Short positive controls reproduce the chroma-on-RGB gap with both
+XRGB8888 and single-pixel RGBA. Each uses the advertised identity
+pair with valid location 1, then performs a confirming sync after
+the metadata commit. The combined checker reaches `colorRepresentation.chromaOnRgb`
+on the intended commits at operations 17 and 16, respectively.
+Isolating the SHM capability burst in its own barrier removed the
+width-bound stop from the first XRGB8888 run. These observations
+record an allowed local disposition for the existing gap key.
+[XRGB8888](../generated/color-representation/gap-chroma-location-with-rgb.wlfz) ·
+[Single pixel](../generated/color-representation/gap-chroma-location-single-pixel.wlfz) ·
+[XML](../../../protocols/wayland-protocols/staging/color-representation/color-representation-v1.xml#L409)
+
+All seven summaries were `compositor ok`. Replay confirmed five
+consistent connection prefixes and two named gap stops. The color
+representation denominator stayed at 18 registered clauses, with
+full evidence increasing from 14 to 15. [Replay](../runs/phase4/color-representation/replay.tsv)

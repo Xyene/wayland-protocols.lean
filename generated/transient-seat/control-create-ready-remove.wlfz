@@ -1,0 +1,13 @@
+# wlfz v1
+# Bind the seat announced by ready and release the binding after global removal.
+connect c0
+bind c0 manager ext_transient_seat_manager_v1 1
+req manager.create new:transient
+roundtrip c0
+req c0_registry.bind u:$ev:transient.ready.0 new:seat:wl_seat:5
+roundtrip c0
+req transient.destroy
+roundtrip c0
+req seat.release
+req manager.destroy
+roundtrip c0

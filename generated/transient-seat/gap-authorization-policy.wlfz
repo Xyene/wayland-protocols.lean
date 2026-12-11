@@ -1,0 +1,24 @@
+# wlfz v1
+# Compare the ordinary and sandboxed registry paths using only advertised globals.
+connect c0
+bind c0 ordinary ext_transient_seat_manager_v1 1
+req ordinary.create new:granted
+roundtrip c0
+req granted.destroy
+req ordinary.destroy
+roundtrip c0
+bind c0 security wp_security_context_manager_v1 1
+req security.create_listener new:context h:listen_sock h:pipe_r
+req context.set_sandbox_engine s:org.chromium.Chromium.sandbox
+req context.set_app_id s:seat-control
+req context.commit
+req context.destroy
+req security.destroy
+roundtrip c0
+connect c1 sec
+bind c1 restricted ext_transient_seat_manager_v1 1
+req restricted.create new:attempt
+roundtrip c1
+req attempt.destroy
+req restricted.destroy
+roundtrip c1

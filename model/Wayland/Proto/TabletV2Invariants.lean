@@ -65,41 +65,42 @@ theorem proximityRequiresLeave
     observe w id (.proximityIn serial tablet surface) =
       .error "proximity_in crossed lifecycle, focus, or tablet seat" := by
   cases h : t.focus <;>
-    simp [h, observe, tool, Resource.removed, live, observePresent, observeIf, observationClause, Clause.test, Guard.ofBool] at inProximity ⊢
+    simp [h, observe, observeWithClause, tool, Resource.removed, live, observePresent, observeIf,
+      observationClause, Clause.test, Guard.ofBool, Except.map] at inProximity ⊢
 
 theorem axisFrameResetsSource
     (axis : resource w id = some (.axis a))
     (frame : observe w id .frame = .ok next) :
     resource next id = some (.axis {a with sourcePending := false, activityPending := false}) := by
-  simp [observe, axis, Resource.removed, observePresent, observeIf, observationClause, Clause.test, Guard.ofBool] at frame
-  split at frame
-  · cases frame
-    simp [resource, update, World.withData]
-  · contradiction
+  simp [observe, observeWithClause, axis, Resource.removed, observePresent, observeIf,
+    observationClause, Clause.test, Guard.ofBool] at frame
+  split at frame <;> simp [Except.map] at frame
+  subst next
+  simp [resource, update, World.withData]
 
 theorem removedToolNeverObserved
     (tool : resource w id = some (.tool t)) (removed : t.phase = .removed) :
     observe w id event = .error "event on removed tablet resource" := by
   have self : (Phase.removed == Phase.removed) = true := rfl
-  simp [observe, tool, Resource.removed, removed, self]
+  simp [observe, observeWithClause, tool, Resource.removed, removed, self, Except.map]
 
 theorem proximityRecordsSerial
     (tool : resource w id = some (.tool t))
     (entered : observe w id (.proximityIn serial tablet surface) = .ok next) :
     ∃ t', resource next id = some (.tool t') ∧ t'.serial = some serial := by
   by_cases removed : (t.phase == .removed) = true
-  · simp [observe, tool, Resource.removed, removed] at entered
-  · simp [observe, tool, Resource.removed, removed, observePresent, observeIf, observationClause, Clause.test, Guard.ofBool] at entered
-    split at entered
-    · cases entered
-      let entry : Tool := {t with
-        firstTablet := t.firstTablet.or (some tablet)
-        focus := some (tablet, surface)
-        serial := some serial
-        needsMotion := true}
-      refine ⟨entry, ?_, rfl⟩
-      simp [entry, resource, update, World.withData]
-    · contradiction
+  · simp [observe, observeWithClause, tool, Resource.removed, removed, Except.map] at entered
+  · simp [observe, observeWithClause, tool, Resource.removed, removed, observePresent, observeIf,
+      observationClause, Clause.test, Guard.ofBool] at entered
+    split at entered <;> simp [Except.map] at entered
+    subst next
+    let entry : Tool := {t with
+      firstTablet := t.firstTablet.or (some tablet)
+      focus := some (tablet, surface)
+      serial := some serial
+      needsMotion := true}
+    refine ⟨entry, ?_, rfl⟩
+    simp [entry, resource, update, World.withData]
 
 theorem inactiveAndSerialDisjoint (inactive : cursorInactive.Enabled c)
     (serial : cursorSerial.Enabled c) : False := by

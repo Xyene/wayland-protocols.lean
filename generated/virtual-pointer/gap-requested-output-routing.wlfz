@@ -1,0 +1,71 @@
+# wlfz v1
+# Center a mapped virtual pointer before and after the selected output is disabled.
+# Target operation: 39
+connect c0
+ctl "create_output"
+roundtrip c0
+bind c0 first wl_output@0 4
+bind c0 second wl_output@1 4
+bind c0 seat wl_seat 7
+bind c0 mgr zwlr_virtual_pointer_manager_v1 2
+req mgr.create_virtual_pointer_with_output o:seat o:second new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 comp wl_compositor 6
+bind c0 layers zwlr_layer_shell_v1 5
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+bind c0 view wp_viewporter 1
+req pixels.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+req comp.create_surface new:surf0
+req layers.get_layer_surface new:layer0 o:surf0 o:first u:2 s:routing0
+req layer0.set_size u:0 u:0
+req layer0.set_anchor u:15
+req surf0.commit
+roundtrip c0
+req layer0.ack_configure u:$ev:layer0.configure.0
+req view.get_viewport new:vp0 o:surf0
+req vp0.set_destination i:$ev:layer0.configure.1 i:$ev:layer0.configure.2
+req surf0.attach o:buf i:0 i:0
+req surf0.commit
+roundtrip c0
+req comp.create_surface new:surf1
+req layers.get_layer_surface new:layer1 o:surf1 o:second u:2 s:routing1
+req layer1.set_size u:0 u:0
+req layer1.set_anchor u:15
+req surf1.commit
+roundtrip c0
+req layer1.ack_configure u:$ev:layer1.configure.0
+req view.get_viewport new:vp1 o:surf1
+req vp1.set_destination i:$ev:layer1.configure.1 i:$ev:layer1.configure.2
+req surf1.attach o:buf i:0 i:0
+req surf1.commit
+roundtrip c0
+req source.motion_absolute u:5 u:50 u:50 u:100 u:100
+req source.frame
+roundtrip c0
+req source.motion u:6 f:2 f:2
+req source.frame
+roundtrip c0
+ctl "output HEADLESS-2 disable"
+roundtrip c0
+req source.motion_absolute u:7 u:50 u:50 u:100 u:100
+req source.frame
+roundtrip c0
+req pointer.release
+req source.destroy
+req mgr.destroy
+req vp0.destroy
+req layer0.destroy
+req surf0.destroy
+req vp1.destroy
+req layer1.destroy
+req surf1.destroy
+req buf.destroy
+req pixels.destroy
+req view.destroy
+req layers.destroy
+req first.release
+req second.release
+req seat.release
+roundtrip c0
+disconnect c0

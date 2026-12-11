@@ -98,28 +98,42 @@ private def eventMetadata (iface : String) : List Wayland.Wire.MessageInfo :=
   else if iface == AxisKind.dial.iface then Wayland.Wire.zwp_tablet_pad_dial_v2.events
   else []
 
+private def observeMessage (w : TabletWorld) (m : Message) : Except String (TabletWorld × List String) :=
+  if (eventMetadata m.interface).any (fun e => e.name == m.name && m.version.any (· < e.since)) then
+    .error "tablet event is newer than the negotiated version"
+  else
+    match decodeObservation m with
+    | some e => (observeWithClause w m.object e).map fun (next, id) => (next, [id])
+    | none => .ok (w, [])
+
 def protocol : Protocol Data Op where
   initial := {}
   interfaces
   rules
   decode
-  observe w m :=
-    match decodeObservation m with
-    | some e => (TabletV2.observe w m.object e).toOption.getD w
-    | none => w
+  observe w m := ((observeMessage w m).map Prod.fst).toOption.getD w
+  observeClauses w m := ((observeMessage w m).map Prod.snd).toOption.getD []
   validateEvent s m :=
-    if (eventMetadata m.interface).any (fun e => e.name == m.name && m.version.any (· < e.since)) then
-      some "tablet event is newer than the negotiated version"
-    else
-      match decodeObservation m with
-      | some e =>
-        match TabletV2.observe s.world m.object e with
-        | .ok _ => none
-        | .error problem => some problem
-      | none => none
+    match observeMessage s.world m with
+    | .ok _ => none
+    | .error problem => some problem
   coverage m :=
     if interfaces.contains m.interface then
       some "tablet request outside the modeled protocol"
     else none
+
+private def dialAnnouncement (version : Nat) : Message :=
+  ⟨"event", 0, 5, groupIface, "dial", #[Lean.toJson (6 : Nat)], none, some version, .null, none⟩
+
+private def describingGroup : TabletWorld :=
+  add (Wayland.initial ({} : Data)).world 5 (.group {pad := 4})
+
+-- An accepted event contributes its clause. An unsupported version or an
+-- already allocated child cannot contribute the same evidence.
+#guard protocol.observeClauses describingGroup (dialAnnouncement 2) ==
+  ["zwp_tablet_pad_group_v2.event/dial.initial_axis"]
+#guard protocol.observeClauses describingGroup (dialAnnouncement 1) == []
+#guard protocol.observeClauses (protocol.observe describingGroup (dialAnnouncement 2))
+  (dialAnnouncement 2) == []
 
 end Wayland.TabletV2

@@ -103,6 +103,16 @@ theorem retireLockKeepsChildren (w : World Data) (lock : Id) :
     (retireLock w lock).data.children = w.data.children := by
   simp [retireLock, refreshLockKeepsData, World.withData]
 
+theorem configureLiveChild (w : World Data) (role : Id) (cfg : Configure)
+    (found : w.data.childOf role = some (slot, child))
+    (parentActive : (w.data.locks.lookup slot.1).any (·.active) = true)
+    (serialFresh : cfg.serial ∉ child.configuration.sent) :
+    observe w (.configure role cfg) = .ok (w.withData {w.data with
+      children := store w.data.children slot
+        {child with configuration := child.configuration.receive cfg}}) := by
+  simp [observe, found, parentActive, serialFresh]
+  rfl
+
 namespace Overlap
 
 private def core (object : Id) (iface : String) (op : CoreOp) : Request Op :=
@@ -205,6 +215,7 @@ end Overlap
 #print axioms mismatchExcludesNull
 #print axioms refreshLockKeepsData
 #print axioms retireLockKeepsChildren
+#print axioms configureLiveChild
 #print axioms Overlap.roleAndOutputOverlap
 #print axioms Overlap.roleAndBufferOverlap
 #print axioms Overlap.bufferAndOutputOverlap

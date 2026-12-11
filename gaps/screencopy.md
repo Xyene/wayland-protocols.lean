@@ -21,3 +21,16 @@ Successful copies require one `flags` event, a valid presentation timestamp, and
 ## Observation boundaries
 
 The checker stores requested output, region, cursor flag, offered layouts, and damage-event count. A recorded SHM constructor supplies width, height, stride, and format. A shared buffer extent can rule out incompatible dimensions for other producers. An unknown buffer type, layout, or format remains open unless incompatible dimensions or an empty offer set already rule out success. The recorded protocol evidence does not establish image pixels, cursor composition, logical-to-buffer coordinate transforms, or the actual per-manager accumulated changed region. No matching archive delivers `linux_dmabuf`. [Adapter](../model/Wayland/Proto/ScreencopyReplay.lean) · [Event XML](../../../protocols/wlroots/wlr-screencopy-unstable-v1.xml#L191)
+
+## Positive region extending past the output edge
+
+A headless output reports logical dimensions of 1280 × 800. At the
+origin (1264, 784) a 32 × 32 region produces a 32 × 32 SHM offer and
+a failed copy. A 16 × 16 region at the same origin produces a 16 × 16
+offer and succeeds. The region request specifies clipping, and the
+frame description permits failure before ready. The failed exchange
+leaves the offered layout before failure and the exact pixel contents
+of any clipped result open.
+[Straddling control](../generated/screencopy/clip-positive-region.wlfz) ·
+[Contained control](../generated/screencopy/region-within-output.wlfz) ·
+[Recorded evidence](../divergences/screencopy.md#additional-headless-controls)

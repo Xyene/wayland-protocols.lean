@@ -1,0 +1,21 @@
+# wlfz v1
+# Retire the manager before binding and independently destroying its two seats.
+connect c0
+bind c0 manager ext_transient_seat_manager_v1 1
+req manager.create new:first
+roundtrip c0
+req manager.create new:second
+roundtrip c0
+req manager.destroy
+roundtrip c0
+req c0_registry.bind u:$ev:first.ready.0 new:first_seat:wl_seat:5
+roundtrip c0
+req first.destroy
+roundtrip c0
+req c0_registry.bind u:$ev:second.ready.0 new:second_seat:wl_seat:5
+roundtrip c0
+req second.destroy
+roundtrip c0
+req first_seat.release
+req second_seat.release
+roundtrip c0

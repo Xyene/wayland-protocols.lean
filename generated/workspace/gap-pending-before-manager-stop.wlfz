@@ -1,0 +1,22 @@
+# wlfz v1
+# Destroy a group handle after staging create, then commit and stop its manager.
+# Target operation: 8
+connect c0
+bind c0 manager ext_workspace_manager_v1 1
+roundtrip c0
+name group o:$ev:manager.workspace_group.0
+name workspace o:$ev:manager.workspace.0
+req group.create_workspace s:phase4-pending
+roundtrip c0
+req group.destroy
+req manager.commit
+roundtrip c0
+name replacement o:$ev:manager.workspace.0
+req replacement.activate
+roundtrip c0
+req manager.stop
+roundtrip c0
+req replacement.destroy
+req workspace.destroy
+roundtrip c0
+disconnect c0

@@ -29,6 +29,16 @@ notification receives `idled` at operation 55. The archive establishes
 delivery order and the request sequence. An unobserved activity source
 can also explain the ordinary resumption. [Program](../programs-all/03634.wlfz) · [Recording](../runs/pilot/programs-all/03634/repro.log)
 
+A two-client control binds both notification modes on one connection and
+creates inhibitors on another. Both timers idle. The unmapped-surface
+inhibitor produces no resumption through a completed sync. The
+mapped-surface inhibitor coincides with resumption for the ordinary timer
+only. After that inhibitor is removed, the ordinary timer idles again
+while the unmapped-surface inhibitor remains. The recording establishes
+the differential sequence for the two controlled surfaces. Effective
+inhibition and the cause of resumption stay outside the replay
+projection. [Program](../generated/idle-notify/ext_idle_notification_v1.resumed.inhibition_started.wlfz) · [Recording](../runs/phase4/idle-notify/session2/generated/idle-notify/ext_idle_notification_v1.resumed.inhibition_started/repro.log)
+
 ## Monitored seat removal
 
 The text ties each notification to a seat and gives the notification a
@@ -36,8 +46,11 @@ client-driven destructor. It leaves behavior after removal of the
 logical seat open, including whether a last `resumed` is sent and whether
 the child remains usable until its own destructor. Releasing one
 `wl_seat` handle merely retires that handle. The model stores the
-logical seat key at construction. The recorded idle-notifier cases give
-no positive control for loss of a monitored logical seat. [Constructor](../../../protocols/wayland-protocols/staging/ext-idle-notify/ext-idle-notify-v1.xml#L42) · [Child destructor](../../../protocols/wayland-protocols/staging/ext-idle-notify/ext-idle-notify-v1.xml#L106) · [Core seat release](../../../protocols/wayland/wayland.xml#L2129)
+logical seat key at construction. The generated control observes actual
+global removal after the ordinary timer has idled. Both children
+remain quiet through the observation window and can be destroyed.
+The retained-seat comparison waits until the input-only timer idles
+before retiring the seat. [Constructor](../../../protocols/wayland-protocols/staging/ext-idle-notify/ext-idle-notify-v1.xml#L42) · [Child destructor](../../../protocols/wayland-protocols/staging/ext-idle-notify/ext-idle-notify-v1.xml#L106) · [Core seat release](../../../protocols/wayland/wayland.xml#L2129) · [Removal control](../generated/idle-notify/gap-monitored-logical-seat-removal.wlfz) · [Retained-seat comparison](../generated/idle-notify/control-retained-transient-seat-timeout.wlfz)
 
 ## Clause overlap and proofs
 

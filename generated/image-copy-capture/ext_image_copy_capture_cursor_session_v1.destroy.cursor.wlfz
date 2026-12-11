@@ -1,0 +1,43 @@
+# wlfz v1
+# Composed model search for ext_image_copy_capture_cursor_session_v1.destroy.cursor (71 expanded states)
+# Target operation: 21
+connect c0
+bind c0 obj3 ext_image_copy_capture_manager_v1 1
+roundtrip c0
+bind c0 obj5 ext_output_image_capture_source_manager_v1 1
+roundtrip c0
+bind c0 obj7 wl_output 4
+roundtrip c0
+req obj5.create_source new:obj6 o:obj7
+roundtrip c0
+bind c0 obj8 wl_seat 9
+roundtrip c0
+bind c0 obj9 zwlr_virtual_pointer_manager_v1 2
+roundtrip c0
+req obj9.create_virtual_pointer o:obj8 new:obj10
+roundtrip c0
+wait 30
+roundtrip c0
+req obj8.get_pointer new:obj11
+roundtrip c0
+req obj3.create_pointer_cursor_session new:obj4 o:obj6 o:obj11
+roundtrip c0
+req obj4.destroy
+roundtrip c0
+req obj11.release
+roundtrip c0
+req obj10.destroy
+roundtrip c0
+req obj9.destroy
+roundtrip c0
+req obj8.release
+roundtrip c0
+req obj7.release
+roundtrip c0
+req obj6.destroy
+roundtrip c0
+req obj5.destroy
+roundtrip c0
+req obj3.destroy
+roundtrip c0
+disconnect c0

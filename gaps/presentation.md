@@ -74,3 +74,31 @@ takes an allowed discarded observation, and rejects a presented result for
 the other resource. The counterpart `sameSubmission_requiresCompatible`
 proves that every accepted consistency guard agrees with each stored
 completion for that submission. [Lean proof audit](../model/Wayland/Proto/PresentationInvariants.lean)
+
+## Phase 4 headless controls
+
+- A mapped XDG toplevel first receives `presented` at op 23 for the
+  damaged commit at op 21. The next feedback request, at op 24, completes
+  two syncs with a 100 ms wait between them and has no terminal event in
+  that interval. A second damaged commit at op 29 is followed by
+  `sync_output` and `presented` at op 31. The replay associates each callback
+  with its following commit. This records local behavior for the sampled
+  mapped surface. [Program](../generated/presentation/gap-commit-association.wlfz) · [Recording](../runs/phase4/presentation/generated/presentation/gap-commit-association/repro.log)
+- Destroying an uncommitted surface delivers `discarded` at op 6. On a
+  separate connection, destroying the surface after a bufferless commit
+  delivers `discarded` at op 17. Both histories are consistent, and the
+  checker credits the pending-destruction clause only on the first control.
+  [Program](../generated/presentation/gap-discard-before-submission.wlfz) · [Recording](../runs/phase4/presentation/generated/presentation/gap-discard-before-submission/repro.log)
+- Two feedback callbacks survive manager destruction at op 22. They both
+  receive `presented` at op 26 with identical arguments and receive
+  `sync_output` for both aliases of the same output. A frame request and
+  damage provide a display update at the shared commit. This positive
+  control leaves the XML's finite-progress question open.
+  [Program](../generated/presentation/gap-feedback-progress.wlfz) · [Recording](../runs/phase4/presentation/generated/presentation/gap-feedback-progress/repro.log)
+- Both feedback objects in the paired-discard control receive `discarded`
+  after the surface's bufferless commit and retirement. The checker
+  corroborates `wp_presentation.feedback.same_submission`. A client can
+  create the shared-submission premise of `mixedOutcome_reachableConflict`.
+  The differing outcomes in the theorem are compositor choices, so the
+  control exercises the legal pair the target emitted.
+  [Program](../generated/presentation/overlap-same-submission-completion.wlfz) · [Recording](../runs/phase4/presentation/generated/presentation/overlap-same-submission-completion/repro.log)

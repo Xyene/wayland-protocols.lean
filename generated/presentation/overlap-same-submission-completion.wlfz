@@ -1,0 +1,14 @@
+# wlfz v1
+# Target operation: 7
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 pres wp_presentation 2
+req comp.create_surface new:surf
+req pres.feedback o:surf new:first
+req pres.feedback o:surf new:second
+req surf.commit
+req surf.destroy
+roundtrip c0
+req pres.destroy
+roundtrip c0
+disconnect c0

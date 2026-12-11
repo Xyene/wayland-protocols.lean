@@ -1,0 +1,11 @@
+# wlfz v1
+# Composed model search for xdg_positioner.set_size.invalid_input (3 expanded states)
+# Target operation: 5
+connect c0
+bind c0 obj3 xdg_wm_base 5
+roundtrip c0
+req obj3.create_positioner new:obj4
+roundtrip c0
+req obj4.set_size i:0 i:16
+roundtrip c0
+disconnect c0

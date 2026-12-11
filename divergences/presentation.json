@@ -6,7 +6,7 @@
     "title": "presentation: current content submission leaves the commit boundary open",
     "severity": "low",
     "area": ["presentation"],
-    "programs": ["targeted/surface-timing/presentation-before-commit.wlfz"],
+    "programs": ["targeted/surface-timing/presentation-before-commit.wlfz", "generated/presentation/gap-commit-association.wlfz"],
     "observed": "Feedback was sent after one surface commit and before the next. No feedback event identified a submission.",
     "expected": "Identify the commit used when feedback is requested between two submissions.",
     "xml": "Request presentation feedback for the current content submission on the given surface.",
@@ -19,7 +19,7 @@
     "title": "presentation: destruction returns discarded before the first submission",
     "severity": "low",
     "area": ["presentation"],
-    "programs": ["targeted/surface-timing/presentation-destroy-pending.wlfz", "targeted/surface-timing/presentation-destroy-submitted.wlfz"],
+    "programs": ["targeted/surface-timing/presentation-destroy-pending.wlfz", "targeted/surface-timing/presentation-destroy-submitted.wlfz", "generated/presentation/gap-discard-before-submission.wlfz"],
     "observed": "The pending probe received discarded after destroying a surface that never made a commit. The submitted probe also received discarded.",
     "expected": "Specify the terminal feedback outcome when a surface is destroyed before its feedback can be associated with a content update.",
     "xml": "One object corresponds to one content update submission (wl_surface.commit).",
@@ -32,10 +32,23 @@
     "title": "presentation: an archived processed submission has no finite feedback deadline",
     "severity": "low",
     "area": ["presentation"],
-    "programs": ["targeted/surface-timing/presentation-same-submission.wlfz"],
+    "programs": ["targeted/surface-timing/presentation-same-submission.wlfz", "generated/presentation/gap-feedback-progress.wlfz"],
     "observed": "Two feedback requests and a surface commit were processed. A wait and roundtrips delivered neither presented nor discarded on either object.",
     "expected": "Specify what progress can be inferred if a client receives no terminal feedback on a processed submission over a finite interval.",
     "xml": "There are two possible outcomes: the content update is presented to the user, and a presentation timestamp delivered; or, the user did not see the content update because it was superseded or its surface destroyed, and the content update is discarded.",
+    "xml_ref": "presentation-time.xml (wp_presentation_feedback description)"
+  },
+  {
+    "key": "presentation/feedback-incarnation-reuse",
+    "class": "model-bug",
+    "component": "model",
+    "title": "presentation: terminal feedback reuse loses event attribution",
+    "severity": "low",
+    "area": ["presentation", "normalization"],
+    "programs": ["generated/presentation/feedback-incarnation-reuse.wlfz"],
+    "observed": "Two discarded events at ops 6 and 11 use wire ID 6. The previous normalizer assigned the first event and classified the second as an unmatched source. The fixed normalizer anchors the later event to the newer incarnation and replay credits both retirements.",
+    "expected": "Attribute the later terminal event to the new feedback incarnation when the completed earlier incarnation and the available wire evidence disambiguate it.",
+    "xml": "Once a presentation_feedback object has delivered a 'presented' or 'discarded' event it is automatically destroyed.",
     "xml_ref": "presentation-time.xml (wp_presentation_feedback description)"
   }
 ]

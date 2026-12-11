@@ -1,0 +1,17 @@
+# wlfz v1
+# Destroy and recreate a fractional-scale add-on on one live surface.
+# Target operation: 7
+connect c0
+bind c0 compositor wl_compositor 6
+req compositor.create_surface new:surface
+bind c0 manager wp_fractional_scale_manager_v1 1
+req manager.get_fractional_scale new:scale o:surface
+req scale.destroy
+roundtrip c0
+req manager.get_fractional_scale new:replacement o:surface
+roundtrip c0
+req manager.destroy
+req replacement.destroy
+req surface.destroy
+roundtrip c0
+disconnect c0

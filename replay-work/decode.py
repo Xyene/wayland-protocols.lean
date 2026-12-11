@@ -210,6 +210,7 @@ class Object:
     seat: int | None = None
     global_key: int | None = None
     wire_observed: bool = False
+    retired_by_event: bool = False
 
 
 @dataclass(eq=False)
@@ -247,6 +248,7 @@ class Client:
         if not obj.alive:
             return
         obj.alive = False
+        obj.retired_by_event = received
         if self.uncertain or obj.wire is None or obj.wire >= SERVER_ID:
             return
         if received:
@@ -336,7 +338,8 @@ class Replay:
         client.uncertain = True
         self.opaque(client.name, reason)
 
-    def resolve_wire(self, client, wire, iface=None, *, historical=False, anchor=False):
+    def resolve_wire(self, client, wire, iface=None, *, historical=False,
+                     anchor=False, event_source=False):
         if wire == 0:
             return None
         latest = client.latest_at_wire(wire)
@@ -360,7 +363,11 @@ class Replay:
             return latest
         if not anchor or client.incomplete_objects or wire >= SERVER_ID:
             return None
-        if len(unanchored) == 1 and not (matches and historical):
+        retired_source = event_source and latest is not None and latest.retired_by_event
+        # A terminal event ended the old recipient. A unique newer live
+        # proxy can anchor a subsequent event at the reclaimed wire ID.
+        can_anchor = not (matches and historical)
+        if len(unanchored) == 1 and (can_anchor or (retired_source and unanchored[0].alive)):
             obj = unanchored[0]
             obj.wire = wire
             obj.wire_observed = True
@@ -388,7 +395,7 @@ class Replay:
         except ValueError as exc:
             self.lost_event(name, f"{iface}.{event}: {exc}")
             return
-        obj = self.resolve_wire(c, wire, iface, historical=True, anchor=True)
+        obj = self.resolve_wire(c, wire, iface, historical=True, anchor=True, event_source=True)
         origin = {"trace_row": self.trace_row, "op": self.op, "id": obj.serial if obj else None,
                   "iface": iface, "name": event}
         if obj is not None:

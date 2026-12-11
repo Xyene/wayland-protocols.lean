@@ -1,0 +1,14 @@
+# wlfz v1
+# Target operation: 5
+connect c0
+bind c0 seat wl_seat 8
+bind c0 n ext_idle_notifier_v1 1
+req n.get_idle_notification new:ordinary u:80 o:seat
+req seat.release
+req n.destroy
+roundtrip c0
+wait 90
+roundtrip c0
+req ordinary.destroy
+roundtrip c0
+disconnect c0

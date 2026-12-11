@@ -35,3 +35,20 @@ delivery. [Clause and overlap audit](../gaps/fixes.md) · [Proofs](../model/Wayl
 - Successful global removal acknowledgment and peer-dependent reclamation are
   unobserved. `02323` op 12 is skipped for version before sending. The model
   checks version-2 behavior in reachable typed states. [02323 recording](../runs/pilot/programs-all/02323/repro.log) · [Acknowledgment XML](../../../protocols/wayland/wayland.xml#L3416)
+
+## Generated lifecycle controls
+
+Each of the three headless recordings returned `compositor ok` and a
+consistent combined replay. The controls confirm processing of
+`destroy_registry` at operation 4 via the next sync. The client can still use
+the other registry for a new bind or receive an output removal on it. The
+focused ID reuse control observes registry wire ID 4 in the advertisements,
+then sees `wl_output` receive ID 4 at operation 7 and complete the following
+sync. The XML specifies that the ID can be reused after `delete_id`. The
+recorder does not dispatch that event to the test program as a separate row,
+and it has no observation of per-client allocation lifetime. No new
+divergent verdicts or full clause IDs resulted.
+[Programs](../generated/fixes/README.md) ·
+[ID reuse recording](../runs/phase4/fixes/generated/fixes/control-registry-id-reuse/repro.log) ·
+[Combined replay](../runs/phase4/fixes/replay.tsv) ·
+[Destruction XML](../../../protocols/wayland/wayland.xml#L3400)

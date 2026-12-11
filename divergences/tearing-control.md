@@ -76,3 +76,31 @@ the exact duplicate error.
 `wp_tearing_control_manager_v1.tearing_control_exists` is the extension's
 only declared error and was reached. Changes to actual display
 presentation remain outside the observation contract.
+
+## Phase 4 controls
+
+- The inert destructor at operation 6 completes its roundtrip at 7 and
+  adds full evidence for `wp_tearing_control_v1.destroy.inert`. The
+  composed generator also reached this clause with a setup domain that
+  included surface retirement. It expanded ten states and verified
+  the witness through teardown. [Program](../generated/tearing-control/wp_tearing_control_v1.destroy.inert.wlfz)
+  · [Search result](../runs/phase4/tearing-control/inert-destructor-search.jsonl)
+- The live undefined hint at operation 6 passes the roundtrip at 7 and
+  the subsequent commit and roundtrip at 8 and 12. The combined checker
+  reaches `tearingControl.unknownHint`, which leaves the XML clause
+  without full evidence. [Program](../generated/tearing-control/wp_tearing_control_v1.set_presentation_hint.unknown_hint.wlfz)
+- The legal presentation control receives `discarded` for the first
+  submission with `async` requested and `presented` for the submission
+  after the control is destroyed. Both arrive during the roundtrip at
+  operation 28. The XML says “The compositor is free to dynamically
+  respect or ignore this hint based on various conditions like hardware
+  capabilities, surface state and user preferences.” The events give
+  the disposition of each feedback request. Whether the compositor
+  changed its presentation mode remains unobserved. [Program](../generated/tearing-control/gap-presentation-policy.wlfz)
+  · [Recording](../runs/phase4/tearing-control/generated/tearing-control/gap-presentation-policy/repro.log)
+  · [Setter XML](../../../protocols/wayland-protocols/staging/tearing-control/tearing-control-v1.xml#L103)
+
+Three recordings were usable and produced two consistent and one
+inconclusive verdict with zero checker divergences. Two recordings had
+an abnormal compositor summary and were skipped. [Combined replay](../runs/phase4/tearing-control/replay.tsv)
+· [Skip list](../runs/phase4/tearing-control/skipped.txt)

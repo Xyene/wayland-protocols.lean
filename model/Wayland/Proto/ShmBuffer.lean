@@ -28,6 +28,7 @@ structure Buffer where
   pool : Id
   layout : Layout
   usedOn : List Id := []
+  screencopyReady : Bool := false
   deriving Repr
 
 structure Data where
@@ -36,6 +37,7 @@ structure Data where
   buffers : List (Id × Buffer) := []
   -- The singleton's positive advertisements survive manager release.
   formats : List Nat := []
+  screencopyBuffers : List (Id × Id) := []
   deriving Repr
 
 abbrev ShmWorld := World Data
@@ -245,7 +247,10 @@ def destroyBuffer : Clause (ShmWorld × Id) ShmDecision where
   guard := Guard.ofDecidable (fun _ => True)
   effect c :=
     let (w, id) := c
-    .accept ((w.kill id).withData {w.data with buffers := w.data.buffers.filter (·.1 != id)})
+    .accept ((w.kill id).withData
+      {w.data with
+        buffers := w.data.buffers.filter (·.1 != id)
+        screencopyBuffers := w.data.screencopyBuffers.filter (·.2 != id)})
 
 def trackUse : Clause (ShmWorld × Id × Id × Buffer) ShmWorld where
   id := "wl_surface.commit.shm_buffer_use"

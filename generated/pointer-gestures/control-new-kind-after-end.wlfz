@@ -1,0 +1,56 @@
+# wlfz v1
+# End the swipe before trying a pinch on the same seat.
+connect c0
+bind c0 seat wl_seat 5
+bind c0 source_manager zwlr_virtual_pointer_manager_v1 1
+req source_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 compositor wl_compositor 6
+bind c0 layers zwlr_layer_shell_v1 5
+bind c0 shm wl_shm 1
+req compositor.create_surface new:surface
+req layers.get_layer_surface new:layer o:surface o:null u:2 s:gesture-probe
+req layer.set_size u:100 u:100
+req layer.set_anchor u:5
+req surface.commit
+roundtrip c0
+req layer.ack_configure u:$ev:layer.configure.0
+req shm.create_pool new:pool h:shm:40000:66 i:40000
+req pool.create_buffer new:buffer i:0 i:100 i:100 i:400 u:1
+req pool.destroy
+req surface.attach o:buffer i:0 i:0
+req surface.commit
+roundtrip c0
+req source.motion_absolute u:0 u:20 u:20 u:1280 u:800
+req source.frame
+roundtrip c0
+bind c0 gestures zwp_pointer_gestures_v1 2
+req gestures.get_swipe_gesture new:swipe o:pointer
+req seat.get_pointer new:peer
+req gestures.get_pinch_gesture new:pinch o:peer
+roundtrip c0
+ctl "synth add ptr"
+ctl "synth ptr move 20 20"
+ctl "synth ptr swipe begin 3"
+roundtrip c0
+ctl "synth ptr swipe end cancel"
+roundtrip c0
+ctl "synth ptr pinch begin 3"
+ctl "synth ptr pinch update 10 -10 1.5 15"
+ctl "synth ptr pinch end"
+roundtrip c0
+req pinch.destroy
+req swipe.destroy
+req peer.release
+req pointer.release
+req gestures.release
+roundtrip c0
+req layer.destroy
+req surface.destroy
+req buffer.destroy
+req layers.destroy
+req source.destroy
+req source_manager.destroy
+req seat.release
+roundtrip c0

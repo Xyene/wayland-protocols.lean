@@ -1,0 +1,16 @@
+# wlfz v1
+# Model witness: invalidHintGapControls, undefined hint on a live control.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 manager wp_tearing_control_manager_v1 1
+req comp.create_surface new:surface
+req manager.get_tearing_control new:control o:surface
+roundtrip c0
+req control.set_presentation_hint u:5
+roundtrip c0
+req surface.commit
+req control.destroy
+req surface.destroy
+req manager.destroy
+roundtrip c0
+disconnect c0

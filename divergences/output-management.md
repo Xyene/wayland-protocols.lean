@@ -75,3 +75,55 @@ coverage, and the bad adaptive-sync identity appears in a recording
 whose earlier duplicate is already divergent. The `failed` response
 never appears in the selected archives. A post-stop required error
 matches without attribution.
+
+## Generated controls
+
+The headless recorder completed all 17 inputs with a successful compositor
+summary. Combined replay returned nine consistent, three divergent, and five
+inconclusive prefixes. The exact adaptive-sync enum error adds full evidence
+for one clause, bringing output management to 34 of 38. The direct
+post-stop request received `wl_display:0` with open mandated identity.
+Validation of a configuration disabling the sole head returned
+`succeeded`. Enabling adaptive sync also returned `succeeded`. The XML
+permits all three test outcomes and the headless setup leaves `failed`
+unobserved. [Replay](../runs/phase4/output-management/replay.tsv)
+· [Recorded summaries](../runs/phase4/output-management/record.tsv)
+· [Test outcomes](../../../protocols/wlroots/wlr-output-management-unstable-v1.xml#L480)
+
+The position-repeat control issues valid `set_position(0, 0)` twice on the
+same configuration head. At operation 9 the connection completes the
+roundtrip. The wrong-mode control sends the second advertised head's mode
+as the first mode setter for the first head. It completes the roundtrip at
+operation 12. The two controls isolate the already indexed `already_set`
+and `invalid_mode` deviations. A separate overlap sets an eligible mode
+before asking the same head to use a mode from the other head. It completes
+the roundtrip at operation 13 despite both guards requiring a fatal error.
+The other four overlap controls received the corresponding invalid-value
+error. Their guards leave the choice of fatal identity open. [Repeated property](../generated/output-management/zwlr_output_configuration_head_v1.set.already_set.wlfz)
+· [Wrong mode](../generated/output-management/zwlr_output_configuration_head_v1.set_mode.invalid_mode.wlfz)
+· [Overlap](../generated/output-management/overlap-repeat-foreign-mode.wlfz)
+· [XML](../../../protocols/wlroots/wlr-output-management-unstable-v1.xml#L542)
+
+The model had credited the released second head as definitely present even
+after a later snapshot. In the new recording the environment unplugs the
+second output after its client proxy is released. The manager delivers
+`done(3)` at operation 13 and the new configuration of the remaining head
+receives `succeeded` at operation 17. The release prose says, “This request
+indicates that the client will no longer use this head object.” The fixed
+model preserves completeness obligations for the already published snapshot
+and for live heads, and marks a released head's presence at a later
+publication as unknown. Replay reaches `outputManagement.releasedHeadPresence`
+because it cannot relate the withdrawn registry global directly to that
+released head. [Program](../generated/output-management/gap-release-before-head-removal.wlfz)
+· [Recording](../runs/phase4/output-management/generated/output-management/gap-release-before-head-removal/repro.log)
+· [Release XML](../../../protocols/wlroots/wlr-output-management-unstable-v1.xml#L341)
+· [Completeness proofs](../model/Wayland/Proto/OutputManagementInvariants.lean)
+
+The other inconclusive inputs use a finished head, a finished mode, a head
+from a different manager binding, or a configuration head after the parent
+has submitted. The expected-outcome checker checks the recorded setup with
+synthetic target observations for the two isolated deviations, both possible
+overlap errors, and the `failed` reply. All five expected observations have
+composed witnesses. [Expected-outcome checker](../generated/output-management/check-model.py)
+· [Model verification](../runs/phase4/output-management/model-verification.tsv)
+· [Gap controls](../gaps/output-management.md)

@@ -1,0 +1,15 @@
+# wlfz v1
+# Destroy the color child after its associated wl_surface has retired.
+# Target operation: 8
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 color wp_color_representation_manager_v1 1
+req comp.create_surface new:surf
+roundtrip c0
+req color.get_surface new:child o:surf
+req surf.destroy
+roundtrip c0
+req child.destroy
+req color.destroy
+roundtrip c0
+disconnect c0

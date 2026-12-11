@@ -1,0 +1,23 @@
+# wlfz v1
+# Release the manager, then destroy its three still-valid subscriptions.
+connect c0
+bind c0 seat wl_seat 5
+bind c0 source_manager zwlr_virtual_pointer_manager_v1 1
+req source_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 gestures zwp_pointer_gestures_v1 3
+req gestures.get_swipe_gesture new:swipe o:pointer
+req gestures.get_pinch_gesture new:pinch o:pointer
+req gestures.get_hold_gesture new:hold o:pointer
+req gestures.release
+roundtrip c0
+req swipe.destroy
+req pinch.destroy
+req hold.destroy
+roundtrip c0
+req pointer.release
+req source.destroy
+req source_manager.destroy
+req seat.release
+roundtrip c0

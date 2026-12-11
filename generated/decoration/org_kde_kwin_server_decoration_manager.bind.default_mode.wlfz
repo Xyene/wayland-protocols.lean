@@ -1,0 +1,7 @@
+# wlfz v1
+# Target operation: 1
+connect c0
+bind c0 km org_kde_kwin_server_decoration_manager 1
+roundtrip c0
+roundtrip c0
+disconnect c0
