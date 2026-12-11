@@ -1,0 +1,15 @@
+[
+  {
+    "key": "toplevel-tag/empty-metadata",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "XDG toplevel tag: empty metadata has no defined meaning",
+    "severity": "low",
+    "area": ["toplevel-tag"],
+    "programs": ["programs-all/04247.wlfz", "programs-all/03825.wlfz"],
+    "observed": "In 04247, c0 sends two empty tag strings at operations 26 and 27 and completes the roundtrip at 29 without a protocol error. In 03825, c0 sends an empty description at operation 20 and a replacement at 21 before the confirmed roundtrip at 23. Neither trace exposes the resulting metadata.",
+    "expected": "Specify whether an empty tag or description is a value, clears the metadata, or has another defined disposition.",
+    "xml": "it must be suitable for configuration files and should not be translated.",
+    "xml_ref": "wayland-protocols/staging/xdg-toplevel-tag/xdg-toplevel-tag-v1.xml xdg_toplevel_tag_manager_v1/request/set_toplevel_tag"
+  }
+]

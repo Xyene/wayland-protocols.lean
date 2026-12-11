@@ -1,0 +1,159 @@
+"""Golden checks for the evidence consumed by the replay checker."""
+
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "replay-work"))
+
+from decode import decode
+
+
+class TraceEvidence(unittest.TestCase):
+    def synthetic(self, ops, captured, *, first=0, last=None, footer=True, **result_fields):
+        if last is None:
+            last = len(ops) - 1
+        lines = []
+        for i in range(first, last + 1):
+            verb = ops[i].split()[0]
+            lines.append(f"[{i}] line {i + 1}: {verb}")
+            lines.extend(captured.get(i, []))
+        if footer:
+            lines.append("result: {}")
+        result = {
+            "ops_total": len(ops),
+            "ops_executed": len(ops),
+            "events_received": sum(line.startswith("  [ev ") for line in lines),
+            "skipped": [],
+            **result_fields,
+        }
+        with tempfile.TemporaryDirectory(prefix="evidence-fixture-", dir=ROOT / "runs") as tmp:
+            rundir = Path(tmp)
+            program = rundir / "fixture.wlfz"
+            program.write_text("\n".join(ops) + "\n", encoding="utf-8")
+            (rundir / "repro.log").write_text(json.dumps({
+                "client": [{"program": program.name, "stderr": "\n".join(lines), "result": result}]
+            }), encoding="utf-8")
+            return decode(program, rundir)
+
+    def test_sent_skipped_causal_and_fatal_error(self):
+        directory = ROOT / "runs/pilot/targeted/ack-twice"
+        records = decode(ROOT / "targeted/ack-twice.wlfz", directory)
+        acks = [r for r in records if r.get("name") == "ack_configure"]
+        self.assertEqual(len(acks), 2)
+        first, duplicate = acks
+        self.assertTrue(first["sent"])
+        self.assertEqual(first["known"]["args"], [True])
+        self.assertEqual(first["args"], duplicate["args"])
+        origin, = first["argument_sources"]
+        self.assertEqual(origin, duplicate["argument_sources"][0])
+        event = next(r for r in records if r.get("trace_row") == origin["trace_row"])
+        self.assertEqual((event["kind"], event["name"], event["args"]), ("event", "configure", first["args"]))
+        self.assertLess(event["trace_row"], first["trace_row"])
+        self.assertLess(first["source_line"], duplicate["source_line"])
+        self.assertEqual((first["connection"], event["connection"]), (0, 0))
+        error, = [r for r in records if r["kind"] == "error"]
+        self.assertEqual((error["iface"], error["code"], error["wire"]), ("xdg_wm_base", 4, 4))
+        self.assertEqual(error["known"], {"id": True, "iface": True, "wire": True, "code": True})
+        skip, = [r for r in records if r["kind"] == "skipped"]
+        self.assertEqual((skip["reason"], skip["sent"]), ("skip:conn_dead", False))
+        self.assertFalse(any(r["kind"] == "sync" and r["op"] >= error["op"] for r in records))
+
+    def test_literal_null_and_unavailable_serial(self):
+        records = self.synthetic([
+            "connect c0",
+            "bind c0 comp wl_compositor 1",
+            "bind c0 wm xdg_wm_base 1",
+            "req comp.create_surface new:s",
+            "req wm.get_xdg_surface new:base o:s",
+            "req s.attach o:null i:0 i:0",
+            "req base.ack_configure u:$serial",
+            "roundtrip c0",
+        ], {}, first=5, degraded=[6])
+        absent = next(r for r in records if r.get("name") == "attach")
+        self.assertEqual((absent["kind"], absent["args"][0], absent["known"]["args"][0]),
+                         ("request", None, True))
+        unknown = next(r for r in records if r.get("name") == "ack_configure")
+        self.assertEqual((unknown["kind"], unknown["args"][0], unknown["known"]["args"][0]),
+                         ("opaque", None, False))
+        prefix = next(r for r in records if r.get("boundary") == "prefix")
+        self.assertFalse(prefix["capture_complete"])
+        sync, = [r for r in records if r["kind"] == "sync"]
+        self.assertTrue(sync["processing_confirmed"])
+        self.assertFalse(sync["capture_complete"])
+
+    def test_reused_wire_preserves_delivery_and_retirement(self):
+        records = self.synthetic([
+            "connect c0",
+            "bind c0 comp wl_compositor 6",
+            "req comp.create_surface new:old",
+            "req old.destroy",
+            "roundtrip c0",
+            "req comp.create_surface new:other",
+            "req comp.create_surface new:recent",
+            "roundtrip c0",
+        ], {
+            1: ["    bound wl_compositor v6 as comp#3"],
+            4: ["  [ev c0] wl_surface#4.preferred_buffer_scale(1)",
+                "  [ev c0] wl_display#1.delete_id(4)"],
+            7: ["  [ev c0] wl_surface#4.preferred_buffer_scale(2)"],
+        })
+        destroy = next(r for r in records if r.get("name") == "destroy")
+        retired, reclaim, live = [r for r in records if r["kind"] == "event"]
+        self.assertEqual(retired["wire"], live["wire"])
+        self.assertEqual(retired["id"], destroy["id"])
+        self.assertNotEqual(retired["id"], live["id"])
+        self.assertTrue(retired["destroyed"])
+        self.assertFalse(live["destroyed"])
+        self.assertEqual(retired["order"], live["order"])
+        self.assertEqual(live["order"], "delivery")
+        self.assertLess(destroy["trace_row"], retired["trace_row"])
+        self.assertEqual((reclaim["name"], reclaim["args"]), ("delete_id", [retired["wire"]]))
+        self.assertLess(retired["trace_row"], reclaim["trace_row"])
+        self.assertLess(reclaim["trace_row"], live["trace_row"])
+
+    def test_unavailable_error_recipient_keeps_known_code(self):
+        directory = ROOT / "runs/pilot/targeted/live-core-role"
+        records = decode(ROOT / "targeted/live-core-role.wlfz", directory)
+        error, = [r for r in records if r["kind"] == "error"]
+        self.assertEqual((error["id"], error["iface"], error["code"]), (None, "?", 4))
+        self.assertEqual(error["known"], {"id": False, "iface": False, "wire": False, "code": True})
+        self.assertTrue(error["destroyed"])
+
+    def test_uncaptured_suffix_does_not_confirm_roundtrip(self):
+        records = self.synthetic(["connect c0", "roundtrip c0", "roundtrip c0"],
+                                 {}, last=1, footer=False)
+        self.assertFalse(any(r["kind"] == "sync" for r in records))
+        self.assertTrue(any(r.get("boundary") == "suffix" for r in records))
+
+    def test_failed_roundtrip_has_no_barrier(self):
+        records = self.synthetic(["connect c0", "roundtrip c0"], {
+            1: ["    !! c0 stuck waiting for roundtrip", "    -> skip:rt_timeout"]
+        }, ops_executed=1, skipped=[[1, "skip:rt_timeout"]],
+            client_dead=[{"client": "c0", "op_index": 1, "error": "stuck"}])
+        skip, = [r for r in records if r["kind"] == "skipped"]
+        self.assertIsNone(skip["sent"])
+        self.assertFalse(any(r["kind"] == "sync" for r in records))
+        self.assertTrue(any(r["kind"] == "opaque" for r in records))
+
+    def test_unprojected_request_and_environment_attempt_are_distinct(self):
+        records = self.synthetic([
+            "connect c0",
+            "bind c0 shm wl_shm 1",
+            "req shm.create_pool new:pool h:shm u:4096",
+            "ctl workspace 2",
+        ], {1: ["    bound wl_shm v1 as shm#3"]}, ctl_failed=[3])
+        bind, request = [r for r in records if r["kind"] == "unprojected"]
+        self.assertTrue(bind["sent"] and request["sent"])
+        self.assertEqual((request["command"], request["name"], request["known"]["args"]),
+                         ("req", "create_pool", [True, False, True]))
+        environment, = [r for r in records if r["kind"] == "environment"]
+        self.assertIsNone(environment["client"])
+        self.assertTrue(environment["reported_failure"])
+
+
+if __name__ == "__main__":
+    unittest.main()

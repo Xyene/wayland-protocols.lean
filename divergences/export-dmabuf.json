@@ -1,0 +1,41 @@
+[
+  {
+    "key": "export-dmabuf/overlay-cursor-encoding",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "export-dmabuf: non-boolean cursor overlay values have no specified handling",
+    "severity": "low",
+    "area": ["export-dmabuf"],
+    "programs": ["programs-all/00008.wlfz"],
+    "observed": "Capture at op 6 sends overlay_cursor=255. The frame receives a temporary cancellation at op 9.",
+    "expected": "The argument controls cursor inclusion. The XML does not specify a numeric mapping or rejection for values other than 0 and 1.",
+    "xml": "include custom client hardware cursor on top of the frame",
+    "xml_ref": "wlr-export-dmabuf-unstable-v1.xml (zwlr_export_dmabuf_manager_v1 request/capture_output/arg/overlay_cursor)"
+  },
+  {
+    "key": "export-dmabuf/permanent-source-identity",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "export-dmabuf: permanent cancellation does not define source identity across output replacement",
+    "severity": "low",
+    "area": ["export-dmabuf"],
+    "programs": ["programs-all/03344.wlfz"],
+    "observed": "The recording delivers global_remove(55) at op 21. Later captures using the retained wl_output proxy receive permanent cancellation at ops 24, 29 and 33.",
+    "expected": "Further attempts to capture that same source must fail. The XML leaves identity across replacement and the required cancellation reason for a retry open.",
+    "xml": "If the failure is permanent, any further attempts to capture the same source will fail again.",
+    "xml_ref": "wlr-export-dmabuf-unstable-v1.xml (zwlr_export_dmabuf_frame_v1 event/cancel)"
+  },
+  {
+    "key": "export-dmabuf/descriptor-index-layout",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "export-dmabuf: descriptor index order and reuse are unspecified",
+    "severity": "low",
+    "area": ["export-dmabuf"],
+    "programs": [],
+    "observed": "The archived slice supplies no object event. The model checks the number of descriptor events against the advertised count.",
+    "expected": "The XML identifies an object index and a plane index without prescribing their order, reuse rules or a one-to-one relationship.",
+    "xml": "index of the current object",
+    "xml_ref": "wlr-export-dmabuf-unstable-v1.xml (zwlr_export_dmabuf_frame_v1 event/object/arg/index and arg/plane_index)"
+  }
+]

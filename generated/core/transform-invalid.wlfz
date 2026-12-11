@@ -1,0 +1,9 @@
+# wlfz v1
+# Model search explored 3 states for transform-invalid.
+connect c0
+bind c0 comp wl_compositor 2
+req comp.create_surface new:surf
+req surf.set_buffer_transform i:8
+roundtrip c0
+roundtrip c0
+# Target operation: 3

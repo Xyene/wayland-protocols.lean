@@ -1,39 +1,585 @@
 [
- {"key": "xdg-shell/ack-serial-interface", "class": "deviation", "component": "wlroots", 
-  "title": "xdg-shell: invalid ack_configure serial reported as xdg_wm_base.invalid_surface_state", "programs": ["targeted/ack-twice.wlfz"]},
- {"key": "xdg-shell/duplicate-role-error", "class": "deviation", "component": "wlroots", "severity": "low", "area": ["xdg-shell"],
-  "title": "xdg-shell: a second get_toplevel/get_popup on an xdg_surface posts xdg_wm_base.role instead of xdg_surface.already_constructed",
-  "programs": ["targeted/double-role.wlfz"],
-  "observed": "A second xdg_surface.get_toplevel while the first xdg_toplevel exists gets xdg_wm_base error 0 (role) with \"role object still exists\"; the popup case behaves the same.",
-  "expected": "xdg_surface.already_constructed (code 2), \"Surface was already constructed\".",
-  "xml": "<entry name=\"already_constructed\" value=\"2\" summary=\"Surface was already constructed\"/>", "xml_ref": "xdg-shell.xml (xdg_surface error enum)"},
- {"key": "xdg-shell/role-change-recreated-base", "class": "deviation", "component": "wlroots", "severity": "medium", "area": ["xdg-shell"],
-  "title": "xdg-shell: a wl_surface that was a toplevel can become a popup after its xdg_surface is recreated",
-  "programs": ["targeted/role-switch.wlfz", "targeted/role-permanence.wlfz"],
-  "observed": "After destroying the xdg_toplevel and its xdg_surface, get_xdg_surface on the same wl_surface succeeds, get_popup on the new xdg_surface succeeds, and the client receives the popup's initial configure.",
-  "expected": "The wl_surface keeps the toplevel role: creating a popup from it is a role error.",
-  "xml": "It is illegal to create an xdg_surface for a wl_surface which already has an assigned role and this will result in a role error. / Destroying the role object does not remove the role from the wl_surface.",
-  "xml_ref": "xdg-shell.xml (xdg_wm_base.get_xdg_surface); wayland.xml (wl_surface roles)"},
- {"key": "xdg-shell/nested-grab-no-error", "class": "deviation", "component": "wlroots", "severity": "low", "area": ["xdg-shell"],
-  "title": "xdg-shell: xdg_popup.grab under a parent popup that took no grab raises no error",
-  "programs": ["targeted/grab-child-key.wlfz"],
-  "observed": "A child popup's grab, with a valid key-press serial, whose parent popup never took an explicit grab, completes two roundtrips with no protocol error.",
-  "expected": "A protocol error (the text names none).",
-  "xml": "If the parent is a popup that did not take an explicit grab, an error will be raised.", "xml_ref": "xdg-shell.xml (xdg_popup.grab)"},
- {"key": "xdg-shell/dismissed-parent-grab", "class": "deviation", "component": "wlroots", "severity": "low", "area": ["xdg-shell"],
-  "title": "xdg-shell: a grab under an already dismissed grabbing parent doesn't dismiss the child popup",
-  "programs": ["targeted/grab-child-after-dismiss.wlfz"],
-  "observed": "Parent popup P grabs, maps, and is dismissed by an outside click (P gets popup_done). Child Q created with P as parent then grabs with a fresh key-press serial; Q gets neither popup_done nor an error.",
-  "expected": "Q is immediately dismissed (popup_done).",
-  "xml": "If the parent is a grabbing popup which has already been dismissed, this popup will be immediately dismissed.", "xml_ref": "xdg-shell.xml (xdg_popup.grab)"},
- {"key": "xdg-shell/sibling-topmost", "class": "deviation", "component": "wlroots", "severity": "low", "area": ["xdg-shell"],
-  "title": "xdg-shell: not_the_topmost_popup ignores newer sibling popups",
-  "programs": ["targeted/sibling-order.wlfz"],
-  "observed": "Destroying the older of two sibling popups of one toplevel, while the newer one is mapped, succeeds without error; only a popup's own children are checked.",
-  "expected": "xdg_wm_base.not_the_topmost_popup, since popups of one toplevel stack in creation order.",
-  "xml": "A newly created xdg_popup will be stacked on top of all previously created xdg_popup surfaces associated with the same xdg_toplevel. / If this xdg_popup is not the \"topmost\" popup, the xdg_wm_base.not_the_topmost_popup protocol error will be sent.",
-  "xml_ref": "xdg-shell.xml (xdg_popup, xdg_popup.destroy)"},
- {"key": "xdg-shell/cyclic-parent", "class": "deviation", "component": "wlroots", "title": "xdg-shell: popup made its own ancestor", "programs": ["targeted/self-parent.wlfz"]},
- {"key": "xdg-shell/grab-again", "class": "deviation", "component": "wlroots", "title": "xdg-shell: second pre-map xdg_popup.grab", "programs": ["targeted/grab-again.wlfz"]},
- {"key": "xdg-shell/initial-reposition", "class": "deviation", "component": "wlroots", "title": "xdg-shell: reposition before the initial configure", "programs": ["targeted/initial-reposition.wlfz"]}
+  {
+    "key": "xdg-shell/ack-serial-interface",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-shell: duplicate configure serial is reported on xdg_wm_base",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/ack-twice.wlfz"
+    ],
+    "observed": "The duplicate acknowledgement reports xdg_wm_base:4, which is invalid_surface_state.",
+    "expected": "The duplicate acknowledgement raises xdg_surface.invalid_serial (4).",
+    "xml": "It is an error to issue multiple ack_configure requests referencing a serial from the same configure event, or to issue an ack_configure request referencing a serial from a configure event issued before the event identified by the last ack_configure request for the same xdg_surface. Doing so will raise an invalid_serial error.",
+    "xml_ref": "xdg-shell.xml (xdg_surface.ack_configure)",
+    "known": "wlr/99"
+  },
+  {
+    "key": "xdg-shell/duplicate-role-error",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-shell: a second toplevel constructor reports a conflicting role",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/double-role.wlfz"
+    ],
+    "observed": "A second get_toplevel on the same base with a live toplevel reports xdg_wm_base:0 (role).",
+    "expected": "The assigned role is still xdg_toplevel. The base reports xdg_surface.already_constructed (2).",
+    "xml": "Surface was already constructed",
+    "xml_ref": "xdg-shell.xml (xdg_surface.error.already_constructed)"
+  },
+  {
+    "key": "xdg-shell/attach-before-configure",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-shell: initial buffer attachment completes before any configure",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/early-attach.wlfz"
+    ],
+    "observed": "A non-null attach before any commit or configure is followed by two completed roundtrips without error.",
+    "expected": "Treat the attachment as a protocol error as soon as the request has been processed.",
+    "xml": "Creating an xdg_surface from a wl_surface which has a buffer attached or committed is a client error, and any attempts by a client to attach or manipulate a buffer prior to the first xdg_surface.configure call must also be treated as errors.",
+    "xml_ref": "xdg-shell.xml (xdg_surface description)"
+  },
+  {
+    "key": "xdg-shell/nested-grab-no-error",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-shell: a grab under a parent popup without a grab raises no error",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/grab-child-key.wlfz"
+    ],
+    "observed": "The child uses a received key-press serial on the requested seat. Its parent made no grab request. Two roundtrips complete without a protocol error.",
+    "expected": "A protocol error. The XML leaves its identity open.",
+    "xml": "If the parent is a popup that did not take an explicit grab, an error will be raised.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.grab)"
+  },
+  {
+    "key": "xdg-shell/pending-buffer-base",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-shell: base creation accepts a pending non-null buffer attachment",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/pending-buffer-base.wlfz"
+    ],
+    "observed": "The client attaches a buffer, skips the commit, creates an XDG base, and completes both roundtrips without error.",
+    "expected": "A protocol error for an attached buffer, including before a commit.",
+    "xml": "Creating an xdg_surface from a wl_surface which has a buffer attached or committed is a client error, and any attempts by a client to attach or manipulate a buffer prior to the first xdg_surface.configure call must also be treated as errors.",
+    "xml_ref": "xdg-shell.xml (xdg_surface description)"
+  },
+  {
+    "key": "xdg-shell/role-change-recreated-base",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-shell: a new base is created for a permanently roled surface",
+    "severity": "medium",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/role-permanence.wlfz",
+      "targeted/role-switch.wlfz"
+    ],
+    "observed": "After destroying a toplevel and its base, a second base on the same core surface survives two roundtrips. A follow-up receives the initial configure for a popup on such a base.",
+    "expected": "The core surface retains the toplevel role. The second get_xdg_surface raises a role error.",
+    "xml": "It is illegal to create an xdg_surface for a wl_surface which already has an assigned role and this will result in a role error. / Destroying the role object does not remove the role from the wl_surface, but it may stop the wl_surface from \"playing the role\".",
+    "xml_ref": "xdg-shell.xml (xdg_wm_base.get_xdg_surface) and wayland.xml (wl_surface roles)"
+  },
+  {
+    "key": "xdg-shell/sibling-topmost",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-shell: destroying an older active sibling popup raises no topmost error",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/sibling-order.wlfz"
+    ],
+    "observed": "Two siblings of the same toplevel complete their configure and buffered-commit handshakes. The newer popup is live when the older popup is destroyed, and two roundtrips complete without error.",
+    "expected": "The older popup is below its sibling and its destructor raises xdg_wm_base.not_the_topmost_popup.",
+    "xml": "A newly created xdg_popup will be stacked on top of all previously created xdg_popup surfaces associated with the same xdg_toplevel. / If this xdg_popup is not the \"topmost\" popup, the xdg_wm_base.not_the_topmost_popup protocol error will be sent.",
+    "xml_ref": "xdg-shell.xml (xdg_popup description and xdg_popup.destroy)"
+  },
+  {
+    "key": "xdg-shell/topmost-on-first-map",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the mapping stack for a constructed but uncommitted sibling is unclear",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/map-older-sibling.wlfz"
+    ],
+    "observed": "An older popup commits its first non-null buffer after a newer sibling is constructed but before the newer one commits. Subsequent roundtrips complete.",
+    "expected": "Clarify which siblings contribute to the first-map topmost check and specify how the client can observe a deferred map.",
+    "xml": "the client tried to map or destroy a non-topmost popup",
+    "xml_ref": "xdg-shell.xml (xdg_wm_base.error.not_the_topmost_popup and xdg_popup description)"
+  },
+  {
+    "key": "xdg-shell/grab-after-unmap",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the grab deadline across a popup unmap is unclear",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/grab-after-unmap.wlfz"
+    ],
+    "observed": "A popup maps, unmaps by committing a null buffer, and requests a grab with a newly received key-press serial. Two roundtrips complete without error.",
+    "expected": "Clarify whether invalid_grab applies after any historical map or only after the current cycle maps.",
+    "xml": "tried to grab after being mapped",
+    "xml_ref": "xdg-shell.xml (xdg_popup.error.invalid_grab)"
+  },
+  {
+    "key": "xdg-shell/unmapped-toplevel-configure",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: initial configure has no deadline under an unmapped toplevel",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/unmapped-parent.wlfz",
+      "targeted/unmapped-parent-then-map.wlfz"
+    ],
+    "observed": "A child remains unconfigured through syncs and a 100 ms wait while its toplevel is unmapped. The follow-up records popup_done after the toplevel maps.",
+    "expected": "Specify whether an unmapped parent may defer the initial configure and what happens to the pending reply on dismissal.",
+    "xml": "The compositor will reply with initial wl_surface state such as wl_surface.preferred_buffer_scale followed by an xdg_surface.configure event.",
+    "xml_ref": "xdg-shell.xml (xdg_surface initial commit)"
+  },
+  {
+    "key": "xdg-shell/dismissed-parent-grab",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: admission and dismissal timing are unresolved in the dismissed-parent probe",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/grab-child-after-dismiss.wlfz"
+    ],
+    "observed": "P requests a grab, maps, and receives popup_done. Q requests a grab with a fresh key serial. Q receives neither popup_done nor an error through two syncs. The trace leaves P's grab admission unobserved.",
+    "expected": "Dismiss Q immediately if P was a grabbing popup already dismissed. The trace does not establish that antecedent or an observation deadline for an immediate dismissal.",
+    "xml": "If the parent is a grabbing popup which has already been dismissed, this popup will be immediately dismissed.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.grab)"
+  },
+  {
+    "key": "xdg-shell/cyclic-parent",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: constructor-time rejection of a popup's own base is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/self-parent.wlfz"
+    ],
+    "observed": "get_popup names its receiver base as parent and completes the roundtrip without error or a popup event.",
+    "expected": "Specify whether a cyclic parent must raise invalid_popup_parent at construction, before the mapped-parent precondition applies.",
+    "xml": "The parent of an xdg_popup must be mapped (see the xdg_surface description) before the xdg_popup itself.",
+    "xml_ref": "xdg-shell.xml (xdg_surface.get_popup and xdg_popup description)",
+    "known": "wlr/15"
+  },
+  {
+    "key": "xdg-shell/grab-again",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: a repeated pre-map grab has no specified response",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/grab-again.wlfz",
+      "targeted/grab-repeat-key.wlfz"
+    ],
+    "observed": "The original program is skipped. The keyboard control sends two grabs with an observed key-press serial before the initial commit. Both roundtrips complete without an error or popup_done.",
+    "expected": "Specify whether repeating an admitted grab is idempotent, invalid, or replaces the existing grab.",
+    "xml": "This request makes the created popup take an explicit grab.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.grab)",
+    "known": "wlr/1"
+  },
+  {
+    "key": "xdg-shell/initial-reposition",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the response to a reposition before mapping is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/initial-reposition.wlfz",
+      "targeted/reposition-before-map.wlfz"
+    ],
+    "observed": "The original program is skipped. The control repositions before its first buffered commit and receives repositioned(7) and both configure events.",
+    "expected": "Specify whether the compositor defers, ignores, or errors on a reposition before mapping.",
+    "xml": "Reposition an already-mapped popup.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.reposition)",
+    "known": "wlr/2"
+  },
+  {
+    "key": "xdg-shell/buffered-base-error-identity",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the buffered base constructor error has no named identity",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/current-buffer-base.wlfz"
+    ],
+    "observed": "The committed-buffer probe reports xdg_wm_base.invalid_popup_parent (3) while creating the base.",
+    "expected": "Name the reporting object and error code for a buffer attached before creating the base.",
+    "xml": "Creating an xdg_surface from a wl_surface which has a buffer attached or committed is a client error, and any attempts by a client to attach or manipulate a buffer prior to the first xdg_surface.configure call must also be treated as errors.",
+    "xml_ref": "xdg-shell.xml (xdg_surface description)"
+  },
+  {
+    "key": "xdg-shell/second-base",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: a second live, roleless XDG base has no specified response",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/second-base.wlfz"
+    ],
+    "observed": "After creating a roleless XDG base, a second base constructor for the same core surface reports xdg_wm_base.role (0).",
+    "expected": "Specify whether two bases can coexist and which error applies if the second constructor is invalid.",
+    "xml": "Creating an xdg_surface does not set the role for a wl_surface.",
+    "xml_ref": "xdg-shell.xml (xdg_surface description)"
+  },
+  {
+    "key": "xdg-shell/base-only-destroy",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: destruction order for a roleless XDG base and its core surface is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/live-base-only.wlfz"
+    ],
+    "observed": "Destroying the core surface while a roleless base remains live reports code 4 on an unidentified, retired proxy.",
+    "expected": "Specify whether the base must be destroyed first and what happens to a live base if the underlying surface is destroyed.",
+    "xml": "When a client wants to destroy a wl_surface, they must destroy this role object before the wl_surface, otherwise a defunct_role_object error is sent.",
+    "xml_ref": "wayland.xml (wl_surface roles)"
+  },
+  {
+    "key": "xdg-shell/roleless-popup-parent",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the popup parent argument's live role requirement is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/roleless-parent.wlfz",
+      "targeted/destroyed-role-parent.wlfz"
+    ],
+    "observed": "A parent that never had a role triggers xdg_wm_base.invalid_popup_parent (3). A parent that had a role and whose role object was destroyed survives two roundtrips.",
+    "expected": "Specify whether a parent argument must have a live role object or only a previously assigned role.",
+    "xml": "A role must be assigned before any other requests are made to the xdg_surface object.",
+    "xml_ref": "xdg-shell.xml (xdg_surface description and xdg_surface.get_popup)"
+  },
+  {
+    "key": "xdg-shell/missing-extension-parent-error",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: a missing extension-supplied popup parent has no named error identity",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/missing-parent.wlfz"
+    ],
+    "observed": "The first empty commit without an extension-supplied parent reports xdg_surface.not_constructed (1).",
+    "expected": "Name the required error and receiving object when the initial commit deadline for supplying the extension parent is missed.",
+    "xml": "If null is passed as a parent, a parent surface must be specified using some other protocol, before committing the initial state.",
+    "xml_ref": "xdg-shell.xml (xdg_surface.get_popup)"
+  },
+  {
+    "key": "xdg-shell/unmapped-popup-parent-commit",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the first buffered commit under an unmapped popup parent has no specified response",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/unmapped-popup-parent.wlfz"
+    ],
+    "observed": "The child of an unmapped popup receives and acknowledges its initial configure, and its buffered commit survives both roundtrips. The trace does not establish whether the child became mapped.",
+    "expected": "Specify whether that commit fails, waits, or succeeds while mapping remains inhibited.",
+    "xml": "The parent of an xdg_popup must be mapped (see the xdg_surface description) before the xdg_popup itself.",
+    "xml_ref": "xdg-shell.xml (xdg_popup description)"
+  },
+  {
+    "key": "xdg-shell/popup-parent-ends",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: child dismissal after parent destruction or unmapping is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/parent-teardown.wlfz",
+      "targeted/parent-unmap.wlfz"
+    ],
+    "observed": "Destroying or unmapping the toplevel sends its child's popup_done and leaves the connection running.",
+    "expected": "Specify the required effect and ordering for live children when a parent is destroyed or unmapped, and the effect of later requests involving the old parent.",
+    "xml": "The parent of an xdg_popup must be mapped (see the xdg_surface description) before the xdg_popup itself.",
+    "xml_ref": "xdg-shell.xml (xdg_popup description and xdg_toplevel.destroy)"
+  },
+  {
+    "key": "xdg-shell/grab-non-head",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the response to a grab outside the current seat's popup chain is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/grab-sibling-key.wlfz",
+      "targeted/grab-with-child.wlfz"
+    ],
+    "observed": "The sibling-grab sequence with a real key serial completes without error or popup_done. An ancestor-grab sequence with serial zero reports xdg_wm_base.not_the_topmost_popup (2). Neither trace confirms that two sibling grabs coexist.",
+    "expected": "Specify whether only direct children of the current grabbing popup may grab, which seat counts, and how other requests are handled.",
+    "xml": "If the parent is another xdg_popup it means that the popups are nested, with this popup now being the topmost popup.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.grab)"
+  },
+  {
+    "key": "xdg-shell/missing-parent-grab-error-identity",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: a nested grab under a nongrabbing parent has no named error identity",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/grab-child-key.wlfz"
+    ],
+    "observed": "The probe completes with no error. Its separate missing-error deviation is nested-grab-no-error.",
+    "expected": "Name the receiving object and code of the mandatory error.",
+    "xml": "If the parent is a popup that did not take an explicit grab, an error will be raised.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.grab)"
+  },
+  {
+    "key": "xdg-shell/null-parent-grab",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the response to a grab before an extension parent is set is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/null-parent-grab.wlfz"
+    ],
+    "observed": "A null-parent popup requests a grab with serial zero before an extension parent is supplied. Two roundtrips complete without error or popup_done.",
+    "expected": "Specify whether the extension parent must be set before the grab and how a request sent too early is handled.",
+    "xml": "The parent of a grabbing popup must either be an xdg_toplevel surface or another xdg_popup with an explicit grab.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.grab)"
+  },
+  {
+    "key": "xdg-shell/invalid-grab-serial",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the response to an invalid or stale grab serial is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/grab-stale-serial.wlfz"
+    ],
+    "observed": "A popup sends grab with serial zero and no observed input event. Two roundtrips complete without error or popup_done.",
+    "expected": "Specify when an invalid, stale, reused, or other-seat serial must trigger popup_done, a protocol error, or no response.",
+    "xml": "This request must be used in response to some sort of user action like a button press, key press, or touch down event. The serial number of the event should be passed as 'serial'.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.grab)"
+  },
+  {
+    "key": "xdg-shell/dismissed-popup-requests",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the effect of nondestructor requests after popup dismissal is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/clicked-away-commit.wlfz",
+      "targeted/clicked-away-grab.wlfz",
+      "targeted/clicked-away-reposition.wlfz",
+      "targeted/dismissed-requests.wlfz"
+    ],
+    "observed": "After popup_done, separate commit, grab, and reposition probes survive their roundtrips without fresh popup events. The grab uses serial zero.",
+    "expected": "Specify whether the popup is inert until destroy and whether underlying surface commits can restart configuration.",
+    "xml": "The popup_done event is sent out when a popup is dismissed by the compositor. The client should destroy the xdg_popup object at this point.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.popup_done)"
+  },
+  {
+    "key": "xdg-shell/degenerate-anchor",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: non-zero positioner anchor rectangle is ambiguous",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/zero-height-anchor.wlfz",
+      "targeted/zero-anchor.wlfz",
+      "targeted/reposition-degenerate-anchor.wlfz"
+    ],
+    "observed": "A 10×0 anchor survives construction, a 0×0 anchor reports xdg_wm_base.invalid_positioner (5), and a 1×0 anchor receives repositioned(41) and configure events.",
+    "expected": "Specify whether a non-zero anchor rectangle requires positive area or at least one nonzero dimension.",
+    "xml": "For an xdg_positioner object to be considered complete, it must have a non-zero size set by set_size, and a non-zero anchor rectangle set by set_anchor_rect.",
+    "xml_ref": "xdg-shell.xml (xdg_positioner description)"
+  },
+  {
+    "key": "xdg-shell/anchor-area-assumption",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "xdg-shell: the pilot model treated a one-zero-dimension anchor as incomplete",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/zero-height-anchor.wlfz",
+      "targeted/reposition-degenerate-anchor.wlfz"
+    ],
+    "observed": "The pilot model predicted rejection based on zero area. The recorded construction and reposition requests with one nonzero dimension were processed.",
+    "expected": "Preserve the mandatory rejection of the 0×0 control and leave one-zero-dimension anchors open pending clarification. The current model implements this distinction.",
+    "xml": "For an xdg_positioner object to be considered complete, it must have a non-zero size set by set_size, and a non-zero anchor rectangle set by set_anchor_rect.",
+    "xml_ref": "xdg-shell.xml (xdg_positioner description)"
+  },
+  {
+    "key": "xdg-shell/popup-reconfigure-after-unmap",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: the role configure limit across an unmap is unclear",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/popup-remap-v2.wlfz",
+      "targeted/popup-remap.wlfz"
+    ],
+    "observed": "A retained nonreactive popup role gets another xdg_popup.configure and xdg_surface.configure after unmapping and repeating the empty initial commit, at versions 2 and 5.",
+    "expected": "Specify which role events accompany the new base configure and whether the role configure limit is per map cycle or per role object.",
+    "xml": "For version 2 or older, the configure event for an xdg_popup is only ever sent once for the initial configuration. / A newly-unmapped surface is considered to have met condition (1) out of the 3 required conditions for mapping a surface if its role surface has not been destroyed, i.e. the client must perform the initial commit again before attaching a buffer.",
+    "xml_ref": "xdg-shell.xml (xdg_popup.configure and xdg_surface description)"
+  },
+  {
+    "key": "xdg-shell/constructor-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: overlapping popup-constructor errors have no specified precedence",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [],
+    "observed": "Three Lean-reachable model prefixes independently overlap an incomplete positioner, a live role object, or a different permanent role. The combined cases have model witnesses and no recorded compositor result.",
+    "expected": "Specify the error order or permit either identity when multiple fatal constructor preconditions hold.",
+    "xml": "Passing an incomplete xdg_positioner object when positioning a surface raises an invalid_positioner error. / Surface was already constructed / given wl_surface has another role",
+    "xml_ref": "xdg-shell.xml (xdg_positioner description, xdg_surface.error.already_constructed, and xdg_wm_base.error.role)"
+  },
+  {
+    "key": "xdg-shell/teardown-orphaned-role-projection",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "xdg-shell: generic role projection can orphan a live toplevel in the model",
+    "severity": "low",
+    "area": [
+      "xdg-shell"
+    ],
+    "programs": [],
+    "observed": "The checked typed prefix clears the role link, retires the role's base, then rejects the only scoped destructor with wl_display.invalid_object.",
+    "expected": "Keep the live XDG role link until the XDG role object is retired.",
+    "xml": "An xdg_surface must only be destroyed after its role object has been destroyed, otherwise a defunct_role_object error is raised.",
+    "xml_ref": "xdg-shell.xml (xdg_surface.destroy)"
+  },
+  {
+    "key": "xdg-shell/attach-offset-configure-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: early attachment and core offset require different reporters",
+    "severity": "low",
+    "area": [
+      "xdg-shell",
+      "wl_surface"
+    ],
+    "programs": [],
+    "observed": "The checked model prefix enables both fatal guards on the same attachment.",
+    "expected": "Specify the reporting interface when an attachment violates both requirements.",
+    "xml": "When the bound wl_surface version is 5 or higher, passing any non-zero x or y is a protocol violation, and will result in an 'invalid_offset' error being raised.",
+    "xml_ref": "wayland.xml (wl_surface.attach); xdg-shell.xml (xdg_surface description)"
+  },
+  {
+    "key": "xdg-shell/undefined-anchor-value",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: undefined anchor enum has no specified disposition",
+    "severity": "low",
+    "area": ["xdg-shell"],
+    "programs": ["programs-all/00868.wlfz"],
+    "observed": "Connection c0 sends anchor 42 and reports xdg_positioner.invalid_input (0) at the following roundtrip.",
+    "expected": "Specify how to handle an anchor outside the enum. The model leaves the outcome open.",
+    "xml": "Defines the anchor point for the anchor rectangle.",
+    "xml_ref": "xdg-shell.xml (xdg_positioner.set_anchor)"
+  },
+  {
+    "key": "xdg-shell/unknown-constraint-adjustment-bits",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-shell: undefined adjustment bits have no specified disposition",
+    "severity": "low",
+    "area": ["xdg-shell"],
+    "programs": ["programs-all/00868.wlfz"],
+    "observed": "Connection c2 sends adjustment mask 999 and receives xdg_positioner.invalid_input (0).",
+    "expected": "Specify how to handle bits outside the constraint adjustment mask. The model leaves the outcome open.",
+    "xml": "The adjustment is set by constructing a bitmask describing the adjustment to be made when the surface is constrained on that axis.",
+    "xml_ref": "xdg-shell.xml (xdg_positioner.set_constraint_adjustment)"
+  }
 ]

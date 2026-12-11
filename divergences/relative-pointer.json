@@ -1,0 +1,15 @@
+[
+  {
+    "key": "relative-pointer/source-pointer-retirement",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "relative-pointer: event eligibility after releasing the source pointer is unspecified",
+    "severity": "low",
+    "area": ["relative-pointer", "seat"],
+    "programs": [],
+    "observed": "The archives contain no relative motion after a confirmed child construction or release of its source pointer.",
+    "expected": "Define whether the child can deliver relative motion after release of the constructor's wl_pointer and whether another live pointer of that seat is required.",
+    "xml": "It shares the same focus as wl_pointer objects of the same seat and will only emit events when it has focus.",
+    "xml_ref": "relative-pointer-unstable-v1.xml (zwp_relative_pointer_v1.description)"
+  }
+]

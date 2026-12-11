@@ -1,0 +1,12 @@
+# wlfz v1
+# Model search explored 18 states for surface-destroy-before-role.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:surf
+req wm.get_xdg_surface new:base o:surf
+req base.get_toplevel new:role
+req surf.destroy
+roundtrip c0
+roundtrip c0
+# Target operation: 6

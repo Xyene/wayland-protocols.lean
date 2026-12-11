@@ -1,9 +1,26 @@
 #!/usr/bin/python3
 """Normalize one wlfz program and its replay result as JSON Lines.
 
-Record IDs and object arguments are run-local incarnation serials. `wire`
-is diagnostic metadata. `sync` denotes a confirmed explicit roundtrip.
-Implicit reads only contribute positive event evidence.
+`client` is the runner's name and `connection` identifies its incarnation by
+the zero-based connect operation. Object IDs and object arguments are run-local
+incarnation serials. `wire` is diagnostic metadata. When object reconstruction
+supplies it, `wire_provenance` says whether a log line anchors that number.
+`source_line` and `trace_row` are one-based positions in the program and saved
+client stderr, while `op` is zero-based. For a request or sync, `trace_row` may
+point to its operation header. For a decoded event it points to the delivery.
+
+`known` distinguishes observed evidence from placeholders and partial
+representations, including arrays whose logged size is known but whose payload
+is unavailable. An argument with value null can still be fully known. The
+optional `argument_sources` array locates delivered events used by references.
+`sent` records runner-side execution of client operations. An `unprojected`
+record is an executed request outside the replay interface selection. A `skipped`
+record carries a runner skip result. A timed-out roundtrip leaves `sent` unknown.
+
+`sync` denotes a confirmed explicit roundtrip, and `capture_complete` describes
+the available delivery history. Implicit reads contribute positive evidence of
+client delivery only. The order of server sends relative to client requests
+cannot be recovered from the order of deliveries.
 """
 
 import argparse
@@ -15,7 +32,7 @@ import math
 from pathlib import Path
 import re
 import sys
-import xml.etree.ElementTree as ET
+from typing import NamedTuple
 
 
 MASK = 0xffffffff
@@ -30,6 +47,12 @@ TOKEN = re.compile(r'(?:"(?:[^"\\]|\\.)*"|[^" \t\r\v\f])+')
 ESCAPE = re.compile(rb"\\(?:x([0-9a-fA-F]{2})|(.))")
 ESCAPES = {b"n": b"\n", b"r": b"\r", b"t": b"\t", b"0": b"\0"}
 MISSING = object()
+WIRE_MANIFEST = Path(__file__).resolve().parents[1] / "gen/wire-manifest.json"
+
+
+class TraceRow(NamedTuple):
+    index: int
+    text: str
 
 
 SURFACE_ROLE = {
@@ -83,36 +106,31 @@ class Message:
 
 
 @cache
-def protocol_metadata():
-    for directory in Path(__file__).resolve().parents:
-        root = directory / "protocols"
-        if (root / "wayland/wayland.xml").is_file():
-            break
-    else:
-        raise ValueError("cannot locate the workspace protocol XML")
+def protocol_metadata(path=WIRE_MANIFEST):
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    if manifest.get("format") != 1:
+        raise ValueError(f"{path}: unsupported wire manifest format")
     requests, events = {}, {}
-    for path in sorted(root.rglob("*.xml"), key=lambda p: ("stable" in p.parts, p)):
-        # Prefer stable signatures where old XML reuses an interface name
-        # (notably xdg-shell v5's incompatible xdg_surface and xdg_popup).
-        for iface in ET.parse(path).getroot().findall("interface"):
-            name = iface.attrib["name"]
-            for tag, table in (("request", requests), ("event", events)):
-                table[name] = tuple(
-                    Message(msg.attrib["name"], tuple(
-                        Arg(arg.attrib["name"], arg.attrib["type"], arg.get("interface"),
-                            arg.get("allow-null") == "true")
-                        for arg in msg.findall("arg")
-                    ), msg.get("type") == "destructor")
-                    for msg in iface.findall(tag)
-                )
+    for name, iface in manifest["interfaces"].items():
+        for key, table in (("requests", requests), ("events", events)):
+            messages = []
+            for opcode, msg in enumerate(iface[key]):
+                if msg["opcode"] != opcode:
+                    raise ValueError(f"{path}: {name} {key} has an unexpected opcode at index {opcode}")
+                args = tuple(Arg(a["name"], a["type"], a["interface"], a["nullable"])
+                             for a in msg["args"])
+                messages.append(Message(msg["name"], args, msg["destructor"]))
+            table[name] = tuple(messages)
     return requests, events
+
+
+class RecordingMismatch(ValueError):
+    """The recorded operation headers describe a different program."""
 
 
 def source_ops(path, total):
     ops = []
     for line_no, line in enumerate(path.read_text(encoding="utf-8", errors="surrogateescape").split("\n"), 1):
-        if len(ops) == total:
-            break  # a parse_error may have stopped on a malformed next line
         tokens = []
         for match in TOKEN.finditer(line):
             if match[0].startswith("#"):
@@ -121,7 +139,7 @@ def source_ops(path, total):
         if tokens:
             ops.append((line_no, tokens))
     if len(ops) != total:
-        raise ValueError(f"result expects {total} ops but program has {len(ops)}")
+        raise RecordingMismatch(f"result expects {total} ops but program has {len(ops)}")
     return ops
 
 
@@ -169,6 +187,15 @@ def display_value(arg, value):
     return value
 
 
+def exact_event_argument(arg, value):
+    if arg.type in {"array", "fd", "fixed"}:
+        return False  # size, local descriptor number, or formatted decimal only
+    if arg.type == "string":
+        # The logger prints a bounded string and a placeholder for nullable strings.
+        return value is not None and len(value.encode("utf-8", "surrogateescape")) < 60 and "\ufffd" not in value
+    return True
+
+
 @dataclass(eq=False)
 class Object:
     client: "Client"
@@ -178,9 +205,11 @@ class Object:
     wire: int | None
     alive: bool = True
     events: dict = field(default_factory=dict)
+    event_origins: dict = field(default_factory=dict)
     uncertain_events: set = field(default_factory=set)
     seat: int | None = None
     global_key: int | None = None
+    wire_observed: bool = False
 
 
 @dataclass(eq=False)
@@ -201,6 +230,7 @@ class Client:
     registry: Object | None = None
     server_objects: dict = field(default_factory=lambda: defaultdict(list))
     last_serial: int | None = None
+    last_serial_origin: dict | None = None
 
     def allocate(self):
         if self.partial_read and self.pending:
@@ -238,13 +268,15 @@ class Client:
 
 
 class Replay:
-    def __init__(self, metadata, result, ops, groups, first, disabled, trace_incomplete, interfaces):
+    def __init__(self, metadata, result, ops, groups, headers, first, disabled,
+                 trace_incomplete, interfaces):
         self.requests, events = metadata
         self.named_requests = self.index_messages(self.requests)
         self.events = self.index_messages(events)
         self.result = result
         self.ops = ops
         self.groups = groups
+        self.headers = headers
         self.first = first
         self.disabled = disabled
         self.trace_incomplete = trace_incomplete
@@ -262,6 +294,7 @@ class Replay:
                 self.failures[item["op_index"], item["client"]] = kind, item
         self.total = len(ops)
         self.op = -1
+        self.trace_row = None
         self.sequence = 0
         self.reported = set()
 
@@ -273,7 +306,14 @@ class Replay:
         return iface in self.interfaces or modeled(iface)
 
     def emit(self, kind, client, **fields):
-        self.records.append(dict(kind=kind, op=self.op, client=client, **fields))
+        record = dict(kind=kind, op=self.op, client=client, **fields)
+        if c := self.clients.get(client):
+            record["connection"] = c.start
+        if 0 <= self.op < self.total:
+            record["source_line"] = self.ops[self.op][0]
+        if self.trace_row is not None:
+            record["trace_row"] = self.trace_row
+        self.records.append(record)
 
     def opaque(self, client, reason, *, category="resolution", **fields):
         candidates = [client] if client is not None else sorted(self.clients) or [None]
@@ -283,9 +323,9 @@ class Replay:
                 self.reported.add(key)
                 self.emit("opaque", name, reason=reason, category=category, **fields)
 
-    def new_object(self, client, iface, version, wire, alias=None):
+    def new_object(self, client, iface, version, wire, alias=None, *, wire_observed=False):
         self.sequence += 1
-        obj = Object(client, iface, version, self.sequence, wire)
+        obj = Object(client, iface, version, self.sequence, wire, wire_observed=wire_observed)
         client.objects.append(obj)
         if alias:
             self.aliases[alias] = obj
@@ -303,6 +343,8 @@ class Replay:
         matches = latest is not None and (iface is None or latest.iface == iface)
         if latest is not None and latest.alive:
             if matches:
+                if anchor:
+                    latest.wire_observed = True
                 return latest
             if not client.uncertain:
                 self.contradiction(client, "observed interface contradicts reconstructed allocation")
@@ -313,19 +355,25 @@ class Replay:
                       and (latest is None or o.serial > latest.serial)
                       and (iface is None or o.iface == iface) and (historical or o.alive)]
         if matches and historical and not unanchored and not client.incomplete_objects:
+            if anchor:
+                latest.wire_observed = True
             return latest
         if not anchor or client.incomplete_objects or wire >= SERVER_ID:
             return None
         if len(unanchored) == 1 and not (matches and historical):
             obj = unanchored[0]
             obj.wire = wire
+            obj.wire_observed = True
             return obj
         if not client.uncertain and not unanchored:
             self.contradiction(client, "observed wire ID contradicts reconstructed allocation")
         return None
 
-    def emit_object(self, kind, obj, **fields):
-        self.emit(kind, obj.client.name, id=obj, iface=obj.iface, **fields)
+    def emit_object(self, kind, obj, *, known_args=None, **fields):
+        known = dict(id=True, iface=True)
+        if known_args is not None:
+            known["args"] = known_args
+        self.emit(kind, obj.client.name, id=obj, iface=obj.iface, known=known, **fields)
 
     def observe_event(self, trace):
         name, iface, wire, event, text = trace.groups()
@@ -341,14 +389,18 @@ class Replay:
             self.lost_event(name, f"{iface}.{event}: {exc}")
             return
         obj = self.resolve_wire(c, wire, iface, historical=True, anchor=True)
+        origin = {"trace_row": self.trace_row, "op": self.op, "id": obj.serial if obj else None,
+                  "iface": iface, "name": event}
         if obj is not None:
             obj.events[event] = tuple(zip(msg.args, values))
+            obj.event_origins[event] = origin
             obj.uncertain_events.discard(event)
         else:
             # A later $ev might refer to this event, not the preceding value.
             for candidate in c.objects:
                 if candidate.iface == iface:
                     candidate.events.pop(event, None)
+                    candidate.event_origins.pop(event, None)
                     candidate.uncertain_events.add(event)
         if obj is not None and obj is c.registry:
             if event == "global":
@@ -356,11 +408,13 @@ class Replay:
             elif event == "global_remove":
                 c.globals.pop(values[0], None)
         args = []
-        for arg, value in zip(msg.args, values):
+        for i, (arg, value) in enumerate(zip(msg.args, values)):
             if arg.name == "serial" and arg.type in {"uint", "int"}:
                 c.last_serial = value & MASK
+                c.last_serial_origin = {**origin, "argument": i}
             if arg.type == "new_id" and value:
-                child = self.new_object(c, arg.iface or "?", obj.version if obj else None, value)
+                child = self.new_object(c, arg.iface or "?", obj.version if obj else None, value,
+                                        wire_observed=True)
                 seq = c.server_objects[child.iface]
                 if not c.missing_history:
                     for alias in (f"{child.iface}_{len(seq)}", f"{name}_{child.iface}_{len(seq)}"):
@@ -371,13 +425,23 @@ class Replay:
                 args.append(self.resolve_wire(c, value, arg.iface, historical=True, anchor=True) or MISSING)
             else:
                 args.append(display_value(arg, value))
-        if self.modeled(iface):
+        if self.modeled(iface) or (iface, event) == ("wl_display", "delete_id"):
+            fields = {"direction": "server", "wire": wire, "name": event,
+                      "args": [None if a is MISSING else a for a in args]}
+            known_args = [a is not MISSING and exact_event_argument(meta, value)
+                          for a, meta, value in zip(args, msg.args, values)]
             if obj is None:
-                self.opaque(name, f"unmatched event source {iface}#{wire}.{event}")
+                self.opaque(name, f"unmatched event source {iface}#{wire}.{event}", **fields,
+                            id=None, iface=iface,
+                            known=dict(id=False, iface=True, wire=True, args=known_args))
             elif MISSING in args:
-                self.opaque(name, f"unresolved object argument for event {iface}#{wire}.{event}")
+                self.opaque(name, f"unresolved object argument for event {iface}#{wire}.{event}", **fields,
+                            id=obj, iface=iface,
+                            known=dict(id=True, iface=True, wire=True, args=known_args))
             else:
-                self.emit_object("event", obj, name=event, args=args, seat=obj.seat, version=obj.version)
+                self.emit_object("event", obj, **fields, known_args=known_args,
+                                 seat=obj.seat, version=obj.version, destroyed=not obj.alive,
+                                 order="delivery")
         if msg.destructor:
             if obj is not None:
                 c.retire(obj, received=True)
@@ -386,15 +450,17 @@ class Replay:
                 c.incomplete_objects = True
 
     def lost_event(self, name, reason):
-        self.opaque(name, reason, category="trace")
+        self.opaque(name, reason, category="trace", direction="server", capture_complete=False)
         for c in self.clients.values():
             if name is None or c.name == name:
                 c.last_serial = None
+                c.last_serial_origin = None
                 c.missing_history = True
                 c.incomplete_objects = True
                 c.uncertain = True
                 for obj in c.objects:
                     obj.events.clear()
+                    obj.event_origins.clear()
 
     def observe_failure(self, index, name):
         match = self.failures.pop((index, name), None)
@@ -408,19 +474,16 @@ class Replay:
             wire = item["object_id"]
             iface = item.get("interface") or ("wl_display" if wire == 1 else None)
             obj = self.resolve_wire(c, wire, iface, historical=True, anchor=iface is not None) if c else None
-            if obj is None:
-                if wire == 0 and iface is None:
-                    self.emit("error", name, id=None, wire=0, iface="?", code=item["code"], destroyed=True)
-                else:
-                    self.opaque(name, f"unmatched protocol error object {iface or '?'}#{wire}")
-                    self.emit("error", name, id=None, wire=wire, iface=iface or "?", code=item["code"])
-            else:
-                self.emit_object("error", obj, code=item["code"])
+            self.emit("error", name, id=obj, wire=wire, iface=iface or "?", code=item["code"],
+                      direction="server", order="delivery", terminal=True,
+                      destroyed=wire == 0 and iface is None, proxy_retired=obj is not None and not obj.alive,
+                      known=dict(id=obj is not None, iface=iface is not None, wire=wire != 0, code=True))
         else:
-            self.opaque(name, "connection failed: " + item["error"], category="trace")
+            self.opaque(name, "connection failed: " + item["error"], category="trace",
+                        direction="harness", capture_complete=False)
 
     def observe(self, lines):
-        for line in lines:
+        for self.trace_row, line in lines:
             if match := EVENT.fullmatch(line):
                 self.observe_event(match)
             elif match := ERROR.match(line) or DEAD.match(line):
@@ -428,6 +491,7 @@ class Replay:
             elif line.startswith("  [ev "):
                 match = re.match(r"  \[ev (c[0-3])\]", line)
                 self.lost_event(match[1] if match else None, f"incomplete event trace: {line.strip()}")
+        self.trace_row = None
         for index, name in list(self.failures):
             if index == self.op:
                 self.observe_failure(index, name)
@@ -442,8 +506,9 @@ class Replay:
         globals_for_iface = [(key, v) for key, (f, v) in client.globals.items() if f == iface]
         k = number(slot) if slot else 0
         predicted = client.allocate()
-        bound = next((m for line in lines if (m := BOUND.fullmatch(line))), None)
-        if bound is not None:
+        bound_line = next(((row, m) for row, line in lines if (m := BOUND.fullmatch(line))), None)
+        if bound_line is not None:
+            self.trace_row, bound = bound_line
             logged_iface, version, logged_alias, wire = bound.groups()
             if (logged_iface, logged_alias) != (iface, alias):
                 raise ValueError(f"op {self.op}: bind trace disagrees with program")
@@ -462,20 +527,27 @@ class Replay:
                     version = min(version, globals_for_iface[k][1])
                 else:
                     version = None
-        obj = self.new_object(client, iface, version, wire, alias)
+        obj = self.new_object(client, iface, version, wire, alias, wire_observed=bound_line is not None)
         if not client.missing_history and k < len(globals_for_iface):
             obj.global_key = globals_for_iface[k][0]
             if iface == "wl_seat":
                 obj.seat = obj.global_key
-        self.emit_bind(obj)
+        self.emit_bind(obj, client.registry)
 
-    def emit_bind(self, obj):
+    def emit_bind(self, obj, registry):
+        advertised = obj.client.globals.get(obj.global_key)
+        fields = dict(direction="client", sent=True, version=obj.version, seat=obj.seat,
+                      registry=registry.serial if registry else None,
+                      advertised_version=advertised[1] if advertised else None,
+                      **{"global": obj.global_key})
         if self.modeled(obj.iface):
             if obj.version is None:
-                self.opaque(obj.client.name, f"negotiated bind version unavailable for {obj.iface}")
+                self.opaque(obj.client.name, f"negotiated bind version unavailable for {obj.iface}",
+                            id=obj, iface=obj.iface, **fields)
             else:
-                self.emit_object("bind", obj, version=obj.version, seat=obj.seat,
-                                 **{"global": obj.global_key})
+                self.emit_object("bind", obj, **fields)
+        else:
+            self.emit_object("unprojected", obj, command="bind", **fields)
 
     def event_ref(self, expr):
         alias, event, slot = expr.rsplit(":", 1)[1].split(".")
@@ -491,6 +563,19 @@ class Replay:
         else:
             uncertain = any(c.missing_history for c in self.clients.values())
         return None, MISSING, obj, uncertain
+
+    def argument_source(self, c, token):
+        if token.endswith(":$serial"):
+            return c.last_serial_origin, c.last_serial is not None
+        _, value = token.split(":", 1)
+        if value.startswith(("$ev:", "$ev!:")):
+            arg, resolved, obj, uncertain = self.event_ref(value)
+            if arg is None:
+                return None, not uncertain
+            _, event, slot = value.rsplit(":", 1)[1].split(".")
+            origin = obj.event_origins[event]
+            return {**origin, "argument": number(slot)}, exact_event_argument(arg, resolved)
+        return None, True
 
     def argument(self, c, arg, token):
         _, value = token.split(":", 1)
@@ -569,7 +654,7 @@ class Replay:
         target, name = tokens[1].split(".")
         obj = self.aliases.get(target)
         if obj is None or self.clients.get(obj.client.name) is not obj.client or not obj.alive:
-            self.opaque(None, f"unresolved request target {target}.{name}")
+            self.opaque(None, f"unresolved request target {target}.{name}", direction="client", sent=True)
             for c in self.clients.values():
                 c.incomplete_objects = True
                 c.uncertain = True
@@ -577,11 +662,11 @@ class Replay:
         c, iface = obj.client, obj.iface
         msg = self.named_requests.get((iface, name))
         if msg is None or len(msg.args) != len(tokens) - 2:
-            self.opaque(c.name, f"unknown request signature {iface}.{name}")
+            self.opaque(c.name, f"unknown request signature {iface}.{name}", direction="client", sent=True)
             c.incomplete_objects = True
             c.uncertain = True
             return c
-        values, children = [], []
+        values, children, origins, known_args = [], [], [], []
         for arg, token in zip(msg.args, tokens[2:]):
             if arg.type == "new_id":
                 _, alias, *explicit = token.split(":")
@@ -589,8 +674,14 @@ class Replay:
                 version = obj.version if arg.iface else number(explicit[1])
                 children.append((len(values), alias, child_iface, version))
                 values.append(None)
+                origins.append(None)
+                known_args.append(True)
             else:
-                values.append(self.argument(c, arg, token))
+                value = self.argument(c, arg, token)
+                origin, exact = self.argument_source(c, token)
+                values.append(value)
+                origins.append(origin)
+                known_args.append(value is not MISSING and arg.type != "fd" and exact)
         for i, alias, child_iface, version in children:
             child = self.new_object(c, child_iface, version, c.allocate(), alias)
             if iface == "wl_seat" and child_iface in {"wl_pointer", "wl_keyboard", "wl_touch"}:
@@ -602,17 +693,35 @@ class Replay:
                 child.global_key = values[0]
                 if child.iface == "wl_seat":
                     child.seat = child.global_key
-            self.emit_bind(child)
-        elif self.modeled(iface):
+            self.emit_bind(child, obj)
+        else:
             effect = {"effect": EFFECT[iface, name]} if (iface, name) in EFFECT else {}
-            if MISSING in values:
-                self.opaque(c.name, f"unresolved argument for {iface}.{name}", **effect)
+            fields = dict(direction="client", sent=True, name=name, seat=obj.seat, version=obj.version,
+                          destructor=msg.destructor, args=[None if v is MISSING else v for v in values],
+                          **effect)
+            if any(origin is not None for origin in origins):
+                fields["argument_sources"] = origins
+            if (iface, name) == ("wl_fixes", "destroy_registry") and isinstance(values[0], Object):
+                registry = values[0]
+                if registry.iface == "wl_registry" and (registry.wire_observed or not c.uncertain):
+                    fields["registry_wire"] = registry.wire
+                fields["display"] = c.objects[0].serial
+            missing = [i for i, value in enumerate(values) if value is MISSING]
+            # The virtual keyboard adapter uses the format and projects out FD contents and size.
+            missing_only_keymap_size = (
+                (iface, name) == ("zwp_virtual_keyboard_v1", "keymap") and missing == [2]
+            )
+            if not self.modeled(iface):
+                self.emit_object("unprojected", obj, command="req", known_args=known_args, **fields)
+            elif missing and not missing_only_keymap_size:
+                self.opaque(c.name, f"unresolved argument for {iface}.{name}", id=obj, iface=iface,
+                            known=dict(id=True, iface=True, args=known_args), **fields)
             else:
-                self.emit_object("request", obj, name=name, args=values,
-                                 destructor=msg.destructor, seat=obj.seat, version=obj.version, **effect)
+                self.emit_object("request", obj, known_args=known_args, **fields)
         if msg.destructor:
             c.retire(obj)
-        if (iface, name) == ("wl_fixes", "destroy_registry") and isinstance(values[0], Object):
+        if ((iface, name) == ("wl_fixes", "destroy_registry") and isinstance(values[0], Object)
+                and values[0].iface == "wl_registry"):
             c.retire(values[0])
         return c
 
@@ -624,7 +733,8 @@ class Replay:
         else:
             obj = self.aliases.get(target)
             c = obj.client if obj else None
-        self.opaque(c.name if c else None, f"{command} bypasses typed protocol checks", category="raw")
+        self.opaque(c.name if c else None, f"{command} bypasses typed protocol checks", category="raw",
+                    direction="client", sent=True)
         if c is None:
             for client in self.clients.values():
                 client.incomplete_objects = True
@@ -654,7 +764,7 @@ class Replay:
         _, alias, expr = tokens
         arg, value, src, _ = self.event_ref(expr)
         c = self.clients.get(src.client.name) if src is not None else None
-        logged = next((m for line in lines if (m := NAMED.fullmatch(line))), None)
+        logged = next((m for _, line in lines if (m := NAMED.fullmatch(line))), None)
         obj = None
         if logged and c:
             obj = self.resolve_wire(c, int(logged[2]), logged[1], anchor=True)
@@ -665,9 +775,18 @@ class Replay:
         else:
             self.opaque(c.name if c else None, "could not identify renamed event object")
 
-    def operation(self, tokens, lines, last):
+    def operation(self, tokens, lines, last, suffix_missing):
         kind = tokens[0]
         skip = self.skipped.get(self.op)
+        self.trace_row = self.headers.get(self.op)
+        if skip:
+            skip_row = next((row for row, text in lines if text.strip() == f"-> {skip}"), self.trace_row)
+            client = self.operation_client(tokens)
+            self.trace_row = skip_row
+            target = tokens[1] if len(tokens) > 1 else None
+            self.emit("skipped", client, command=kind, target=target, reason=skip, direction="harness",
+                      sent=None if skip == "skip:rt_timeout" else False)
+            self.trace_row = self.headers.get(self.op)
         c = None
         sync = False
         callback = None
@@ -679,13 +798,15 @@ class Replay:
                        missing_history=prefix_lost or self.trace_incomplete,
                        incomplete_objects=self.trace_incomplete)
             self.clients[name] = c
-            self.new_object(c, "wl_display", 1, 1, f"{name}_display")
+            display = self.new_object(c, "wl_display", 1, 1, f"{name}_display")
             c.registry = self.new_object(c, "wl_registry", 1, 2, f"{name}_registry")
-            self.emit("connect", name)
+            self.emit("connect", name, direction="harness", display=display.serial, registry=c.registry.serial)
             if prefix_lost:
-                self.opaque(name, "stderr prefix lost; events from earlier ops not fully observed", category="trace")
+                self.opaque(name, "stderr prefix lost; events from earlier ops not fully observed",
+                            category="trace", boundary="prefix", capture_complete=False)
             if self.trace_incomplete:
-                self.opaque(name, "recorded event count does not match trace", category="trace")
+                self.opaque(name, "recorded event count does not match trace", category="trace",
+                            boundary="unknown", capture_complete=False)
             sync = True
             callback = self.begin_sync(c)
         elif kind in {"disconnect", "roundtrip"} and (not skip or skip == "skip:rt_timeout"):
@@ -703,9 +824,12 @@ class Replay:
             self.name(tokens, lines)
         elif kind == "dispatch" and not skip:
             c = self.clients[tokens[1]]
+        elif kind in {"ctl", "ipc", "x11"} and not skip:
+            self.emit("environment", None, command=kind, args=tokens[1:], direction="harness",
+                      reported_failure=self.op in self.result.get("ctl_failed", []))
         if c and kind in {"dispatch", "req", "raw", "rawreq"} and (
                 kind == "dispatch" or self.op < self.first or any(
-                    line.startswith(("    flush:", f"  [ev {c.name}]")) for line in lines)):
+                    line.startswith(("    flush:", f"  [ev {c.name}]")) for _, line in lines)):
             c.partial_read = bool(c.pending) or c.partial_read
         lock_poll = (kind in {"ctl", "ipc"} or (kind == "req" and c is not None and
                      tokens[1].endswith((".unlock_and_destroy", ".lock"))))
@@ -719,28 +843,49 @@ class Replay:
         else:
             final_lines = []
         self.observe(lines)
+        self.trace_row = self.headers.get(self.op)
         if sync and not c.dead:
             unconfirmed = (kind == "disconnect" or skip == "skip:rt_timeout" or
-                           (kind == "connect" and (any("registry roundtrip timed out" in ln for ln in lines)
-                            or (self.op < self.first and not any(EVENT.fullmatch(ln) for ln in lines)))) or
-                           (last and self.result.get("timeout")))
+                           (kind == "connect" and (any("registry roundtrip timed out" in ln for _, ln in lines)
+                            or (self.op < self.first and not any(EVENT.fullmatch(ln) for _, ln in lines)))) or
+                           (last and suffix_missing))
             if unconfirmed:
                 c.uncertain = True
-                self.opaque(c.name, f"{kind} sync has no confirmed completion", category="trace")
+                # Disconnect can follow positively observed traffic without a
+                # reported sync completion. It contributes no timing fence.
+                if kind != "disconnect":
+                    self.opaque(c.name, f"{kind} sync has no confirmed completion", category="trace",
+                                direction="harness", capture_complete=False)
             else:
                 c.finish_sync(callback)
-                if kind == "roundtrip" and self.op >= self.first and not self.trace_incomplete:
-                    self.emit("sync", c.name)
+                if kind == "roundtrip" and self.op in self.headers:
+                    self.emit("sync", c.name, direction="harness", processing_confirmed=True,
+                              capture_complete=not c.missing_history)
         if kind == "disconnect" and c is not None:
-            self.emit("disconnect", c.name)
+            self.emit("disconnect", c.name, direction="harness", explicit=True)
             del self.clients[c.name]
+        self.trace_row = None
         return final_lines
+
+    def operation_client(self, tokens):
+        kind = tokens[0]
+        if kind in {"bind", "bind!", "connect", "disconnect", "dispatch", "roundtrip", "sendsize"}:
+            return tokens[1]
+        if kind == "req":
+            obj = self.aliases.get(tokens[1].split(".", 1)[0])
+            return obj.client.name if obj else None
+        if kind in {"raw", "rawreq"}:
+            if kind == "raw" or "#" in tokens[1]:
+                return tokens[1].split("#", 1)[0]
+            obj = self.aliases.get(tokens[1])
+            return obj.client.name if obj else None
+        return None
 
     def split_final(self, lines, kind, client, lock_poll):
         # wlfz does not print a header for implicit final syncs. Split off
         # the tail where it cannot have come from the last source operation.
         # Otherwise preserve reception order in the last header's bucket.
-        for i, line in enumerate(lines):
+        for i, (_, line) in enumerate(lines):
             if match := ERROR.match(line) or DEAD.match(line):
                 if (self.total, match[1]) in self.failures:
                     return lines[:i], lines[i:]
@@ -751,20 +896,28 @@ class Replay:
                     return lines[:i], lines[i:]
         return lines, []
 
-    def run(self, reached):
+    def run(self, reached, suffix_missing):
         final_lines = []
         for self.op, (_, tokens) in enumerate(self.ops[:reached]):
-            final_lines = self.operation(tokens, self.groups.get(self.op, []), self.op == reached - 1)
+            final_lines = self.operation(tokens, self.groups.get(self.op, []),
+                                         self.op == reached - 1, suffix_missing)
         self.op = self.total
         live_at_end = sorted(self.clients.values(), key=lambda c: c.name)
         self.observe(final_lines)
         for c in live_at_end:
-            self.emit("disconnect", c.name)
+            if suffix_missing:
+                self.opaque(c.name, "stderr suffix lost; run completion unavailable", category="trace",
+                            boundary="suffix", capture_complete=False)
+            self.emit("disconnect", c.name, direction="harness", explicit=False,
+                      closure_known=not suffix_missing)
         for record in self.records:
             if isinstance(obj := record.get("id"), Object):
                 record["id"] = obj.serial
-                if obj.wire is not None:
+                if obj.wire is not None and "wire" not in record:
                     record["wire"] = obj.wire
+                    record["wire_provenance"] = "observed" if obj.wire_observed else "reconstructed"
+                if "known" in record:
+                    record["known"].setdefault("wire", obj.wire_observed)
             if "args" in record:
                 record["args"] = [arg.serial if isinstance(arg, Object) else arg for arg in record["args"]]
         return self.records
@@ -782,52 +935,58 @@ def read_run(path, program):
 
 def trace_groups(stderr, ops):
     groups = defaultdict(list)
+    headers = {}
     first = last = None
     prefix = []
-    for line in stderr.split("\n"):
+    footer = False
+    for row, line in enumerate(stderr.split("\n"), 1):
         if line.startswith("result: "):
+            footer = True
             break
         if header := HEADER.fullmatch(line):
             index, line_no, kind = int(header[1]), int(header[2]), header[3]
             if (index >= len(ops) or ops[index][0] != line_no or
                     ("ctl" if ops[index][1][0] == "ipc" else ops[index][1][0]) != kind or
                     (last is not None and last + 1 != index)):
-                raise ValueError(f"trace header disagrees with program: {line}")
+                raise RecordingMismatch(f"trace header disagrees with program: {line}")
             if first is None:
                 first = index
             last = index
+            headers[index] = row
         elif last is None:
-            prefix.append(line)
+            prefix.append(TraceRow(row, line))
         else:
-            groups[last].append(line)
+            groups[last].append(TraceRow(row, line))
     first = first if first is not None else len(ops)
     if first:
         groups[first - 1] = prefix
-    return groups, first, last
+    return groups, headers, first, last, footer
 
 
-def decode(program, rundir, interfaces=frozenset()):
+def decode(program, rundir, interfaces=frozenset(), manifest=WIRE_MANIFEST):
     result, stderr = read_run(rundir, program)
     if result.get("parse_error"):
         return []  # wlfz executes none of a partially parsed program
     ops = source_ops(program, result["ops_total"])
-    groups, first, last = trace_groups(stderr, ops)
+    groups, headers, first, last, footer = trace_groups(stderr, ops)
     if last is not None:
         reached = last + 1
     elif result["ops_executed"] + len(result.get("skipped", [])) == len(ops):
         reached = len(ops)
     else:
-        raise ValueError("no trace headers and no complete execution count")
-    if (not result.get("timeout") and not result.get("connect_failed") and
+        return [dict(kind="opaque", op=0, client=None, category="trace", capture_complete=False,
+                     reason="no trace headers and no complete execution count", boundary="unknown")]
+    if (footer and not result.get("timeout") and not result.get("connect_failed") and
             (reached != len(ops) or result["ops_executed"] + len(result.get("skipped", [])) != reached)):
         raise ValueError("operation count does not match complete run")
-    metadata = protocol_metadata()
-    event_count = sum(line.startswith("  [ev ") for lines in groups.values() for line in lines)
+    suffix_missing = not footer or reached != len(ops) or result.get("timeout") or result.get("connect_failed")
+    metadata = protocol_metadata(manifest)
+    event_count = sum(line.startswith("  [ev ") for lines in groups.values() for _, line in lines)
     trace_incomplete = first == 0 and event_count != result.get("events_received", event_count)
     disabled = set()
     while True:
-        replay = Replay(metadata, result, ops, groups, first, disabled, trace_incomplete, interfaces)
-        output = replay.run(reached)
+        replay = Replay(metadata, result, ops, groups, headers, first, disabled, trace_incomplete, interfaces)
+        output = replay.run(reached, suffix_missing)
         if replay.contradictions <= disabled:
             return output
         # Nothing inferred by the contradicted allocator is an ID anchor.
@@ -840,18 +999,20 @@ def main():
     parser.add_argument("program", type=Path)
     parser.add_argument("rundir", type=Path)
     parser.add_argument("--interface", action="append", default=[])
+    parser.add_argument("--wire-manifest", type=Path, default=WIRE_MANIFEST,
+                        help="use an explicitly selected alternate wire manifest")
     args = parser.parse_args()
     try:
-        sys.stdout.write(normalized(args.program, args.rundir, frozenset(args.interface)))
-    except (OSError, ValueError, KeyError, ET.ParseError) as exc:
+        sys.stdout.write(normalized(args.program, args.rundir, frozenset(args.interface), args.wire_manifest))
+    except (OSError, ValueError, KeyError) as exc:
         print(f"decode.py: {exc}", file=sys.stderr)
         return 1
     return 0
 
 
-def normalized(program, rundir, interfaces):
+def normalized(program, rundir, interfaces, manifest=WIRE_MANIFEST):
     return "".join(json.dumps(record, separators=(",", ":")) + "\n"
-                   for record in decode(program, rundir, interfaces))
+                   for record in decode(program, rundir, interfaces, manifest))
 
 
 if __name__ == "__main__":

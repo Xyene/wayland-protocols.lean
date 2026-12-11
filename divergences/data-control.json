@@ -1,0 +1,28 @@
+[
+  {
+    "key": "data-control/wlr-v1-used-source-code",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wlr-data-control: version 1 source reuse has no named error code",
+    "severity": "low",
+    "area": ["wlr-data-control"],
+    "programs": ["programs-all/01654.wlfz"],
+    "observed": "The version 1 device accepted the first clipboard set and raised protocol error code 1 on the second set using the same source.",
+    "expected": "Reuse must raise a fatal error. The XML should specify the error code for a version 1 device.",
+    "xml": "Attempting to use a previously used source is a protocol error.",
+    "xml_ref": "wlroots/wlr-data-control-unstable-v1.xml#zwlr_data_control_device_v1/request/set_selection and enum/error[@since='2']"
+  },
+  {
+    "key": "data-control/unlisted-mime-dispatch",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "data-control: receive forwards MIME types absent from the offer",
+    "severity": "low",
+    "area": ["ext-data-control", "wlr-data-control"],
+    "programs": ["programs-all/01661.wlfz", "programs-all/01760.wlfz"],
+    "observed": "The wlr offer advertised str0013 and prompted two source send events for text/plain. The ext offer advertised text/plain;charset=utf-8 and prompted a source send event for text/plain.",
+    "expected": "The XML should specify whether an active offer can request an unlisted MIME type and whether the compositor must forward or ignore that request.",
+    "xml": "To transfer the offered data, the client issues this request and indicates the MIME type it wants to receive.",
+    "xml_ref": "wlroots/wlr-data-control-unstable-v1.xml#zwlr_data_control_offer_v1/request/receive; wayland-protocols/staging/ext-data-control/ext-data-control-v1.xml#ext_data_control_offer_v1/request/receive"
+  }
+]

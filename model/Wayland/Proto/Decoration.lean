@@ -8,6 +8,8 @@ def xdgDecoration := "zxdg_toplevel_decoration_v1"
 def kdeManager := "org_kde_kwin_server_decoration_manager"
 def kdeDecoration := "org_kde_kwin_server_decoration"
 
+def interfaces : List String := [xdgManager, xdgDecoration, kdeManager, kdeDecoration]
+
 inductive Mode where
   | client | server
   deriving Repr, BEq, DecidableEq
@@ -166,20 +168,12 @@ def xdgError (id : Id) (e : Enum_error) : Decision Data :=
 def bufferedVersionOne (version : Nat) (s : Surface) : Bool :=
   version == 1 && (s.buffer || s.pendingBuffer == some true)
 
-def earlyBufferFault (d : Data) (surface : Id) : Option (Decision Data) := do
-  let (_, top) ← topBySurface d surface
-  let decoration ← top.decoration
-  if decoration.version == 1 && !decoration.configured then
-    -- “Any attempts by a client to attach or manipulate a buffer prior to the
-    -- first xdg_toplevel_decoration.configure event must also be treated as errors.”
-    some (xdgError decoration.id .unconfigured_buffer)
-  else none
+private def xdg (iface element quote : String) : XmlAnchor :=
+  ⟨"wayland-protocols/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml",
+    iface, element, quote⟩
 
-def orphanFault (d : Data) (top : Id) : Option (Decision Data) := do
-  -- “The xdg_toplevel_decoration object must be destroyed before its xdg_toplevel.”
-  let t ← d.tops.lookup top
-  let decoration ← t.decoration
-  some (xdgError decoration.id .orphaned)
+private def kde (iface element quote : String) : XmlAnchor :=
+  ⟨"wlroots/server-decoration.xml", iface, element, quote⟩
 
 private def gap (name : String) (requiresError := false) : Decision Data :=
   .gap {name := "decoration." ++ name, requiresError}
@@ -193,80 +187,275 @@ private def configureReply (id : Id) : Event :=
    coalesce := some s!"decoration.configure.{id}",
    description := "decoration mode request xdg_surface.configure"}
 
-private def setPreference (w : World Data) (topId : Id) (t : Toplevel) (d : Decoration)
-    (preference : Preference) : Decision Data :=
-  -- The same mode must not be sent successively. No error code is given.
-  if (match preference with | .mode _ => d.preference == some preference | .unset => false) then
-    gap "repeatXdgMode"
-  else
-    let next := topsPut w.data topId {t with decoration := some {d with preference := some preference}}
-    -- “After requesting a decoration mode, the compositor will respond by
-    -- emitting an xdg_surface.configure event.” The base protocol sequences
-    -- the first configure after the initial wl_surface.commit.
-    .accept (w.withData next) (if t.initialCommit then [configureReply t.base] else [])
+def earlyBufferClause : Clause Decoration (Decision Data) where
+  id := "zxdg_toplevel_decoration_v1.before_configure.unconfigured_buffer"
+  xml := xdg xdgManager "request/get_toplevel_decoration/description"
+    "any attempts by a client to attach or manipulate a buffer prior to the first xdg_toplevel_decoration.configure event must also be treated as errors."
+  phase := .state
+  guard := Guard.ofBool (fun d => d.version == 1 && !d.configured)
+  effect d := xdgError d.id .unconfigured_buffer
+
+def earlyBufferFault (d : Data) (surface : Id) : Option (Decision Data) := do
+  let (_, top) ← topBySurface d surface
+  let decoration ← top.decoration
+  if earlyBufferClause.test decoration then some (Decision.ofClause earlyBufferClause decoration)
+  else none
+
+def orphanClause : Clause Decoration (Decision Data) where
+  id := "zxdg_toplevel_decoration_v1.parent_destroy.orphaned"
+  xml := xdg xdgDecoration "description"
+    "The xdg_toplevel_decoration object must be destroyed before its xdg_toplevel."
+  phase := .state
+  guard := Guard.ofDecidable (fun _ => True)
+  effect d := xdgError d.id .orphaned
+
+def orphanFault (d : Data) (top : Id) : Option (Decision Data) := do
+  let t ← d.tops.lookup top
+  let decoration ← t.decoration
+  return Decision.ofClause orphanClause decoration
+
+structure Construction where
+  world : World Data
+  newId : Id
+  topId : Id
+  version : Nat
+  top : Toplevel
+  surface : Surface
+
+def duplicateClause : Clause Construction (Decision Data) where
+  id := "zxdg_decoration_manager_v1.get_toplevel_decoration.already_constructed"
+  xml := xdg xdgDecoration "enum/error/entry/already_constructed"
+    "xdg_toplevel already has a decoration object"
+  phase := .state
+  guard := Guard.ofBool (fun c => c.top.decoration.isSome)
+  effect c := match c.top.decoration with
+    | some existing => xdgError existing.id .already_constructed
+    | none => badObject
+
+def bufferedClause : Clause Construction (Decision Data) where
+  id := "zxdg_decoration_manager_v1.get_toplevel_decoration.buffered_v1"
+  xml := xdg xdgManager "request/get_toplevel_decoration/description"
+    "For objects of version 1, creating an xdg_toplevel_decoration from an xdg_toplevel which has a buffer attached or committed is a client error"
+  phase := .state
+  guard := Guard.ofBool (fun c => bufferedVersionOne c.version c.surface)
+  effect _ := gap "bufferedV1ConstructorRecipient" true
+
+def createClause : Clause Construction (Decision Data) where
+  id := "zxdg_decoration_manager_v1.get_toplevel_decoration.create"
+  xml := xdg xdgManager "request/get_toplevel_decoration/description"
+    "Create a new decoration object associated with the given toplevel."
+  phase := .effect
+  guard := Guard.ofBool (fun c => !duplicateClause.test c && !bufferedClause.test c)
+  effect c := .accept ((c.world.put c.newId (.foreign xdgDecoration)).withData
+    (topsPut c.world.data c.topId (c.top.create c.newId c.version)))
+
+private def resolveOpenClauses (overlap : String) (requiresError : Bool)
+    (clauses : List (Clause Context (Decision Data))) (context : Context) :
+    Option (Decision Data) :=
+  match Clause.active clauses .state [] context with
+  | [] => none
+  | [clause] => some (Decision.ofClause clause context)
+  | enabled => some ((gap overlap requiresError).withClauses (enabled.map (·.id)))
+
+def construct (context : Construction) : Decision Data :=
+  (resolveOpenClauses "constructorOverlap" true [duplicateClause, bufferedClause] context)
+    |>.getD (Decision.ofClause createClause context)
+
+def invalidModeClause : Clause (Id × Nat) (Decision Data) where
+  id := "zxdg_toplevel_decoration_v1.set_mode.invalid_mode"
+  xml := xdg xdgDecoration "request/set_mode/description"
+    "If an invalid mode is supplied by the client, the invalid_mode protocol error is raised by the compositor."
+  phase := .arguments
+  guard := Guard.ofBool (fun c => (Mode.ofWire c.2).isNone)
+  effect c := xdgError c.1 .invalid_mode
+
+structure PreferenceChange where
+  world : World Data
+  topId : Id
+  top : Toplevel
+  decoration : Decoration
+  preference : Preference
+
+def repeatModeClause : Clause PreferenceChange (Decision Data) where
+  id := "zxdg_toplevel_decoration_v1.set_mode.repeated_mode"
+  xml := xdg xdgDecoration "request/set_mode/description"
+    "Such clients are responsible for preventing configure loops and must make sure not to send multiple successive set_mode requests with the same decoration mode."
+  phase := .state
+  guard := Guard.ofBool fun c =>
+    match c.preference with
+    | .mode _ => c.decoration.preference == some c.preference
+    | .unset => false
+  effect _ := gap "repeatXdgMode"
+
+private def preferenceEffect (c : PreferenceChange) : Decision Data :=
+  let next := topsPut c.world.data c.topId
+    {c.top with decoration := some {c.decoration with preference := some c.preference}}
+  -- XDG shell sequences the first configure after initial wl_surface.commit.
+  .accept (c.world.withData next) (if c.top.initialCommit then [configureReply c.top.base] else [])
+
+def setPreferenceClause : Clause PreferenceChange (Decision Data) where
+  id := "zxdg_toplevel_decoration_v1.set_mode.prefer_mode"
+  xml := xdg xdgDecoration "request/set_mode/description"
+    "This informs the compositor that the client prefers the provided decoration mode."
+  phase := .effect
+  guard := Guard.ofBool fun c =>
+    match c.preference with
+    | .mode _ => !repeatModeClause.test c
+    | .unset => false
+  effect := preferenceEffect
+
+def unsetPreferenceClause : Clause PreferenceChange (Decision Data) where
+  id := "zxdg_toplevel_decoration_v1.unset_mode.clear_preference"
+  xml := xdg xdgDecoration "request/unset_mode/description"
+    "This informs the compositor that the client doesn't prefer a particular decoration mode."
+  phase := .effect
+  guard := Guard.ofBool (fun c => c.preference == .unset)
+  effect := preferenceEffect
+
+def setPreference (c : PreferenceChange) : Decision Data :=
+  match c.preference with
+  | .unset => Decision.ofClause unsetPreferenceClause c
+  | .mode _ =>
+    if repeatModeClause.test c then Decision.ofClause repeatModeClause c
+    else Decision.ofClause setPreferenceClause c
+
+private def bindXdg (w : World Data) (id version : Nat) (obj : Object) : Decision Data :=
+  .accept ((w.put id obj).withData
+    {w.data with managerVersions := (id, version) :: w.data.managerVersions})
+
+def destroyManagerClause : Clause (World Data × Id) (Decision Data) where
+  id := "zxdg_decoration_manager_v1.destroy.retire_manager"
+  xml := xdg xdgManager "request/destroy/description" "This doesn't destroy objects created with the manager."
+  phase := .effect
+  guard := Guard.ofDecidable (fun _ => True)
+  effect c := .accept ((c.1.kill c.2).withData
+    {c.1.data with managerVersions := c.1.data.managerVersions.filter (·.1 != c.2)})
+
+def destroyDecorationClause : Clause (World Data × Id × Id × Toplevel) (Decision Data) where
+  id := "zxdg_toplevel_decoration_v1.destroy.defer_client_mode"
+  xml := xdg xdgDecoration "request/destroy/description"
+    "Switch back to a mode without any server-side decorations at the next commit, unless a new xdg_toplevel_decoration is created for the surface first."
+  phase := .effect
+  guard := Guard.ofDecidable (fun _ => True)
+  effect c :=
+    let (world, id, topId, top) := c
+    .accept ((world.kill id).withData (topsPut world.data topId top.destroy))
+
+def bindKdeClause : Clause (World Data × Id × Object) (Decision Data) where
+  id := "org_kde_kwin_server_decoration_manager.bind.default_mode"
+  xml := kde kdeManager "event/default_mode/description" "This event is emitted directly after binding the interface."
+  phase := .effect
+  guard := Guard.ofDecidable (fun _ => True)
+  effect c :=
+    let (world, id, obj) := c
+    .accept (world.put id obj) [notice id kdeManager "default_mode"]
+
+structure LegacyConstruction where
+  world : World Data
+  id : Id
+  surface : Id
+
+def duplicateLegacyClause : Clause LegacyConstruction (Decision Data) where
+  id := "org_kde_kwin_server_decoration_manager.create.duplicate"
+  xml := kde kdeManager "request/create/description"
+    "When a client creates a server-side decoration object it indicates that it supports the protocol."
+  phase := .state
+  guard := Guard.ofBool (fun c => c.world.data.legacy.any (·.2.surface == c.surface))
+  effect _ := gap "duplicateKdeDecoration"
+
+def createLegacyClause : Clause LegacyConstruction (Decision Data) where
+  id := "org_kde_kwin_server_decoration_manager.create.initial_mode"
+  xml := kde kdeDecoration "event/mode/description" "This event is emitted directly after the decoration is created"
+  phase := .effect
+  guard := Guard.ofBool (fun c => !duplicateLegacyClause.test c)
+  effect c := .accept ((c.world.put c.id (.foreign kdeDecoration)).withData
+    (legacyPut c.world.data c.id {surface := c.surface, mode := c.world.data.kdeDefault}))
+    [notice c.id kdeDecoration "mode"]
+
+def releaseLegacyClause : Clause (World Data × Id) (Decision Data) where
+  id := "org_kde_kwin_server_decoration.release.retire"
+  xml := kde kdeDecoration "request/release/description" "release the server decoration object"
+  phase := .effect
+  guard := Guard.ofDecidable (fun _ => True)
+  effect c := .accept ((c.1.kill c.2).withData {c.1.data with legacy := c.1.data.legacy.filter (·.1 != c.2)})
+
+structure LegacyModeRequest where
+  world : World Data
+  id : Id
+  decoration : Legacy
+  mode : Nat
+
+def deadLegacyParentClause : Clause LegacyModeRequest (Decision Data) where
+  id := "org_kde_kwin_server_decoration.request_mode.dead_surface"
+  xml := kde kdeDecoration "request/request_mode/description" "The decoration mode the surface wants to use."
+  phase := .state
+  guard := Guard.ofBool (fun c => (c.world.surface c.decoration.surface).isNone)
+  effect _ := gap "kdeDeadSurface"
+
+def invalidLegacyModeClause : Clause LegacyModeRequest (Decision Data) where
+  id := "org_kde_kwin_server_decoration.request_mode.unknown_mode"
+  xml := kde kdeDecoration "enum/mode/description" "Possible values to use in request_mode and the event mode."
+  phase := .state
+  guard := Guard.ofDecidable (fun c => c.mode > 2)
+  effect _ := gap "invalidKdeMode"
+
+def acknowledgeLegacyClause : Clause LegacyModeRequest (Decision Data) where
+  id := "org_kde_kwin_server_decoration.request_mode.acknowledge"
+  xml := kde kdeDecoration "event/mode/description" "The server will acknowledge this by another event with the same mode."
+  phase := .effect
+  guard := Guard.ofBool (fun c => !deadLegacyParentClause.test c && !invalidLegacyModeClause.test c)
+  effect c := .accept c.world [notice c.id kdeDecoration "mode" (some c.mode)]
+
+def requestLegacyMode (context : LegacyModeRequest) : Decision Data :=
+  (resolveOpenClauses "kdeRequestModeOverlap" false
+    [deadLegacyParentClause, invalidLegacyModeClause] context)
+    |>.getD (Decision.ofClause acknowledgeLegacyClause context)
 
 def rules : Rules Data Op := fun s id obj action => do
   let w := s.world
   let d := w.data
   match obj, action with
   | .foreign "zxdg_decoration_manager_v1", .core (.bind _ version) =>
-    return .accept ((w.put id obj).withData
-      {d with managerVersions := (id, version) :: d.managerVersions})
+    return bindXdg w id version obj
   | .foreign "zxdg_decoration_manager_v1", .core .destroy =>
-    -- “This doesn't destroy objects created with the manager.”
-    return .accept ((w.kill id).withData
-      {d with managerVersions := d.managerVersions.filter (·.1 != id)})
+    return Decision.ofClause destroyManagerClause (w, id)
   | .foreign "zxdg_decoration_manager_v1", .protocol (.getToplevelDecoration newId topId) =>
     if !w.fresh newId || !(w.get topId).any (·.iface == "xdg_toplevel") then return badObject
     let some version := d.managerVersions.lookup id | return badObject
     let some top := d.tops.lookup topId | return badObject
     let some surface := w.surface top.surface | return badObject
-    -- “xdg_toplevel already has a decoration object.”
-    if let some existing := top.decoration then return xdgError existing.id .already_constructed
-    -- “For objects of version 1, creating ... from an xdg_toplevel which has
-    -- a buffer attached or committed is a client error.”
-    if bufferedVersionOne version surface then return gap "bufferedV1ConstructorRecipient" true
-    -- “For objects of version 2 or newer, creating ... is allowed.”
-    return .accept ((w.put newId (.foreign xdgDecoration)).withData
-      (topsPut d topId (top.create newId version)))
+    return construct ⟨w, newId, topId, version, top, surface⟩
   | .foreign "zxdg_toplevel_decoration_v1", .core .destroy =>
     let some (topId, top) := topByDecoration d id | return badObject
-    -- “Switch back to a mode without any server-side decorations at the next commit.”
-    return .accept ((w.kill id).withData (topsPut d topId top.destroy))
+    return Decision.ofClause destroyDecorationClause (w, id, topId, top)
   | .foreign "zxdg_toplevel_decoration_v1", .protocol (.setMode raw) =>
     let some (topId, top) := topByDecoration d id | return badObject
     let some decoration := top.decoration | return badObject
-    -- “If an invalid mode is supplied by the client, the invalid_mode protocol error is raised.”
-    let some mode := Mode.ofWire raw | return xdgError id .invalid_mode
-    return setPreference w topId top decoration (.mode mode)
+    let some mode := Mode.ofWire raw | return Decision.ofClause invalidModeClause (id, raw)
+    return setPreference ⟨w, topId, top, decoration, .mode mode⟩
   | .foreign "zxdg_toplevel_decoration_v1", .protocol .unsetMode =>
     let some (topId, top) := topByDecoration d id | return badObject
     let some decoration := top.decoration | return badObject
-    -- “This request has the same semantics as set_mode.”
-    return setPreference w topId top decoration .unset
+    return setPreference ⟨w, topId, top, decoration, .unset⟩
   | .foreign "org_kde_kwin_server_decoration_manager", .core (.bind ..) =>
-    -- “This event is emitted directly after binding the interface.”
-    return .accept (w.put id obj) [notice id kdeManager "default_mode"]
+    return Decision.ofClause bindKdeClause (w, id, obj)
   | .foreign "org_kde_kwin_server_decoration_manager", .protocol (.createLegacy newId surface) =>
     if !w.fresh newId || (w.surface surface).isNone then return badObject
-    -- “Create a server-side decoration object for a given surface.” No duplicate rule.
-    if d.legacy.any (·.2.surface == surface) then return gap "duplicateKdeDecoration"
-    -- “This event is emitted directly after the decoration is created” and
-    -- “this new object will be in the default mode until the first request_mode”.
-    return .accept ((w.put newId (.foreign kdeDecoration)).withData
-      (legacyPut d newId {surface, mode := d.kdeDefault}))
-      [notice newId kdeDecoration "mode"]
+    let context : LegacyConstruction := ⟨w, newId, surface⟩
+    if duplicateLegacyClause.test context then return Decision.ofClause duplicateLegacyClause context
+    return Decision.ofClause createLegacyClause context
   | .foreign "org_kde_kwin_server_decoration", .core .destroy =>
-    -- “release the server decoration object”
-    return .accept ((w.kill id).withData {d with legacy := d.legacy.filter (·.1 != id)})
+    return Decision.ofClause releaseLegacyClause (w, id)
   | .foreign "org_kde_kwin_server_decoration", .protocol (.requestMode mode) =>
     let some decoration := d.legacy.lookup id | return badObject
-    if (w.surface decoration.surface).isNone then return gap "kdeDeadSurface"
-    -- The KDE request has an unconstrained uint and documents modes 0 through 2.
-    if mode > 2 then return gap "invalidKdeMode"
-    -- “The server will acknowledge this by another event with the same mode.”
-    return .accept w [notice id kdeDecoration "mode" (some mode)]
+    return requestLegacyMode ⟨w, id, decoration, mode⟩
   | _, _ => none
+
+theorem rules_unowned {id : Id} (outside : interfaces.contains obj.iface = false) :
+    rules s id obj action = none := by
+  unfold rules
+  simp only [pure]
+  split <;> simp_all [interfaces, Object.iface, xdgManager, xdgDecoration, kdeManager, kdeDecoration]
 
 def step := Wayland.step rules
 
@@ -274,5 +463,7 @@ def observeLegacyMode (d : Data) (id : Id) (mode : Nat) : Data :=
   match d.legacy.lookup id with
   | some legacy => legacyPut d id {legacy with mode := some mode}
   | none => d
+
+#print axioms rules_unowned
 
 end Wayland.Decoration

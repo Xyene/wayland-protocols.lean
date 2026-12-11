@@ -1,0 +1,41 @@
+[
+  {
+    "key": "fractional-scale/orphan-event-lifetime",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "fractional-scale: preferred-scale lifetime after surface retirement is unspecified",
+    "severity": "low",
+    "area": ["fractional-scale"],
+    "programs": ["targeted/surface-timing/fractional-lifetime.wlfz"],
+    "observed": "The archived client destroys the manager, core surface and scale add-on before two successful syncs.",
+    "expected": "Specify whether surface retirement cancels future or pending preferred_scale events while the scale add-on is still live.",
+    "xml": "When this object is destroyed, preferred_scale events will no longer be sent.",
+    "xml_ref": "fractional-scale-v1.xml (wp_fractional_scale_v1.destroy)"
+  },
+  {
+    "key": "fractional-scale/suggestion-domain-and-timing",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "fractional-scale: preferred-scale bounds and delivery cadence are unspecified",
+    "severity": "low",
+    "area": ["fractional-scale"],
+    "programs": ["targeted/surface-timing/fractional-mapped.wlfz"],
+    "observed": "The archived mapped probe receives numerator 120 during the roundtrip after its initial buffered commit.",
+    "expected": "Clarify whether zero is a valid numerator and whether there is an initial delivery or repeated-value rule.",
+    "xml": "The sent scale is the numerator of a fraction with a denominator of 120.",
+    "xml_ref": "fractional-scale-v1.xml (wp_fractional_scale_v1.preferred_scale)"
+  },
+  {
+    "key": "fractional-scale/subsurface-rounding",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "fractional-scale: the XML leaves subsurface rounding to the implementation",
+    "severity": "low",
+    "area": ["fractional-scale"],
+    "programs": [],
+    "observed": "The protocol description specifies a rounding rule for toplevel size and leaves subsurface rounding undefined.",
+    "expected": "A portable prediction of subsurface position and size would require a common rounding rule.",
+    "xml": "The rounding algorithm for subsurface position and size is not defined.",
+    "xml_ref": "fractional-scale-v1.xml (protocol description)"
+  }
+]

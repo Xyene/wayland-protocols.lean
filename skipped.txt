@@ -1,2 +1,3 @@
+generated/xdg-shell/popup-reposition-unmapped.wlfz
 targeted/grab-again.wlfz
 targeted/initial-reposition.wlfz

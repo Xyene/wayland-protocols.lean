@@ -1,10 +1,17 @@
 #!/usr/bin/python3
-"""Generate the wire vocabulary, not the protocol state machine."""
+"""Generate Lean wire declarations and the decoder's versioned wire manifest."""
 import argparse
+from hashlib import sha256
+import json
 from pathlib import Path
+import sys
 import xml.etree.ElementTree as ET
 
-CORE_INTERFACES = ('wl_compositor', 'wl_surface', 'wl_seat')
+
+JOB = Path(__file__).resolve().parents[1]
+PROTOCOLS = JOB.parents[1] / 'protocols'
+SOURCES = JOB / 'gen/wire-sources.json'
+MANIFEST = JOB / 'gen/wire-manifest.json'
 
 
 def ident(name):
@@ -12,12 +19,105 @@ def ident(name):
     return f'«{name}»'
 
 
-def enum_name(name):
-    return 'Enum_' + name
-
-
 def value(raw):
     return int(raw, 16 if raw.lower().startswith('0x') else 10)
+
+
+def normalized_description(node):
+    fragments = [node.get('summary', '')]
+    description = node.find('description')
+    if description is not None:
+        fragments.extend([description.get('summary', ''), ''.join(description.itertext())])
+    return ' '.join(' '.join(fragments).split())
+
+
+def description_digest(node):
+    return sha256(normalized_description(node).encode()).hexdigest()
+
+
+def argument(arg):
+    return {
+        'name': arg.attrib['name'], 'type': arg.attrib['type'],
+        'interface': arg.get('interface'), 'enum': arg.get('enum'),
+        'nullable': arg.get('allow-null') == 'true',
+    }
+
+
+def message_schema(message, opcode):
+    return {
+        'name': message.attrib['name'], 'opcode': opcode,
+        'since': int(message.get('since', '1')),
+        'destructor': message.get('type') == 'destructor',
+        'args': [argument(arg) for arg in message.findall('arg')],
+        'description_sha256': description_digest(message),
+    }
+
+
+def enum_schema(enum):
+    since = int(enum.get('since', '1'))
+    return {
+        'name': enum.attrib['name'], 'since': since, 'bitfield': enum.get('bitfield') == 'true',
+        'description_sha256': description_digest(enum),
+        'entries': [{
+            'name': entry.attrib['name'], 'value': value(entry.attrib['value']),
+            'since': int(entry.get('since', since)), 'description_sha256': description_digest(entry),
+        } for entry in enum.findall('entry')],
+    }
+
+
+def interface_schema(interface, path):
+    return {
+        'xml': path, 'version': int(interface.attrib['version']),
+        'description_sha256': description_digest(interface),
+        'enums': [enum_schema(enum) for enum in interface.findall('enum')],
+        **{f'{kind}s': [message_schema(msg, opcode) for opcode, msg in enumerate(interface.findall(kind))]
+           for kind in ('request', 'event')},
+    }
+
+
+def workspace_path(path):
+    return path.resolve().relative_to(PROTOCOLS.resolve()).as_posix()
+
+
+def collect(xml, selected=(), preferred=(), overrides=()):
+    interfaces = {}
+    digests = {}
+    candidates = {}
+    for path in xml:
+        try:
+            name = workspace_path(path)
+        except ValueError:
+            # Explicit fixture XML may be outside the protocol directory.
+            name = path.as_posix()
+        data = path.read_bytes()
+        digests[name] = sha256(data).hexdigest()
+        for node in ET.fromstring(data).findall('interface'):
+            iface = node.attrib['name']
+            if not selected or iface in selected:
+                candidates.setdefault(iface, []).append((name, node))
+    for iface, options in candidates.items():
+        pin = [item for item in options if item[0] in overrides]
+        if not pin and len(options) > 1:
+            pin = [item for item in options if item[0] in preferred]
+        choices = pin or options
+        if len(choices) != 1:
+            raise ValueError(f'multiple definitions for {iface}: ' + ', '.join(path for path, _ in choices))
+        path, node = choices[0]
+        interfaces[iface] = interface_schema(node, path)
+    missing = set(selected) - interfaces.keys()
+    if missing:
+        raise ValueError('interfaces absent from input: ' + ', '.join(sorted(missing)))
+    if not interfaces:
+        raise ValueError('input has no interfaces')
+    return {'format': 1, 'source_sha256': digests, 'interfaces': interfaces}
+
+
+def manifest_text(manifest):
+    # Keep one entry per interface so individual protocol diffs stay local.
+    sources = json.dumps(manifest['source_sha256'], indent=2, sort_keys=True)
+    rows = [f'    {json.dumps(name)}: {json.dumps(iface, separators=(",", ":"), sort_keys=True)}'
+            for name, iface in sorted(manifest['interfaces'].items())]
+    return '{"format":1,\n "source_sha256":' + sources + ',\n "interfaces":{\n' + ',\n'.join(rows) + '\n }\n}\n'
 
 
 def emit(interfaces):
@@ -27,102 +127,159 @@ import Wayland.Wire.Types
 namespace Wayland.Wire
 '''
     for name, interface in interfaces.items():
-        yield f'namespace {name}\ndef version : Nat := {interface.attrib["version"]}\n'
-        for enum in interface.findall('enum'):
-            ename = enum_name(enum.attrib['name'])
-            since = enum.get('since', '1')
+        yield f'namespace {name}\ndef version : Nat := {interface["version"]}\n'
+        for enum in interface['enums']:
+            ename = 'Enum_' + enum['name']
             yield f'inductive {ename} where'
-            entries = enum.findall('entry')
+            entries = enum['entries']
             for entry in entries:
-                yield '  | ' + ident(entry.attrib['name'])
+                yield '  | ' + ident(entry['name'])
             yield '  deriving Repr, DecidableEq'
-            for fn, result, attr in [('value', 'Int', 'value'), ('since', 'Nat', 'since')]:
+            for fn, result in [('value', 'Int'), ('since', 'Nat')]:
                 yield f'def {ename}.{fn} : {ename} → {result}'
                 for entry in entries:
-                    raw = entry.attrib['value'] if attr == 'value' else entry.get('since', since)
-                    yield f'  | .{ident(entry.attrib["name"])} => {value(raw)}'
-            yield f'def {ename}.introduced : Nat := {since}'
-            yield f'def {ename}.bitfield : Bool := {str(enum.get("bitfield") == "true").lower()}\n'
+                    yield f'  | .{ident(entry["name"])} => {entry[fn]}'
+            yield f'def {ename}.introduced : Nat := {enum["since"]}'
+            yield f'def {ename}.bitfield : Bool := {lean_bool(enum["bitfield"])}\n'
         for tag in ('request', 'event'):
             ct = tag.capitalize()
-            elements = interface.findall(tag)
+            elements = interface[f'{tag}s']
             yield f'inductive {ct} where'
             for message in elements:
-                args = ' '.join(f'({ident(a.attrib["name"])} : {arg_type(a)})'
-                                for a in message.findall('arg'))
-                yield f'  | {ident(message.attrib["name"])} {args}'.rstrip()
+                args = ' '.join(f'({ident(a["name"])} : {arg_type(a)})' for a in message['args'])
+                yield f'  | {ident(message["name"])} {args}'.rstrip()
             yield '  deriving Repr, BEq'
             yield f'def {tag}s : List MessageInfo := ['
-            for opcode, message in enumerate(elements):
-                arg_info = ', '.join(info(a) for a in message.findall('arg'))
+            for message in elements:
+                arg_info = ', '.join(info(arg) for arg in message['args'])
                 yield ('  ⟨"{}", {}, {}, {}, [{}]⟩{}'.format(
-                    message.attrib['name'], opcode, message.get('since', '1'),
-                    str(message.get('type') == 'destructor').lower(), arg_info,
-                    ',' if opcode + 1 != len(elements) else ''))
+                    message['name'], message['opcode'], message['since'],
+                    lean_bool(message['destructor']), arg_info,
+                    ',' if message['opcode'] + 1 != len(elements) else ''))
             yield ']\n'
         yield f'end {name}\n'
     yield 'end Wayland.Wire'
 
 
+def lean_bool(value):
+    return 'true' if value else 'false'
+
+
 def arg_type(arg):
-    wire = arg.attrib['type']
-    target = arg.get('interface', '')
+    wire = arg['type']
+    target = arg['interface'] or ''
     typ = {'uint': 'UInt32', 'int': 'Int32', 'fixed': 'Int32',  # raw signed 24.8 bits
            'array': 'Array UInt8', 'string': 'String', 'fd': 'UInt32',
            'object': f'ObjectRef "{target}"',
            'new_id': f'NewId "{target}"' if target else 'DynamicNewId'}[wire]
-    # Keep enum arguments in their wire type: bitsets and invalid values must be representable.
-    return f'Option ({typ})' if arg.get('allow-null') == 'true' else typ
+    # Raw enum values remain representable.
+    return f'Option ({typ})' if arg['nullable'] else typ
 
 
 def info(arg):
-    def opt(s):
-        return f'(some "{s}")' if s else 'none'
+    def opt(text):
+        return f'(some "{text}")' if text else 'none'
     return '⟨"{}", "{}", {}, {}, {}⟩'.format(
-        arg.attrib['name'], arg.attrib['type'], opt(arg.get('interface')),
-        opt(arg.get('enum')), str(arg.get('allow-null') == 'true').lower())
+        arg['name'], arg['type'], opt(arg['interface']), opt(arg['enum']), lean_bool(arg['nullable']))
 
 
-def generate(xml, output, selected=()):
-    interfaces = {}
-    for path in xml:
-        for interface in ET.parse(path).getroot().findall('interface'):
-            name = interface.attrib['name']
-            if selected and name not in selected:
-                continue
-            if name in interfaces:
-                raise ValueError(f'{path}: multiple definitions for {name}')
-            interfaces[name] = interface
-    missing = set(selected) - interfaces.keys()
-    if missing:
-        raise ValueError('interfaces absent from input: ' + ', '.join(sorted(missing)))
-    if not interfaces:
-        raise ValueError('input has no interfaces')
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text('\n'.join(emit(interfaces)) + '\n', encoding='utf-8')
+def lean_text(interfaces):
+    return '\n'.join(emit(interfaces)) + '\n'
+
+
+def anchors(manifest):
+    for name, iface in manifest['interfaces'].items():
+        ref = f'{iface["xml"]}::{name}'
+        yield f'{ref}/description', {'version': iface['version']}, iface['description_sha256']
+        for kind in ('request', 'event'):
+            for msg in iface[f'{kind}s']:
+                yield (f'{ref}/{kind}/{msg["name"]}',
+                       {k: v for k, v in msg.items() if k != 'description_sha256'},
+                       msg['description_sha256'])
+        for enum in iface['enums']:
+            enum_ref = f'{ref}/enum/{enum["name"]}'
+            yield (enum_ref, {k: v for k, v in enum.items() if k not in ('description_sha256', 'entries')},
+                   enum['description_sha256'])
+            for entry in enum['entries']:
+                yield (f'{enum_ref}/entry/{entry["name"]}',
+                       {k: v for k, v in entry.items() if k != 'description_sha256'},
+                       entry['description_sha256'])
+
+
+def drift(old, new):
+    before = {ref: (wire, text) for ref, wire, text in anchors(old)}
+    after = {ref: (wire, text) for ref, wire, text in anchors(new)}
+    for ref in sorted(before.keys() | after.keys()):
+        if ref not in before:
+            yield f'added {ref}'
+        elif ref not in after:
+            yield f'removed {ref}'
+        else:
+            if before[ref][0] != after[ref][0]:
+                yield f'wire changed {ref}'
+            if before[ref][1] != after[ref][1]:
+                yield f'prose changed {ref}'
+
+
+def write_outputs(outputs, check):
+    problems = []
+    for path, contents in outputs.items():
+        actual = path.read_text(encoding='utf-8') if path.is_file() else None
+        if actual == contents:
+            continue
+        if check:
+            problems.append(f'out of date: {path}')
+            if actual is not None and path.suffix == '.json':
+                problems.extend(drift(json.loads(actual), json.loads(contents)))
+        else:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(contents, encoding='utf-8')
+    if problems:
+        print('\n'.join(problems), file=sys.stderr)
+    return bool(problems)
 
 
 def main():
-    job = Path(__file__).resolve().parents[1]
-    protocols = job / 'protocols'
-    p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument('xml', type=Path, nargs='*', help='one or more protocol XML files')
-    p.add_argument('--interface', action='append', default=[], help='emit only this interface (repeatable)')
-    p.add_argument('-o', '--output', type=Path)
-    args = p.parse_args()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('xml', type=Path, nargs='*', help='one or more protocol XML files')
+    parser.add_argument('--interface', action='append', default=[], help='emit only this interface (repeatable)')
+    parser.add_argument('-o', '--output', type=Path)
+    parser.add_argument('--manifest', type=Path, help='output path for a wire manifest')
+    parser.add_argument('--prefer-xml', action='append', type=Path, default=[],
+                        help='select an alternate workspace XML for a separate manifest')
+    parser.add_argument('--check', action='store_true', help='compare without writing')
+    args = parser.parse_args()
     try:
-        if args.xml and args.output:
-            generate(args.xml, args.output, args.interface)
-        elif not (args.xml or args.output or args.interface):
-            wire = job / 'model/Wayland/Wire'
-            generate([protocols / 'wayland/wayland.xml'], wire / 'Core.lean', CORE_INTERFACES)
-            stable_xdg = protocols / 'wayland-protocols/stable/xdg-shell/xdg-shell.xml'
-            generate([stable_xdg], wire / 'XdgShell.lean')
+        if args.xml:
+            if not (args.output or args.manifest) or args.prefer_xml:
+                parser.error('explicit XML requires --output or --manifest without --prefer-xml')
+            manifest = collect(args.xml, args.interface)
+            outputs = {}
+            if args.output:
+                outputs[args.output] = lean_text(manifest['interfaces'])
+            if args.manifest:
+                outputs[args.manifest] = manifest_text(manifest)
         else:
-            p.error('explicit generation requires XML and --output')
-    except (ValueError, OSError, ET.ParseError) as exc:
-        p.error(str(exc))
+            if args.output or args.interface or (args.prefer_xml and not args.manifest):
+                parser.error('a custom Lean output requires XML and an alternate selection requires --manifest')
+            config = json.loads(SOURCES.read_text(encoding='utf-8'))
+            overrides = [workspace_path(path) for path in args.prefer_xml]
+            xml_paths = sorted(PROTOCOLS.rglob('*.xml'))
+            if set(overrides) - {workspace_path(path) for path in xml_paths}:
+                parser.error('--prefer-xml must name a workspace protocol XML')
+            outputs = {}
+            manifest = collect(xml_paths, preferred=config['preferred_xml'], overrides=overrides)
+            outputs[args.manifest or MANIFEST] = manifest_text(manifest)
+            if not args.manifest:
+                wire = JOB / 'model/Wayland/Wire'
+                for module, names in config['modules'].items():
+                    outputs[wire / f'{module}.lean'] = lean_text({
+                        name: manifest['interfaces'][name] for name in names
+                    })
+        return write_outputs(outputs, args.check)
+    except (KeyError, ValueError, OSError, ET.ParseError) as exc:
+        parser.error(str(exc))
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

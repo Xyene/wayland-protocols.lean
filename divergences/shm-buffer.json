@@ -1,0 +1,145 @@
+[
+  {
+    "key": "shm-buffer/non-growing-resize",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_shm_pool: response to a non-growing resize",
+    "severity": "low",
+    "area": [
+      "shm-buffer"
+    ],
+    "programs": [
+      "programs-all/02259.wlfz",
+      "programs-all/01330.wlfz"
+    ],
+    "observed": "A shrinking request receives wl_shm_pool:1. Equal-size requests in the second archive proceed to a distinct buffer creation error.",
+    "expected": "A valid request grows the mapping. The response to an invalid resize is left open.",
+    "xml": "This request can only be used to make the pool bigger.",
+    "xml_ref": "wayland/wayland.xml wl_shm_pool.request.resize"
+  },
+  {
+    "key": "shm-buffer/legacy-pool-error-attribution",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_shm_pool: error attribution before version 3",
+    "severity": "low",
+    "area": [
+      "shm-buffer"
+    ],
+    "programs": [
+      "programs-all/01452.wlfz"
+    ],
+    "observed": "A version-1 pool reports code 1 after a buffer creation with width 2147483647, height 100 and stride 100.",
+    "expected": "The current XML's named pool errors apply from version 3; error attribution for this older object remains open.",
+    "xml": "These errors can be emitted in response to wl_shm_pool requests.",
+    "xml_ref": "wayland/wayland.xml wl_shm_pool.enum.error since=3"
+  },
+  {
+    "key": "shm-buffer/pool-creation-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_shm: simultaneous size and mapping faults",
+    "severity": "low",
+    "area": [
+      "shm-buffer"
+    ],
+    "programs": [],
+    "observed": "The model reaches a bound manager where a zero-size pool request may also fail mapping.",
+    "expected": "The two error descriptions leave their ordering open.",
+    "xml": "invalid size or stride during pool creation",
+    "xml_ref": "wayland/wayland.xml wl_shm.enum.error.invalid_stride and invalid_fd"
+  },
+  {
+    "key": "shm-buffer/buffer-creation-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_shm_pool: simultaneous size and format faults",
+    "severity": "low",
+    "area": [
+      "shm-buffer"
+    ],
+    "programs": [],
+    "observed": "The model reaches a live version-3 pool where a buffer creation has both an invalid offset and an unsupported format.",
+    "expected": "The two error descriptions leave their ordering open.",
+    "xml": "The format is the pixel format of the buffer and must be one of those advertised through the wl_shm.format event.",
+    "xml_ref": "wayland/wayland.xml wl_shm_pool.request.create_buffer and enum.error"
+  },
+  {
+    "key": "shm-buffer/resize-mapping-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_shm_pool: concurrent non-growth and mapping failure",
+    "severity": "low",
+    "area": [
+      "shm-buffer"
+    ],
+    "programs": [],
+    "observed": "The model reaches a pool where the request asks for its existing size and mapping may fail.",
+    "expected": "Only growth is valid; the response and its error identity are left open.",
+    "xml": "It is the client's responsibility to ensure that the file is at least as big as the new pool size.",
+    "xml_ref": "wayland/wayland.xml wl_shm_pool.request.resize"
+  },
+  {
+    "key": "shm-buffer/buffer-layout-extent",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_shm_pool: padding and format-specific extent",
+    "severity": "low",
+    "area": [
+      "shm-buffer"
+    ],
+    "programs": [],
+    "observed": "Visible dimensions can fit the pool through the final pixel while the final stride or extra format planes do not.",
+    "expected": "The XML supplies dimensions and pitch; optional format layout and padding require extra interpretation.",
+    "xml": "The stride argument specifies the number of bytes from the beginning of one row to the beginning of the next.",
+    "xml_ref": "wayland/wayland.xml wl_shm_pool.request.create_buffer"
+  },
+  {
+    "key": "shm-buffer/multiple-surface-release",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_buffer: release delivery after multiple surface commits",
+    "severity": "low",
+    "area": [
+      "shm-buffer"
+    ],
+    "programs": [],
+    "observed": "The model can retain the same buffer in use on several surfaces.",
+    "expected": "Delivery of release events is undefined in this case.",
+    "xml": "If a pending wl_buffer has been committed to more than one wl_surface, the delivery of wl_buffer.release events becomes undefined.",
+    "xml_ref": "wayland/wayland.xml wl_surface.request.attach"
+  },
+  {
+    "key": "shm-buffer/destroyed-pending-commit",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_surface: commit after the pending buffer is destroyed",
+    "severity": "low",
+    "area": [
+      "shm-buffer"
+    ],
+    "programs": [],
+    "observed": "The object can retire while it is still the next pending attachment.",
+    "expected": "The resulting surface content is unspecified.",
+    "xml": "If a pending wl_buffer has been destroyed, the result is not specified.",
+    "xml_ref": "wayland/wayland.xml wl_surface.request.attach"
+  },
+  {
+    "key": "shm-buffer/legacy-error-cross-protocol-attribution",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "SHM: an open legacy error matched an independent XDG role fault",
+    "severity": "medium",
+    "area": [
+      "shm-buffer",
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/double-role.wlfz"
+    ],
+    "observed": "The old combined witness used an earlier version-1 pool format alternative to explain the recorded xdg_wm_base role error following a second get_toplevel. The corrected checker rejects that attribution.",
+    "expected": "Allow SHM or generic display reporting where the legacy error identity is open, while requiring a separate explanation for a known error on an unrelated protocol resource.",
+    "xml": "object where the error occurred",
+    "xml_ref": "wayland/wayland.xml wl_display/event/error/arg/object_id"
+  }
+]

@@ -1,0 +1,41 @@
+[
+  {
+    "key": "keyboard-shortcuts-inhibit/duplicate-while-ineffective",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Keyboard shortcuts inhibition: duplicate requests while ineffective",
+    "severity": "low",
+    "area": ["keyboard-shortcuts-inhibit"],
+    "programs": ["programs-all/01370.wlfz"],
+    "observed": "The second constructor for the same seat and surface receives manager error 0 at operation 25 without a delivered active notice for the first object.",
+    "expected": "Specify whether already_inhibited applies to the allocated association while the inhibitor is inactive or irrelevant.",
+    "xml": "If shortcuts are already inhibited for the specified seat and surface, a protocol error \"already_inhibited\" is raised by the compositor.",
+    "xml_ref": "wayland-protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml: zwp_keyboard_shortcuts_inhibit_manager_v1/request/inhibit_shortcuts"
+  },
+  {
+    "key": "keyboard-shortcuts-inhibit/child-lifetime",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Keyboard shortcuts inhibition: child lifetime after dependency teardown",
+    "severity": "low",
+    "area": ["keyboard-shortcuts-inhibit"],
+    "programs": ["programs-all/01629.wlfz"],
+    "observed": "The recorded client destroys the manager at operation 47 and the child at operation 60 without a protocol error. The recorded sequence leaves the associated surface and seat proxy live.",
+    "expected": "State whether manager destruction leaves the children live and whether the child stays destroyable after disappearance of the underlying surface or seat.",
+    "xml": "Destroy the keyboard shortcuts inhibitor manager.",
+    "xml_ref": "wayland-protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml: zwp_keyboard_shortcuts_inhibit_manager_v1/request/destroy"
+  },
+  {
+    "key": "keyboard-shortcuts-inhibit/focus-return-notification",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Keyboard shortcuts inhibition: active notification when focus returns",
+    "severity": "low",
+    "area": ["keyboard-shortcuts-inhibit"],
+    "programs": [],
+    "observed": "The archived notices do not establish a focus loss and return with sufficient keyboard and authorization evidence to distinguish activation from restored relevance.",
+    "expected": "Clarify whether an existing grant becoming effective after silent focus loss or unmap requires a new active notification.",
+    "xml": "The compositor sends this event every time compositor shortcuts are inhibited on behalf of the surface.",
+    "xml_ref": "wayland-protocols/unstable/keyboard-shortcuts-inhibit/keyboard-shortcuts-inhibit-unstable-v1.xml: zwp_keyboard_shortcuts_inhibitor_v1/event/active"
+  }
+]

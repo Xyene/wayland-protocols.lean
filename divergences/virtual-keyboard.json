@@ -1,0 +1,67 @@
+[
+  {
+    "key": "virtual-keyboard/no-keymap-format",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Virtual keyboard leaves the effect of the no_keymap format open",
+    "severity": "medium",
+    "area": ["virtual-keyboard"],
+    "programs": ["programs-all/01888.wlfz"],
+    "observed": "A client sends keymap format 0 with a zero byte count, then sends a key on the same virtual keyboard. The roundtrip completes without a protocol error.",
+    "expected": "Specify whether the core no_keymap format sets or clears a virtual keyboard's mapping, or must be rejected.",
+    "xml": "Keymap must be set before issuing this request.",
+    "xml_ref": "virtual-keyboard-unstable-v1.xml (zwp_virtual_keyboard_v1.request key and keymap), wayland.xml (wl_keyboard.enum keymap_format.entry no_keymap)"
+  },
+  {
+    "key": "virtual-keyboard/malformed-keymap-disposition",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Virtual keyboard leaves malformed keymap file handling open",
+    "severity": "low",
+    "area": ["virtual-keyboard"],
+    "programs": ["programs-all/00578.wlfz"],
+    "observed": "Three connections send format-1 keymap requests with truncated data or an unsuitable descriptor before reporting wl_display code 2.",
+    "expected": "Specify the response to a descriptor that cannot be mapped as requested or a payload that is not an XKB keymap.",
+    "xml": "Provide a file descriptor to the compositor which can be memory-mapped to provide a keyboard mapping description.",
+    "xml_ref": "virtual-keyboard-unstable-v1.xml (zwp_virtual_keyboard_v1.request keymap)"
+  },
+  {
+    "key": "virtual-keyboard/key-state-version",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Virtual keyboard leaves the repeated key state and invalid states open",
+    "severity": "low",
+    "area": ["virtual-keyboard"],
+    "programs": [],
+    "observed": "The XML names a core enum now containing a repeated pseudo-state since wl_keyboard version 10, while the extension remains version 1.",
+    "expected": "Specify whether repeated can be submitted to a virtual keyboard and how out-of-domain key states are treated.",
+    "xml": "State carries a value from the key_state enumeration.",
+    "xml_ref": "virtual-keyboard-unstable-v1.xml (zwp_virtual_keyboard_v1.request key), wayland.xml (wl_keyboard.enum key_state.entry repeated)"
+  },
+  {
+    "key": "virtual-keyboard/key-state-missing-keymap-overlap",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Virtual keyboard leaves error selection open for an invalid key state before keymap",
+    "severity": "low",
+    "area": ["virtual-keyboard"],
+    "programs": [],
+    "observed": "A reachable Lean witness sends key state 2 to a live virtual keyboard immediately after construction, when no keymap has been set.",
+    "expected": "Specify the terminal error when both the key-state domain and keymap prerequisite are at issue.",
+    "xml": "Keymap must be set before issuing this request.",
+    "xml_ref": "virtual-keyboard-unstable-v1.xml (zwp_virtual_keyboard_v1.request key and enum error.entry no_keymap)"
+  },
+  {
+    "key": "virtual-keyboard/seat-removal-lifetime",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Virtual keyboard leaves the child lifetime after seat removal open",
+    "severity": "low",
+    "area": ["virtual-keyboard"],
+    "programs": [],
+    "observed": "The constructor associates a live seat with the virtual keyboard. No transition of the child after the underlying seat disappears is specified.",
+    "expected": "Specify the effect of losing the associated seat on the virtual keyboard and subsequent input requests.",
+    "xml": "Creates a new virtual keyboard associated to a seat.",
+    "xml_ref": "virtual-keyboard-unstable-v1.xml (zwp_virtual_keyboard_manager_v1.request create_virtual_keyboard)"
+  }
+]

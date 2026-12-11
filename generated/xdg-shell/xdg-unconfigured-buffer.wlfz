@@ -1,0 +1,14 @@
+# wlfz v1
+# Shortest XDG model witness for xdg-unconfigured-buffer
+# Target operation: 9
+connect c0
+bind c0 test_shm wl_shm 1
+req test_shm.create_pool new:test_pool h:shm:65536:66 i:65536
+req test_pool.create_buffer new:test_buffer i:0 i:1 i:1 i:4 u:1
+bind c0 obj3 wl_compositor 6
+bind c0 obj4 xdg_wm_base 5
+req obj3.create_surface new:obj5
+req obj4.get_xdg_surface new:obj6 o:obj5
+roundtrip c0
+req obj5.attach o:test_buffer i:0 i:0
+roundtrip c0

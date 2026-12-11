@@ -1,0 +1,9 @@
+# wlfz v1
+# Shortest XDG model witness for surface-invalid-transform
+# Target operation: 4
+connect c0
+bind c0 obj3 wl_compositor 5
+req obj3.create_surface new:obj5
+roundtrip c0
+req obj5.set_buffer_transform i:8
+roundtrip c0

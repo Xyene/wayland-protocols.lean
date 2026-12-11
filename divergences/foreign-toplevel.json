@@ -1,0 +1,80 @@
+[
+  {
+    "key": "foreign-toplevel/wlr-initial-state-omitted",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "foreign-toplevel: initial handle batches omit the state event",
+    "severity": "low",
+    "area": ["foreign-toplevel"],
+    "programs": ["programs-all/04219.wlfz"],
+    "observed": "At the confirmed roundtrip at op 55, two new handles from distinct version-2 and version-3 manager bindings each received title, app_id and done. Neither received state in the initial batch or later in the recording.",
+    "expected": "Each created handle emits its initial state before the initial done, including an empty state array for a toplevel with no flags.",
+    "xml": "This event is emitted immediately after the zlw_foreign_toplevel_handle_v1 is created and each time the toplevel state changes, either because of a compositor action or because of a request in this protocol.",
+    "xml_ref": "wlroots/wlr-foreign-toplevel-management-unstable-v1.xml zwlr_foreign_toplevel_handle_v1/event/state"
+  },
+  {
+    "key": "foreign-toplevel/rectangle-validity",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "foreign-toplevel: rectangle validity is unspecified",
+    "severity": "low",
+    "area": ["foreign-toplevel"],
+    "programs": ["programs-all/01003.wlfz", "programs-all/01712.wlfz"],
+    "observed": "The handle returns invalid_rectangle for dimensions (-5,-5) and (50,-1).",
+    "expected": "The XML defines removal when both dimensions are zero and leaves other invalid dimensions unspecified.",
+    "xml": "Setting width=height=0 removes the already-set rectangle.",
+    "xml_ref": "wlroots/wlr-foreign-toplevel-management-unstable-v1.xml zwlr_foreign_toplevel_handle_v1/request/set_rectangle"
+  },
+  {
+    "key": "foreign-toplevel/ext-initial-strings",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "foreign-toplevel: initial batches can omit unset title or app ID",
+    "severity": "low",
+    "area": ["foreign-toplevel"],
+    "programs": ["programs-all/01193.wlfz", "programs-all/03078.wlfz"],
+    "observed": "One first batch contains a title and identifier but no app ID. Other first batches contain an app ID and identifier but no title.",
+    "expected": "The XML promises initial properties without defining whether an unset title or app ID must be represented by an event.",
+    "xml": "All initial properties of the toplevel (identifier, title, app_id) will be sent immediately after this event using the corresponding events for ext_foreign_toplevel_handle_v1.",
+    "xml_ref": "wayland-protocols/staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml ext_foreign_toplevel_list_v1/event/toplevel"
+  },
+  {
+    "key": "foreign-toplevel/ext-repeat-stop",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "foreign-toplevel: repeated stops receive repeated finished events",
+    "severity": "low",
+    "area": ["foreign-toplevel"],
+    "programs": ["programs-all/01406.wlfz"],
+    "observed": "Four stop requests sent before a roundtrip receive four finished events on the same list at op 15.",
+    "expected": "The XML forbids toplevel events after finished. It leaves repeat stop and multiple finished notifications unspecified.",
+    "xml": "The compositor must not send any more toplevel events after this event.",
+    "xml_ref": "wayland-protocols/staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml ext_foreign_toplevel_list_v1/event/finished"
+  },
+  {
+    "key": "foreign-toplevel/ext-list-child-lifetime",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "foreign-toplevel: early list destruction leaves child handles usable",
+    "severity": "low",
+    "area": ["foreign-toplevel"],
+    "programs": ["programs-all/00530.wlfz"],
+    "observed": "After list destruction the remaining handle successfully creates a capture source and later emits closed.",
+    "expected": "The XML recommends destroying handles first and leaves the lifetime of retained handles after a direct list destructor open.",
+    "xml": "If a client wishes to destroy this object it should send a ext_foreign_toplevel_list_v1.stop request and wait for a ext_foreign_toplevel_list_v1.finished event, then destroy the handles and then this object.",
+    "xml_ref": "wayland-protocols/staging/ext-foreign-toplevel-list/ext-foreign-toplevel-list-v1.xml ext_foreign_toplevel_list_v1/request/destroy"
+  },
+  {
+    "key": "foreign-toplevel/closed-source-target",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "foreign-toplevel: capture factory behavior for a closed handle is undefined",
+    "severity": "low",
+    "area": ["foreign-toplevel", "image-copy-capture"],
+    "programs": [],
+    "observed": "No archived factory request in the relevant slice used a handle after its closed event was observed.",
+    "expected": "The factory XML does not define whether the manager must ignore, reject or create an inert source for an already-closed handle argument.",
+    "xml": "Creates a source object for a foreign toplevel handle.",
+    "xml_ref": "wayland-protocols/staging/ext-image-capture-source/ext-image-capture-source-v1.xml ext_foreign_toplevel_image_capture_source_manager_v1/request/create_source"
+  }
+]

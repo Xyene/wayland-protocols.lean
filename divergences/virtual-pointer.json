@@ -1,0 +1,89 @@
+[
+  {
+    "key": "virtual-pointer/absolute-range-disposition",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "virtual-pointer: behavior outside absolute coordinates' extents is unspecified",
+    "severity": "low",
+    "area": ["virtual-pointer"],
+    "programs": [
+      "programs-all/00539.wlfz",
+      "programs-all/01202.wlfz",
+      "programs-all/01292.wlfz",
+      "programs-all/01364.wlfz",
+      "programs-all/01463.wlfz",
+      "programs-all/01693.wlfz",
+      "programs-all/03107.wlfz",
+      "programs-all/03708.wlfz"
+    ],
+    "observed": "Eight prefixes reach an out-of-range absolute motion request. In 00539 the first request sends x=100 with x_extent=0 and y=256 with y_extent=255. The archive contains no virtual-pointer error.",
+    "expected": "Specify how a compositor handles out-of-range coordinates and how zero extents affect absolute movement.",
+    "xml": "Value of x can range from 0 to x_extent, value of y can range from 0 to y_extent.",
+    "xml_ref": "wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_v1.motion_absolute)"
+  },
+  {
+    "key": "virtual-pointer/frame-group-rules",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "virtual-pointer: frame description leaves source repetition and axis ordering open",
+    "severity": "low",
+    "area": ["virtual-pointer", "seat"],
+    "programs": [],
+    "observed": "The archives record input requests and some resulting core pointer events. They do not establish whether the virtual-pointer request sequence must follow the core output ordering and cardinality constraints.",
+    "expected": "Specify which ordering and grouping rules apply to virtual-pointer frame, axis_source, axis_discrete and axis_stop requests.",
+    "xml": "Indicates the set of events that logically belong together.",
+    "xml_ref": "wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_v1.frame)"
+  },
+  {
+    "key": "virtual-pointer/requested-output-routing",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "virtual-pointer: actual mapping and its lifetime are unspecified",
+    "severity": "low",
+    "area": ["virtual-pointer", "seat", "output"],
+    "programs": [],
+    "observed": "Replay establishes constructor arguments. There is no extension event confirming the applied mapping or its lifetime.",
+    "expected": "Specify when the compositor may decline a requested mapping and what happens when the requested seat or output disappears.",
+    "xml": "If the output argument is set, the compositor should map the input device to the requested output.",
+    "xml_ref": "wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_manager_v1.create_virtual_pointer_with_output)"
+  },
+  {
+    "key": "virtual-pointer/button-invalid-state",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "virtual-pointer: unknown button-state disposition is unspecified",
+    "severity": "low",
+    "area": ["virtual-pointer"],
+    "programs": [],
+    "observed": "The request references the core button-state enumeration. The extension defines error codes only for axis and axis-source enumeration failures.",
+    "expected": "Specify the behavior and any error for an unlisted button state.",
+    "xml": "A button was pressed or released.",
+    "xml_ref": "wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_v1.button)"
+  },
+  {
+    "key": "virtual-pointer/wheel-tilt-version",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "virtual-pointer: core wheel-tilt version does not specify extension availability",
+    "severity": "low",
+    "area": ["virtual-pointer", "seat"],
+    "programs": ["programs-all/00539.wlfz"],
+    "observed": "The first client sends source 3 to a virtual pointer created through a v2 manager and the recording contains no virtual-pointer error.",
+    "expected": "Specify whether the virtual pointer inherits later values of the core axis-source enumeration and whether availability varies with its own version.",
+    "xml": "Source information for scroll and other axis.",
+    "xml_ref": "wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_v1.axis_source)"
+  },
+  {
+    "key": "virtual-pointer/constructor-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "virtual-pointer: unavailable constructor and invalid argument have no explicit precedence",
+    "severity": "low",
+    "area": ["virtual-pointer"],
+    "programs": [],
+    "observed": "A checked reachable model example binds a v1 manager and submits the v2 constructor with its live manager ID in the new_id argument. The archives provide no confirmed outcome for this overlap.",
+    "expected": "If precedence is prescribed, specify which error a server must report when an unavailable constructor contains an invalid object or a non-fresh new ID.",
+    "xml": "method doesn't exist on the specified interface or malformed request",
+    "xml_ref": "wayland/wayland.xml (wl_display.error.invalid_method); wlroots/wlr-virtual-pointer-unstable-v1.xml (zwlr_virtual_pointer_manager_v1.create_virtual_pointer_with_output since=2)"
+  }
+]

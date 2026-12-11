@@ -37,7 +37,7 @@ private def decodeTool (m : Message) : Option Observation :=
   | "down" => some .down
   | "up" => some .up
   | "motion" => some .motion
-  | "button" => some (.toolButton (a 2))
+  | "button" => some (.toolButton (a 1) (a 2))
   | "tilt" | "pressure" | "distance" | "rotation" | "slider" | "wheel" =>
     some (.toolAxis m.name (integer (m.arg 0)))
   | "frame" => some .frame
@@ -87,6 +87,17 @@ private def decodeObservation (m : Message) : Option Observation :=
     | _ => none
   else none
 
+private def eventMetadata (iface : String) : List Wayland.Wire.MessageInfo :=
+  if iface == seatIface then Wayland.Wire.zwp_tablet_seat_v2.events
+  else if iface == tabletIface then Wayland.Wire.zwp_tablet_v2.events
+  else if iface == toolIface then Wayland.Wire.zwp_tablet_tool_v2.events
+  else if iface == padIface then Wayland.Wire.zwp_tablet_pad_v2.events
+  else if iface == groupIface then Wayland.Wire.zwp_tablet_pad_group_v2.events
+  else if iface == AxisKind.ring.iface then Wayland.Wire.zwp_tablet_pad_ring_v2.events
+  else if iface == AxisKind.strip.iface then Wayland.Wire.zwp_tablet_pad_strip_v2.events
+  else if iface == AxisKind.dial.iface then Wayland.Wire.zwp_tablet_pad_dial_v2.events
+  else []
+
 def protocol : Protocol Data Op where
   initial := {}
   interfaces
@@ -97,10 +108,7 @@ def protocol : Protocol Data Op where
     | some e => (TabletV2.observe w m.object e).toOption.getD w
     | none => w
   validateEvent s m :=
-    if m.version.any (· < 2) &&
-        ((m.interface == tabletIface && m.name == "bustype") ||
-         (m.interface == groupIface && m.name == "dial")) then
-      -- Both events are marked since="2" in the stable tablet XML.
+    if (eventMetadata m.interface).any (fun e => e.name == m.name && m.version.any (· < e.since)) then
       some "tablet event is newer than the negotiated version"
     else
       match decodeObservation m with

@@ -1,0 +1,54 @@
+[
+  {
+    "key": "output-power/same-client-duplicate-control",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Output power: duplicate controls on the same client may be refused",
+    "severity": "low",
+    "area": ["output-power"],
+    "programs": ["programs-all/00839.wlfz"],
+    "observed": "The first control gets mode(1) and two more controls for the same bound output receive failed.",
+    "expected": "The failure reasons list is open. Define whether same-client acquisitions for one output can all succeed or whether later controls may be refused.",
+    "xml": "Another client already has exclusive power management mode control for this output",
+    "xml_ref": "wlroots/wlr-output-power-management-unstable-v1.xml zwlr_output_power_v1/event/failed"
+  },
+  {
+    "key": "output-power/invalid-mode-after-failure",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Output power: invalid enumeration values are ignored after failure",
+    "severity": "low",
+    "area": ["output-power"],
+    "programs": ["programs-all/00839.wlfz"],
+    "observed": "An invalidated control receives set_mode(65535) and set_mode(2), and the connection completes a roundtrip without an error.",
+    "expected": "Specify whether a failed control ignores all setters or must still validate the mode enum.",
+    "xml": "Upon receiving this event, the client should destroy this object.",
+    "xml_ref": "wlroots/wlr-output-power-management-unstable-v1.xml zwlr_output_power_v1/event/failed"
+  },
+  {
+    "key": "output-power/repeated-mode-notices",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Output power: identical reported modes can arrive consecutively",
+    "severity": "low",
+    "area": ["output-power"],
+    "programs": ["programs-all/01097.wlfz"],
+    "observed": "The same control reports mode(1) twice and emits repeated mode(0) after multiple on and off setters.",
+    "expected": "Specify whether an unchanged setter may produce a notice. The archive leaves intervening output state unresolved.",
+    "xml": "The mode event is sent after an output changed its power management mode.",
+    "xml_ref": "wlroots/wlr-output-power-management-unstable-v1.xml zwlr_output_power_v1/event/mode"
+  },
+  {
+    "key": "output-power/registry-removal-notice-order",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Output power: failure follows receipt of a registry removal",
+    "severity": "low",
+    "area": ["output-power"],
+    "programs": ["programs-all/03355.wlfz"],
+    "observed": "A roundtrip delivers global_remove and then failures for two controls created earlier. An additional control fails on the subsequent roundtrip.",
+    "expected": "The XML names output disappearance as a cause without specifying the failure order relative to the registry notice or outstanding requests.",
+    "xml": "The output disappeared",
+    "xml_ref": "wlroots/wlr-output-power-management-unstable-v1.xml zwlr_output_power_v1/event/failed"
+  }
+]

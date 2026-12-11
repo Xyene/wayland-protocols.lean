@@ -1,0 +1,12 @@
+# wlfz v1
+# Model search explored 10 states for Wayland.XdgShell.Gap.baseOnlyDestroy.
+# Target operation: 6
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:p
+req wm.get_xdg_surface new:px o:p
+roundtrip c0
+req p.destroy
+roundtrip c0
+roundtrip c0

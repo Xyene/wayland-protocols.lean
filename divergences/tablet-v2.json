@@ -1,0 +1,62 @@
+[
+  {
+    "key": "tablet-v2/inactive-cursor-role-error",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "tablet-v2: evaluation of the role error on an inactive cursor request is unspecified",
+    "severity": "low",
+    "area": [
+      "tablet-v2"
+    ],
+    "programs": [],
+    "observed": "The model witness exercises an ineligible second tool requesting a surface already assigned to the first tool.",
+    "expected": "Specify whether the role check applies to a request whose cursor effect is suppressed.",
+    "xml": "This request only takes effect if the tool is in proximity of one of the requesting client's surfaces or the surface parameter is the current pointer surface.",
+    "xml_ref": "tablet-v2.xml (zwp_tablet_tool_v2.set_cursor)"
+  },
+  {
+    "key": "tablet-v2/cursor-serial-disposition",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "tablet-v2: cursor serial rejection and its precedence over the role error are unspecified",
+    "severity": "low",
+    "area": [
+      "tablet-v2"
+    ],
+    "programs": [],
+    "observed": "In the model witness the focused second tool supplies the first tool's serial for the already-roled cursor surface.",
+    "expected": "Specify the disposition for obsolete and unrelated proximity serials, including simultaneous role conflicts.",
+    "xml": "serial of the proximity_in event",
+    "xml_ref": "tablet-v2.xml (zwp_tablet_tool_v2.set_cursor/arg serial)"
+  },
+  {
+    "key": "tablet-v2/cursor-sharing-role-conflict",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "tablet-v2: cursor sharing in the overview conflicts with the per-tool role restriction",
+    "severity": "low",
+    "area": [
+      "tablet-v2"
+    ],
+    "programs": [],
+    "observed": "The model witness reaches two tools trying to share one surface incarnation, each using its own current serial.",
+    "expected": "Clarify whether sharing refers to the same wl_surface or to the same content supplied to separate cursor surfaces.",
+    "xml": "This cursor surface may be the same as the mouse cursor, and it may be the same across tools but it is possible to be more fine-grained.",
+    "xml_ref": "tablet-v2.xml (protocol description; zwp_tablet_tool_v2.set_cursor)"
+  },
+  {
+    "key": "tablet-v2/pad-removal-dials",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "tablet-v2: version 2 pad removal omits dials from the resource cleanup list",
+    "severity": "low",
+    "area": [
+      "tablet-v2"
+    ],
+    "programs": [],
+    "observed": "The removal sentence names rings, strips and groups, while version 2 also creates dial objects with separate destructors.",
+    "expected": "State whether dial objects must be destroyed before their group or before the pad during removal.",
+    "xml": "When this event is received, the client must destroy all rings, strips and groups that were offered by this pad, and issue zwp_tablet_pad_v2.destroy the pad itself.",
+    "xml_ref": "tablet-v2.xml (zwp_tablet_pad_v2.removed; zwp_tablet_pad_dial_v2.destroy)"
+  }
+]

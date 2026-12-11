@@ -34,59 +34,125 @@ structure Protocol (σ α : Type) where
   initial : σ
   interfaces : List String
   traceInterfaces : List String := []
+  registryGlobals : List String := []
   rules : Rules σ α
   decode : State σ → Message → List Message → Option α := fun _ _ _ => none
-  lookAhead : Message → Bool := fun _ => false
+  decodeChoices : State σ → Message → List α := fun _ _ => []
   beforeRequest : State σ → Message → Option (Decision σ) := fun _ _ => none
   afterRequest : State σ → Message → State σ → State σ := fun _ _ after => after
+  afterRequestClauses : State σ → Message → State σ → List String := fun _ _ _ => []
   observeRequest : World σ → Message → World σ := fun w _ => w
+  observeRequestClauses : World σ → Message → List String := fun _ _ => []
   observe : World σ → Message → World σ := fun w _ => w
+  observeClauses : World σ → Message → List String := fun _ _ => []
+  refuteEvent : State σ → Message → Bool := fun _ _ => false
   validateEvent : State σ → Message → Option String := fun _ _ => none
+  gapErrorInterfaces : GapReason → List String := fun _ => []
   coverage : Message → Option String := fun _ => none
   cancelOn : Message → Event → Bool := fun _ _ => false
 
--- Integrators register independently typed protocol modules here. Core rules
--- fall through when a module does not handle the action.
+-- Surface overrides are routed by a declared shared-core predicate. All
+-- other receivers are routed by interface, including registry binds.
+def Protocol.owns (p : Protocol σ α) (shared : State Unit → Id → Surface → Bool)
+    (s : State σ) (id : Id) (obj : Object) : Bool :=
+  match obj with
+  | .surface wl => shared (s.withData ()) id wl
+  | _ => p.interfaces.contains obj.iface
+
+def Protocol.scoped (p : Protocol σ α)
+    (shared : State Unit → Id → Surface → Bool := fun _ _ _ => false) : Protocol σ α :=
+  {p with
+    rules := fun s id obj action =>
+      if p.owns shared s id obj then p.rules s id obj action else none
+    decode := fun s msg look =>
+      if p.interfaces.contains msg.interface || (msg.interface == "wl_surface" &&
+          (s.world.surface msg.object).any (shared (s.withData ()) msg.object)) then
+        p.decode s msg look
+      else none
+    decodeChoices := fun s msg =>
+      if p.interfaces.contains msg.interface then p.decodeChoices s msg else []}
+
+theorem Protocol.scopedRules_frame (p : Protocol σ α) {id : Id}
+    (outside : p.owns shared s id obj = false) :
+    (p.scoped shared).rules s id obj action = none := by
+  simp [Protocol.scoped, outside]
+
+private def combineConstraints : Option (Decision σ) → Option (Decision σ) → Option (Decision σ)
+  | none, second => second
+  | first, none => first
+  | some (.reject a ca), some (.reject b cb) =>
+    if a == b then some (.reject a (ca ++ cb))
+    else some (.gap {name := "core.requestConstraintOverlap", requiresError := true} (ca ++ cb))
+  | some (.gap a ca), some (.gap b cb) =>
+    if a.name == b.name then some (.gap {a with requiresError := a.requiresError || b.requiresError} (ca ++ cb))
+    else some (.gap {name := "core.requestConstraintOverlap", requiresError := a.requiresError || b.requiresError})
+  | some (.accept ..), second => second
+  | first, some (.accept ..) => first
+  | some _, some _ => some (.gap {name := "core.requestConstraintOverlap", requiresError := true})
+
+-- Private requests are routed by the tagged operation. On a shared core
+-- request two owners would be a registration error, regardless of order.
 def Protocol.product (a : Protocol σ α) (b : Protocol τ β) :
     Protocol (σ × τ) (Sum α β) where
   initial := (a.initial, b.initial)
   interfaces := a.interfaces ++ b.interfaces
   traceInterfaces := a.traceInterfaces ++ b.traceInterfaces
+  registryGlobals := a.registryGlobals ++ b.registryGlobals
   rules s id obj action :=
     let left op := (a.rules (s.withData s.world.data.1) id obj op).map
       (·.withData fun data => (data, s.world.data.2))
     let right op := (b.rules (s.withData s.world.data.2) id obj op).map
       (·.withData fun data => (s.world.data.1, data))
     match action with
-    | .core op => (left (.core op)).or (right (.core op))
+    | .core op =>
+      match left (.core op), right (.core op) with
+      | some _, some _ => some (.gap {name := "core.sharedRuleOwnershipOverlap"})
+      | some l, none => some l
+      | none, r => r
     | .protocol (.inl op) => left (.protocol op)
     | .protocol (.inr op) => right (.protocol op)
   decode s msg look :=
     ((a.decode (s.withData s.world.data.1) msg look).map Sum.inl).or
       ((b.decode (s.withData s.world.data.2) msg look).map Sum.inr)
-  lookAhead msg := a.lookAhead msg || b.lookAhead msg
+  decodeChoices s msg :=
+    (a.decodeChoices (s.withData s.world.data.1) msg).map Sum.inl ++
+      (b.decodeChoices (s.withData s.world.data.2) msg).map Sum.inr
   beforeRequest s msg :=
-    ((a.beforeRequest (s.withData s.world.data.1) msg).map
-      (·.withData fun data => (data, s.world.data.2))).or
+    combineConstraints ((a.beforeRequest (s.withData s.world.data.1) msg).map
+      (·.withData fun data => (data, s.world.data.2)))
     ((b.beforeRequest (s.withData s.world.data.2) msg).map
       (·.withData fun data => (s.world.data.1, data)))
   afterRequest before msg after :=
     let aNext := a.afterRequest (before.withData before.world.data.1) msg
       (after.withData after.world.data.1)
     let bNext := b.afterRequest (before.withData before.world.data.2) msg
-      (aNext.withData after.world.data.2)
-    bNext.withData (aNext.world.data, bNext.world.data)
+      ({after with world := aNext.world}.withData after.world.data.2)
+    {after with world := bNext.world.withData (aNext.world.data, bNext.world.data)}
+  afterRequestClauses before msg after :=
+    a.afterRequestClauses (before.withData before.world.data.1) msg (after.withData after.world.data.1) ++
+    b.afterRequestClauses (before.withData before.world.data.2) msg (after.withData after.world.data.2)
   observeRequest w msg :=
     let w₁ := a.observeRequest (w.withData w.data.1) msg
     let w₂ := b.observeRequest (w₁.withData w.data.2) msg
     w₂.withData (w₁.data, w₂.data)
+  observeRequestClauses w msg :=
+    let left := w.withData w.data.1
+    let right := (a.observeRequest left msg).withData w.data.2
+    a.observeRequestClauses left msg ++ b.observeRequestClauses right msg
   observe w msg :=
     let w₁ := a.observe (w.withData w.data.1) msg
     let w₂ := b.observe (w₁.withData w.data.2) msg
     w₂.withData (w₁.data, w₂.data)
+  observeClauses w msg :=
+    let left := w.withData w.data.1
+    let right := (a.observe left msg).withData w.data.2
+    a.observeClauses left msg ++ b.observeClauses right msg
+  refuteEvent s msg :=
+    a.refuteEvent (s.withData s.world.data.1) msg || b.refuteEvent (s.withData s.world.data.2) msg
   validateEvent s msg :=
     (a.validateEvent (s.withData s.world.data.1) msg).or
       (b.validateEvent (s.withData s.world.data.2) msg)
+  gapErrorInterfaces reason := a.gapErrorInterfaces reason ++ b.gapErrorInterfaces reason
   coverage msg := (a.coverage msg).or (b.coverage msg)
   cancelOn msg event := a.cancelOn msg event || b.cancelOn msg event
 
@@ -95,6 +161,24 @@ def globalObject (m : Message) : Object :=
   | "wl_compositor" => .compositor (m.version.getD 0)
   | "wl_seat" => .seat (m.seat.getD m.object)
   | iface => .foreign iface
+
+def observeConnect (w : World σ) (m : Message) : World σ :=
+  let add (w : World σ) (fieldName iface : String) :=
+    match nullable (field m.raw fieldName) with
+    | some id => if w.fresh id then w.put id (.foreign iface) else w
+    | none => w
+  add (add w "display" "wl_display") "registry" "wl_registry"
+
+def acceptedCoreRequest (w : World σ) (m : Message) : World σ :=
+  if m.interface == "wl_output" &&
+      (m.tag == "bind" || (m.tag == "unprojected" && str (field m.raw "command") == "bind")) then
+    m.globalKey.elim w (w.associateOutput m.object)
+  else w
+
+def observeCoreEvent (w : World σ) (m : Message) : World σ :=
+  if m.interface == "wl_registry" && m.name == "global_remove" then
+    (nullable (m.arg 0)).elim w w.removeOutputGlobal
+  else w
 
 def Protocol.tracked (p : Protocol σ α) (iface : String) : Bool :=
   ["wl_compositor", "wl_surface", "wl_seat"].contains iface || p.interfaces.contains iface
@@ -117,6 +201,7 @@ def toCoreOp (m : Message) : Option CoreOp :=
   let i := fun j => integer (m.arg j)
   let o := fun j => nullable (m.arg j)
   match m.interface, m.name with
+  | "wl_display", "get_registry" => (o 0).map CoreOp.getRegistry
   | "wl_compositor", "create_surface" => some (.createSurface (a 0))
   | "wl_surface", "attach" => some (.attach (o 0).isSome (i 1) (i 2))
   | "wl_surface", "commit" => some .commit
@@ -147,10 +232,9 @@ private def serialKind (m : Message) : Option SerialKind :=
 
 -- The transport supplies observed focus and serial evidence. Policies for
 -- freshness, consumption and eligible serial kinds belong to protocol rules.
-def inputEvent (s : InputState) (m : Message) : InputState := Id.run do
+private def inputFocus (s : InputState) (m : Message) : InputState := Id.run do
   let some seat := m.seat | return s
   let serial := num (m.arg 0)
-  let s := (serialKind m).elim s fun kind => {s with serials := ⟨seat, serial, kind⟩ :: s.serials}
   if m.interface == "wl_touch" then
     match m.name with
     | "down" =>
@@ -183,6 +267,38 @@ def inputEvent (s : InputState) (m : Message) : InputState := Id.run do
       return next.pointerButton seat (num (m.arg 2)) (if state == 1 then some press else none)
     return next
   return s
+
+def serialEvidence (m : Message) : Option SerialEvidence :=
+  if m.tag == "event" then do
+    let seat ← m.seat
+    let kind ← serialKind m
+    return ⟨seat, num (m.arg 0), kind⟩
+  else none
+
+def inputEvent (s : InputState) (m : Message) : InputState :=
+  {inputFocus s m with serials := (serialEvidence m).toList ++ s.serials}
+
+theorem inputEvent_serial_provenance :
+    evidence ∈ (inputEvent s m).serials ↔
+      serialEvidence m = some evidence ∨ evidence ∈ s.serials := by
+  cases observed : serialEvidence m with
+  | none => simp [inputEvent, observed]
+  | some value => simp [inputEvent, observed, eq_comm]
+
+theorem retainFocus_preserves_serials (s : InputState) (w : World σ) :
+    (s.retainFocus w).serials = s.serials := rfl
+
+theorem serialEvidence_event (observed : serialEvidence m = some evidence) :
+    m.tag = "event" := by
+  unfold serialEvidence at observed
+  split at observed
+  · rename_i eventTag
+    simpa using eventTag
+  · contradiction
+
+#print axioms inputEvent_serial_provenance
+#print axioms retainFocus_preserves_serials
+#print axioms serialEvidence_event
 
 structure Source where
   op : Nat
@@ -265,8 +381,55 @@ def fence (c : Client σ) (op : Nat) : IO (Client σ) := do
     return {c with stopped := true}
   return {c with skipped := [], syncOps := op :: c.syncOps}
 
-def connection (p : Protocol σ α) (c : Client σ) (m : Message)
-    (look : List Message) : IO (Client σ) := do
+def requestDecision (p : Protocol σ α) (state : State σ) (m : Message)
+    (action : Action α) : Decision σ :=
+  if (nullable (field m.raw "registry")).any state.world.dead.contains then
+    err state.world.displayId "wl_display" 0
+  else
+  let guardedRules s id obj action :=
+    let primary := p.rules s id obj action
+    let intrinsic := match primary, obj, action with
+      | some _, .surface wl, .core .commit => commitSizeFault s.world id wl
+      | _, _, _ => none
+    let constraint := combineConstraints intrinsic (p.beforeRequest s m)
+    match constraint with
+    | some (.reject ..) | some (.gap ..) =>
+      let primary := primary.getD (match action with
+        | .core op => coreDecision s id obj op
+        | .protocol _ => badMethod)
+      combineConstraints constraint (some primary)
+    | _ => primary
+  decideRequest guardedRules state ⟨m.object, m.interface, action⟩
+
+def applyRequest (p : Protocol σ α) (state : State σ) (m : Message)
+    (action : Action α) : Outcome σ :=
+  resolve state (requestDecision p state m action)
+
+def finishRequestTagged (p : Protocol σ α) (state : State σ) (m : Message)
+    (action : Action α) (new : State σ) : State σ × List String :=
+  let id := m.object
+  let attached := match action, new.world.surface id with
+    | .core (.attach ..), some wl =>
+      {new with world := new.world.put id (.surface {wl with pendingBufferId := nullable (m.arg 0)})}
+    | _, _ => new
+  let next := p.afterRequest state m attached
+  let before := acceptedCoreRequest next.world m
+  let world := p.observeRequest before m
+  ({new with world, input := new.input.retainFocus world},
+    p.afterRequestClauses state m next ++ p.observeRequestClauses before m)
+
+def finishRequest (p : Protocol σ α) (state : State σ) (m : Message)
+    (action : Action α) (new : State σ) : State σ :=
+  (finishRequestTagged p state m action new).1
+
+theorem finishRequest_core_history :
+    (finishRequest p before m action next).roles = next.roles ∧
+    (finishRequest p before m action next).input.serials = next.input.serials :=
+  ⟨rfl, rfl⟩
+
+#print axioms finishRequest_core_history
+
+def connection (p : Protocol σ α) (c : Client σ) (m : Message) : IO (Client σ) := do
   let f := field m.raw
   let op := m.op
   let id := m.object
@@ -325,7 +488,7 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
     let (owes, matched) := payEvent m c.owes
     let (cancelled, remaining) := owes.partition (fun due => p.cancelOn m due.event)
     checkOwed c op cancelled
-    let world := p.observe c.state.world m
+    let world := p.observe (observeCoreEvent c.state.world m) m
     let next := {c.state with world, input := (inputEvent c.state.input m).retainFocus world}
     return {c with state := next, owes := remaining, matched := c.matched + matched}
   if tag != "bind" && tag != "request" then return c
@@ -337,7 +500,8 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
     then some (.core .destroy) else none
   let request : Option (Action α) :=
     if tag == "bind" then some (.core (.bind (globalObject m) (m.version.getD 0)))
-    else ((p.decode c.state m look).map Action.protocol).or (((toCoreOp m).map Action.core).or fallback)
+    else (((p.decodeChoices c.state m).head?.or (p.decode c.state m [])).map Action.protocol).or
+      (((toCoreOp m).map Action.core).or fallback)
   if request.isNone then
     if let some reason := p.coverage m then
       log c "COVERAGE" s!"{source.render}; {reason}"
@@ -364,11 +528,7 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
         | _ => c.state
       else c.state
     | _ => c.state
-  let guardedRules s id obj action := match p.beforeRequest s m with
-    | some (.reject f) => some (.reject f)
-    | some (.gap g) => some (.gap g)
-    | _ => p.rules s id obj action
-  match step guardedRules state ⟨id, iface, action⟩ with
+  match applyRequest p state m action with
   | .ok new events =>
     let remaining ← if destructor then do
       let (cancelled, remaining) := c.owes.partition fun due => concerns id due.event
@@ -376,13 +536,7 @@ def connection (p : Protocol σ α) (c : Client σ) (m : Message)
       pure remaining
     else pure c.owes
     let owes := events.foldl (fun l e => enqueue l source e) remaining
-    let new := match action, new.world.surface id with
-      | .core (.attach ..), some wl =>
-        {new with world := new.world.put id (.surface {wl with pendingBufferId := nullable (m.arg 0)})}
-      | _, _ => new
-    let next := p.afterRequest state m new
-    let world := p.observeRequest next.world m
-    let next := {next with world, input := next.input.retainFocus world}
+    let next := finishRequest p state m action new
     return {c with state := next, owes, applied := c.applied + 1}
   | .protocolError fault =>
     let isDestr := destructor && fault.object == id
@@ -400,19 +554,15 @@ def replay (p : Protocol σ α) (lines : String) : IO Unit := do
     | .error err => throw (IO.userError s!"bad decoder JSON: {err}")
   let mut clients : Std.HashMap String (Client σ) := {}
   let mut totals : Nat × Nat × Nat := (0, 0, 0)
-  for (j, index) in records.zipIdx do
+  for j in records do
     let name := str (field j.raw "client")
     let kind := j.tag
     let fresh : Client σ := {name, state := initial p.initial}
     if kind == "connect" then
-      clients := clients.insert name fresh
+      clients := clients.insert name {fresh with state := {fresh.state with world := observeConnect fresh.state.world j}}
     else
       let c := (clients.get? name).getD fresh
-      let look := if p.lookAhead j then
-        ((records.drop (index + 1)).filter (fun e => str (field e.raw "client") == name)).takeWhile
-          (fun e => !(["request", "bind", "sync", "opaque", "error", "disconnect"].contains e.tag))
-        else []
-      let next ← connection p c j look
+      let next ← connection p c j
       if kind == "disconnect" then
         totals := (totals.1 + next.applied, totals.2.1 + next.matched, totals.2.2 + next.errorsMatched)
         clients := clients.erase name
@@ -421,14 +571,14 @@ def replay (p : Protocol σ α) (lines : String) : IO Unit := do
     totals := (totals.1 + c.applied, totals.2.1 + c.matched, totals.2.2 + c.errorsMatched)
   IO.println s!"SUMMARY\trequests={totals.1}\tevent_sequences={totals.2.1}\terrors={totals.2.2}"
 
-def run (p : Protocol σ α) (args : List String) : IO UInt32 := do
+def runWith (p : Protocol σ α) (replayTrace : String → IO Unit) (args : List String) : IO UInt32 := do
   let interfaces := p.interfaces ++ p.traceInterfaces
   match args with
   | ["--interfaces"] =>
     for iface in interfaces do IO.println iface
     return 0
-  | ["--normalized", "-"] => replay p (← (← IO.getStdin).readToEnd); return 0
-  | ["--normalized", path] => replay p (← IO.FS.readFile path); return 0
+  | ["--normalized", "-"] => replayTrace (← (← IO.getStdin).readToEnd); return 0
+  | ["--normalized", path] => replayTrace (← IO.FS.readFile path); return 0
   | [program, rundir] =>
     let selected := interfaces.flatMap fun iface => ["--interface", iface]
     let decoded ← IO.Process.output {
@@ -437,10 +587,12 @@ def run (p : Protocol σ α) (args : List String) : IO UInt32 := do
     if decoded.exitCode != 0 then
       IO.eprint decoded.stderr
       return decoded.exitCode
-    replay p decoded.stdout
+    replayTrace decoded.stdout
     return 0
   | _ =>
     IO.eprintln "usage: lake exe replay PROG.wlfz RUNDIR (from model/)"
     return 2
+
+def run (p : Protocol σ α) := runWith p (replay p)
 
 end Replay

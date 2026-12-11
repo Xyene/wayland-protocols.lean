@@ -1,4 +1,268 @@
 [
- {"key": "layer-shell/early-attach", "class": "deviation", "component": "wlroots", "title": "layer-shell: buffer checks skipped before construction", "programs": ["targeted/layer-shell/attach-before-construction.wlfz"]},
- {"key": "layer-shell/get-popup-code", "class": "deviation", "component": "wlroots", "title": "layer-shell: get_popup posts error code -1", "programs": ["targeted/layer-shell/popup-parent-twice.wlfz"]}
+  {
+    "key": "layer-shell/early-attach",
+    "class": "deviation",
+    "component": "wlroots",
+    
+    "title": "layer-shell: buffer checks skipped before construction",
+    "severity": "low",
+    "area": ["layer-shell"],
+    "programs": ["targeted/layer-shell/attach-before-construction.wlfz", "targeted/layer-shell/committed-before-construction.wlfz"],
+    "observed": "The get_layer_surface request completed two subsequent roundtrips with no protocol error, both with an uncommitted non-null pending buffer and with a non-null buffer committed before the request.",
+    "expected": "Reject get_layer_surface with zwlr_layer_shell_v1.already_constructed (2) when a buffer is attached or committed.",
+    "xml": "Creating a layer surface from a wl_surface which has a buffer attached or committed is a client error, and any attempts by a client to attach or manipulate a buffer prior to the first layer_surface.configure call must also be treated as errors.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_shell_v1.get_layer_surface and error.already_constructed"
+  },
+  {
+    "key": "layer-shell/get-popup-code",
+    "class": "deviation",
+    "component": "wlroots",
+    
+    "title": "layer-shell: repeated get_popup posts undefined error code",
+    "severity": "low",
+    "area": ["layer-shell", "xdg-shell"],
+    "programs": ["targeted/layer-shell/popup-parent-twice.wlfz"],
+    "observed": "Assigning the same layer-surface parent twice before the popup's initial commit produced zwlr_layer_surface_v1 error 4294967295 with the message xdg_popup already has a parent.",
+    "expected": "If the compositor reports a protocol error, its code must be defined by the reporting interface. The XML does not say whether repeated parent assignment must fail.",
+    "xml": "The code identifies the error and is defined by the object interface.",
+    "xml_ref": "wayland/wayland.xml, wl_display.error event; wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.get_popup and error enum"
+  },
+  {
+    "key": "layer-shell/attach-before-first-ack",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "layer-shell: buffer attachment succeeds before the first configure",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/early-attach.wlfz"
+    ],
+    "observed": "The non-null attach at op 8 before the first configure completed two later roundtrips without error.",
+    "expected": "Treat the non-null attachment as an error before the first layer configure.",
+    "xml": "Creating a layer surface from a wl_surface which has a buffer attached or committed is a client error, and any attempts by a client to attach or manipulate a buffer prior to the first layer_surface.configure call must also be treated as errors.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_shell_v1.get_layer_surface"
+  },
+  {
+    "key": "layer-shell/pre-ack-error-identity",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: post-configure timing and error identity remain open",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/before-ack-attach.wlfz",
+      "targeted/layer-shell/before-ack-commit.wlfz"
+    ],
+    "observed": "An attach after configure and before ack survives two roundtrips. Adding a commit to that sequence reports zwlr_layer_surface_v1:2 (invalid_anchor) with the message layer_surface has never been configured.",
+    "expected": "Clarify whether a pending attachment without a mapping commit is itself an error after configure but before ack, and identify the error for violations.",
+    "xml": "The client must acknowledge it and is then allowed to attach a buffer to map the surface.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_shell_v1.get_layer_surface"
+  },
+  {
+    "key": "layer-shell/duplicate-live-role-resource",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: same-role construction leaves resource coexistence open",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/same-role-live.wlfz",
+      "targeted/layer-shell/same-role-retired.wlfz"
+    ],
+    "observed": "The second live constructor receives code 0 (role) on the manager. The control can construct the same role again once the old resource is destroyed.",
+    "expected": "Specify whether two live layer resources can coexist and the error when this is forbidden.",
+    "xml": "This assigns the role of layer_surface, or raises a protocol error if another role is already assigned.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_shell_v1.get_layer_surface and error.role"
+  },
+  {
+    "key": "layer-shell/configure-serial-domain",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: unknown and repeated configure serials lack specified outcomes",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/unknown-ack.wlfz",
+      "targeted/layer-shell/duplicate-ack.wlfz"
+    ],
+    "observed": "An unknown serial and a repeated acknowledgement each receive code 0 (invalid_surface_state).",
+    "expected": "State which serials an acknowledgement consumes and which error applies to unknown or reused serials.",
+    "xml": "A client may send multiple ack_configure requests before committing, but only the last request sent before a commit indicates which configure event the client really is responding to.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.ack_configure"
+  },
+  {
+    "key": "layer-shell/exclusive-edge-value-domain",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: zero and multibit exclusive edges lack defined outcomes",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/exclusive-edge-zero.wlfz",
+      "targeted/layer-shell/exclusive-edge-many.wlfz",
+      "targeted/layer-shell/exclusive-edge-invalid.wlfz",
+      "targeted/layer-shell/exclusive-edge-order.wlfz"
+    ],
+    "observed": "Zero and a multibit value survive commit and receive configure. A single unanchored edge receives code 4 at commit. An edge made valid by a subsequent set_anchor before commit survives.",
+    "expected": "State whether zero resets the override, whether bitsets are permitted, and when the edge and anchor are jointly validated.",
+    "xml": "The edge must be one the surface is anchored to, otherwise the invalid_exclusive_edge protocol error will be raised.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.set_exclusive_edge"
+  },
+  {
+    "key": "layer-shell/set-layer-error-identity",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: set_layer leaves invalid-layer error attribution open",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/invalid-layer.wlfz",
+      "targeted/layer-shell/invalid-construct-layer.wlfz"
+    ],
+    "observed": "Invalid set_layer produces surface error 1 (invalid_size). The malformed constructor produces manager error 1 (invalid_layer).",
+    "expected": "Specify an error and reporting interface for an invalid layer in the surface request.",
+    "xml": "Change the layer that the surface is rendered on.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.set_layer and zwlr_layer_shell_v1.error.invalid_layer"
+  },
+  {
+    "key": "layer-shell/old-keyboard-mode",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: on-demand mode has no specified outcome at older object versions",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/old-interactivity.wlfz",
+      "targeted/layer-shell/invalid-interactivity.wlfz"
+    ],
+    "observed": "Mode 2 survives set_keyboard_interactivity on a version-3 object. Out-of-enum mode 3 at version 5 reports invalid_keyboard_interactivity.",
+    "expected": "Specify how a layer object below version 4 handles mode 2.",
+    "xml": "since=\"4\"",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.keyboard_interactivity.on_demand"
+  },
+  {
+    "key": "layer-shell/malformed-change-after-closed",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: closed leaves validation of malformed changes open",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/output-close.wlfz",
+      "targeted/layer-shell/invalid-anchor.wlfz"
+    ],
+    "observed": "The layer receives closed, then a subsequently sent anchor bitfield 16 produces invalid_anchor.",
+    "expected": "Clarify whether ignoring changes after closed suppresses validation errors or only visible state changes.",
+    "xml": "Further changes to the surface will be ignored.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.closed"
+  },
+  {
+    "key": "layer-shell/popup-parent-reassignment",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: popup parent assignment leaves repeats unspecified",
+    "severity": "low",
+    "area": [
+      "layer-shell",
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/popup-parent-twice.wlfz",
+      "targeted/layer-shell/popup-parent.wlfz"
+    ],
+    "observed": "The repeated assignment is rejected with an undefined code, while one assignment produces initial popup and XDG configures.",
+    "expected": "State whether repeating or changing an assigned layer parent is allowed, ignored, or rejected.",
+    "xml": "This assigns an xdg_popup's parent to this layer_surface.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.get_popup"
+  },
+  {
+    "key": "layer-shell/popup-parent-lifetime",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: popup mapping and retirement lack a layer-parent lifecycle rule",
+    "severity": "low",
+    "area": [
+      "layer-shell",
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/popup-parent-unmapped.wlfz",
+      "targeted/layer-shell/popup-parent-destroyed.wlfz"
+    ],
+    "observed": "The popup receives configure and its buffered commit processes before the layer parent maps. When a mapped layer parent is destroyed in a separate trace, its popup receives popup_done.",
+    "expected": "Define mapping prerequisites and dismissal effects for layer-owned popup parents.",
+    "xml": "This assigns an xdg_popup's parent to this layer_surface.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.get_popup"
+  },
+  {
+    "key": "layer-shell/constructor-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: constructor faults have no error precedence",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/attach-before-construction.wlfz",
+      "targeted/layer-shell/invalid-construct-layer.wlfz",
+      "targeted/layer-shell/same-role-live.wlfz"
+    ],
+    "observed": "The separate archived controls exercise buffer, layer, and duplicate-role handling. Checked setup prefixes reach each pair of distinct constructor faults without recording a combined-fault run.",
+    "expected": "Specify which error applies when role, buffer, or layer-domain faults occur in the same constructor.",
+    "xml": "Creating a layer surface from a wl_surface which has a buffer attached or committed is a client error",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_shell_v1.get_layer_surface and error"
+  },
+  {
+    "key": "layer-shell/commit-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: commit size and edge errors have no precedence",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/zero-size.wlfz",
+      "targeted/layer-shell/exclusive-edge-invalid.wlfz"
+    ],
+    "observed": "A checked prefix reaches initial commit with both a zero dimension absent its opposite anchors and an unanchored exclusive edge. Recordings supply the two single-fault controls.",
+    "expected": "Specify which error applies when both pending settings are invalid.",
+    "xml": "The edge must be one the surface is anchored to, otherwise the invalid_exclusive_edge protocol error will be raised.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_surface_v1.set_size and set_exclusive_edge"
+  },
+  {
+    "key": "layer-shell/attach-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "layer-shell: attach timing and the core offset rule overlap",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/early-attach.wlfz",
+      "targeted/layer-shell/before-ack-attach.wlfz"
+    ],
+    "observed": "The two archived timing controls use valid offsets. Checked setup prefixes enable an invalid core offset and a layer timing check on the same attach.",
+    "expected": "Clarify the error identity when the attachment both has a prohibited offset and is sent too early.",
+    "xml": "any attempts by a client to attach or manipulate a buffer prior to the first layer_surface.configure call must also be treated as errors.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_shell_v1.get_layer_surface; wayland/wayland.xml, wl_surface.attach"
+  }
 ]

@@ -1,0 +1,41 @@
+[
+  {
+    "key": "presentation/commit-association",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "presentation: current content submission leaves the commit boundary open",
+    "severity": "low",
+    "area": ["presentation"],
+    "programs": ["targeted/surface-timing/presentation-before-commit.wlfz"],
+    "observed": "Feedback was sent after one surface commit and before the next. No feedback event identified a submission.",
+    "expected": "Identify the commit used when feedback is requested between two submissions.",
+    "xml": "Request presentation feedback for the current content submission on the given surface.",
+    "xml_ref": "presentation-time.xml (wp_presentation.feedback)"
+  },
+  {
+    "key": "presentation/discard-before-submission",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "presentation: destruction returns discarded before the first submission",
+    "severity": "low",
+    "area": ["presentation"],
+    "programs": ["targeted/surface-timing/presentation-destroy-pending.wlfz", "targeted/surface-timing/presentation-destroy-submitted.wlfz"],
+    "observed": "The pending probe received discarded after destroying a surface that never made a commit. The submitted probe also received discarded.",
+    "expected": "Specify the terminal feedback outcome when a surface is destroyed before its feedback can be associated with a content update.",
+    "xml": "One object corresponds to one content update submission (wl_surface.commit).",
+    "xml_ref": "presentation-time.xml (wp_presentation_feedback description)"
+  },
+  {
+    "key": "presentation/feedback-progress",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "presentation: an archived processed submission has no finite feedback deadline",
+    "severity": "low",
+    "area": ["presentation"],
+    "programs": ["targeted/surface-timing/presentation-same-submission.wlfz"],
+    "observed": "Two feedback requests and a surface commit were processed. A wait and roundtrips delivered neither presented nor discarded on either object.",
+    "expected": "Specify what progress can be inferred if a client receives no terminal feedback on a processed submission over a finite interval.",
+    "xml": "There are two possible outcomes: the content update is presented to the user, and a presentation timestamp delivered; or, the user did not see the content update because it was superseded or its surface destroyed, and the content update is discarded.",
+    "xml_ref": "presentation-time.xml (wp_presentation_feedback description)"
+  }
+]

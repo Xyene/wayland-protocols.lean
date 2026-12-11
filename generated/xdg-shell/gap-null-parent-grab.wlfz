@@ -1,0 +1,17 @@
+# wlfz v1
+# Model search explored 1676 states for Wayland.XdgShell.Gap.nullParentGrab.
+# Target operation: 11
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 seat wl_seat 8
+req comp.create_surface new:p
+req wm.get_xdg_surface new:px o:p
+req wm.create_positioner new:pos
+req pos.set_size i:16 i:16
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+req px.get_popup new:pr o:null o:pos
+roundtrip c0
+req pr.grab o:seat u:0
+roundtrip c0
+roundtrip c0

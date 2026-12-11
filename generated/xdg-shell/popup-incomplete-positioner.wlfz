@@ -1,0 +1,15 @@
+# wlfz v1
+# Shortest XDG model witness for popup-incomplete-positioner
+# Target operation: 10
+connect c0
+bind c0 obj3 wl_compositor 6
+bind c0 obj4 xdg_wm_base 5
+req obj3.create_surface new:obj5
+req obj4.get_xdg_surface new:obj6 o:obj5
+req obj3.create_surface new:obj8
+req obj4.get_xdg_surface new:obj9 o:obj8
+req obj9.get_toplevel new:obj10
+req obj4.create_positioner new:obj11
+roundtrip c0
+req obj6.get_popup new:obj13 o:obj9 o:obj11
+roundtrip c0

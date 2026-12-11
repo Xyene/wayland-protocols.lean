@@ -1,0 +1,15 @@
+[
+  {
+    "key": "workspace/child-commands-after-manager-finished",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "workspace: child command has no commit destination after manager finishes",
+    "severity": "low",
+    "area": ["workspace"],
+    "programs": ["programs-all/04340.wlfz", "programs-all/01516.wlfz"],
+    "observed": "The first program sends activate on a surviving workspace handle after its manager delivered finished, then completes a roundtrip. The second sends create_workspace on a surviving group handle.",
+    "expected": "The protocol leaves command lifetime and commit routing open after the originating manager has finished.",
+    "xml": "The compositor must process a series of requests preceding a commit request atomically.",
+    "xml_ref": "wayland-protocols/staging/ext-workspace/ext-workspace-v1.xml ext_workspace_manager_v1 request/commit and event/finished"
+  }
+]

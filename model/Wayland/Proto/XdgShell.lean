@@ -155,13 +155,18 @@ def parentMapped (w : XWorld) (node : Node) : Bool :=
     let x ← base w xId
     return (← w.surface x.surface).mapped).getD false
 
+private def markPopupCommitted (w : XWorld) (role : Id) : XWorld :=
+  match w.popup role with
+  | some link => w.putPopup role {link with initialCommitted := true}
+  | none => w
+
 inductive Op where
   | positioner (newId : Id)
   | getXdg (newId surface : Id)
   | getTop (newId : Id)
   | getPopup (newId : Id) (parent : Option Id) (positioner : Id)
   | posSize (w h : Int) | posAnchor (w h : Int)
-  | posEnum (value max : Nat)
+  | posAnchorValue (value : Nat) | posGravity (value : Nat) | posConstraints (value : Nat)
   | ack (serial : Serial) | geometry (w h : Int)
   -- No positive grab acknowledgement exists. Admission is compositor policy;
   -- validity here means a corresponding user action was observed on the seat.
@@ -171,13 +176,15 @@ inductive Op where
 
 inductive Gap where
   | bufferedBase | secondBase | baseOnlyDestroy
+  | constructorPrecedence | attachPrecedence
   | cyclicParent | rolelessParent | missingParent | unmappedParent | parentEnds
   | grabAgain | grabNotTop | noParentGrab | nullParentGrab | invalidGrabSerial
   | repositionUnmapped | dismissedPopup | degenerateAnchor | popupReconfigure
+  | invalidAnchorValue | unknownConstraintBits
   deriving Repr, BEq
 
 def Gap.requiresError : Gap → Bool
-  | .bufferedBase | .noParentGrab => true
+  | .bufferedBase | .noParentGrab | .constructorPrecedence | .attachPrecedence => true
   | _ => false
 
 private def gap (g : Gap) : XDecision :=
@@ -201,6 +208,69 @@ private def wmErr (id : Id) (e : xdg_wm_base.Enum_error) : XDecision := err id "
 private def xErr (id : Id) (e : xdg_surface.Enum_error) : XDecision := err id "xdg_surface" e.value
 private def posErr (id : Id) : XDecision := err id "xdg_positioner" xdg_positioner.Enum_error.invalid_input.value
 
+private def xdgAnchor (iface element quote : String) : XmlAnchor :=
+  ⟨"wayland-protocols/stable/xdg-shell/xdg-shell.xml", iface, element, quote⟩
+
+structure PopupConstruction where
+  state : XState
+  base : Id
+  xdg : Xdg
+  fresh : Id
+  positioner : Positioner
+  parent : Option Id
+
+def popupIncomplete : Clause PopupConstruction Fault where
+  id := "xdg_surface.get_popup.invalid_positioner"
+  xml := xdgAnchor "xdg_positioner" "description"
+    "Passing an incomplete xdg_positioner object when positioning a surface raises an invalid_positioner error."
+  phase := .state
+  guard := Guard.ofBool (fun c => !c.positioner.size || c.positioner.anchor == .zero)
+  effect c := ⟨c.xdg.wm, "xdg_wm_base", xdg_wm_base.Enum_error.invalid_positioner.value.toNat⟩
+
+def popupLiveRole : Clause PopupConstruction Fault where
+  id := "xdg_surface.get_popup.already_constructed"
+  xml := xdgAnchor "xdg_surface" "enum/error/entry/already_constructed" "Surface was already constructed"
+  phase := .state
+  guard := Guard.ofBool (fun c => (c.state.world.roleOf c.xdg.surface).isSome)
+  effect c := ⟨c.base, "xdg_surface", xdg_surface.Enum_error.already_constructed.value.toNat⟩
+
+def popupRoleMismatch : Clause PopupConstruction Fault where
+  id := "xdg_surface.get_popup.role"
+  xml := xdgAnchor "xdg_wm_base" "enum/error/entry/role" "given wl_surface has another role"
+  phase := .state
+  guard := Guard.ofBool (fun c => c.state.roleConflicts c.xdg.surface "xdg_popup")
+  effect c := ⟨c.xdg.wm, "xdg_wm_base", xdg_wm_base.Enum_error.role.value.toNat⟩
+
+def popupFaults (c : PopupConstruction) : List Fault :=
+  Clause.effects [popupIncomplete, popupLiveRole, popupRoleMismatch] .state c
+
+def popupConstructorFault (c : PopupConstruction) : Option XDecision :=
+  resolveClauseFaults (toString (repr Gap.constructorPrecedence))
+    [popupIncomplete, popupLiveRole, popupRoleMismatch] .state c
+
+def positionerSizeClause : Clause (Id × Int × Int) XDecision where
+  id := "xdg_positioner.set_size.invalid_input"
+  xml := xdgAnchor "xdg_positioner" "request/set_size"
+    "If a zero or negative size is set the invalid_input error is raised."
+  phase := .arguments
+  guard := Guard.ofDecidable (fun c => c.2.1 ≤ 0 ∨ c.2.2 ≤ 0)
+  effect c := posErr c.1
+
+def positionerRectClause : Clause (Id × Int × Int) XDecision where
+  id := "xdg_positioner.set_anchor_rect.invalid_input"
+  xml := xdgAnchor "xdg_positioner" "request/set_anchor_rect"
+    "If a negative size is set the invalid_input error is raised."
+  phase := .arguments
+  guard := Guard.ofDecidable (fun c => c.2.1 < 0 ∨ c.2.2 < 0)
+  effect c := posErr c.1
+
+private def createPositioner : Clause (XWorld × Id) XDecision where
+  id := "xdg_wm_base.create_positioner.create"
+  xml := xdgAnchor "xdg_wm_base" "request/create_positioner" "Create a positioner object."
+  phase := .effect
+  guard := Guard.ofBool fun (w, id) => w.fresh id
+  effect := fun (w, id) => .accept (putResource w id (.pos {}))
+
 private def positionerFault (wm : Id) (p : Positioner) : Option XDecision :=
   -- “a non-zero size set by set_size, and a non-zero anchor rectangle set by
   -- set_anchor_rect”; “Passing an incomplete xdg_positioner object when
@@ -208,6 +278,29 @@ private def positionerFault (wm : Id) (p : Positioner) : Option XDecision :=
   if !p.size || p.anchor == .zero then some (wmErr wm .invalid_positioner)
   else if p.anchor == .degenerate then some (gap .degenerateAnchor)
   else none
+
+private def invalidPositionerGravity : Clause (Id × Nat) XDecision where
+  id := "xdg_positioner.set_gravity.invalid_input"
+  xml := xdgAnchor "xdg_positioner" "request/set_gravity"
+    "If the gravity is not in the ‘gravity’ enum, an invalid_input error is raised."
+  phase := .arguments
+  guard := Guard.ofDecidable fun (_, value) => value > 8
+  effect c := posErr c.1
+
+private def unknownPositionerAnchor : Clause Nat XDecision where
+  id := "xdg_positioner.set_anchor.undefined_value"
+  xml := xdgAnchor "xdg_positioner" "request/set_anchor" "Defines the anchor point for the anchor rectangle."
+  phase := .arguments
+  guard := Guard.ofDecidable (· > 8)
+  effect _ := gap .invalidAnchorValue
+
+private def unknownPositionerConstraints : Clause Nat XDecision where
+  id := "xdg_positioner.set_constraint_adjustment.undefined_bits"
+  xml := xdgAnchor "xdg_positioner" "request/set_constraint_adjustment"
+    "The adjustment is set by constructing a bitmask describing the adjustment to be made when the surface is constrained on that axis."
+  phase := .arguments
+  guard := Guard.ofDecidable (· > 63)
+  effect _ := gap .unknownConstraintBits
 private def resetBase (x : Xdg) : Xdg :=
   {x with initialCommit := false, offered := [], acked := false}
 
@@ -239,18 +332,50 @@ private def dismiss (w : XWorld) (id : Id) (p : Popup) : XWorld :=
     | none => w
     | some s => w.put x.surface (.surface {s with mapped := false})
 
-private def roleFault (s : XState) (baseId : Id) (x : Xdg) (id : Id) (role : Role) : Option XDecision :=
-  -- “Giving the current role again is allowed, unless explicitly forbidden”.
-  -- “The wl_surface for any given xdg_surface can have at most one role”.
-  -- already_constructed: “Surface was already constructed”.
-  if (s.world.roleOf x.surface).isSome then some (xErr baseId .already_constructed)
-  else if s.roleConflicts x.surface role then some (wmErr x.wm .role)
-  else if !s.world.fresh id then some badObject
-  else none
+def toplevelLiveRole : Clause (XState × Id × Xdg) Fault where
+  id := "xdg_surface.get_toplevel.already_constructed"
+  xml := xdgAnchor "xdg_surface" "enum/error/entry/already_constructed" "Surface was already constructed"
+  phase := .state
+  guard := Guard.ofBool fun (s, _, x) => (s.world.roleOf x.surface).isSome
+  effect := fun (_, baseId, _) => ⟨baseId, "xdg_surface", xdg_surface.Enum_error.already_constructed.value.toNat⟩
+
+def toplevelRoleMismatch : Clause (XState × Id × Xdg) Fault where
+  id := "xdg_surface.get_toplevel.role"
+  xml := xdgAnchor "xdg_wm_base" "enum/error/entry/role" "given wl_surface has another role"
+  phase := .state
+  guard := Guard.ofBool fun (s, _, x) => s.roleConflicts x.surface "xdg_toplevel"
+  effect := fun (_, _, x) => ⟨x.wm, "xdg_wm_base", xdg_wm_base.Enum_error.role.value.toNat⟩
 
 private def roleStart (w : XWorld) (x : Xdg) (id : Id)
     (role : Role) (obj : Resource) : XDecision :=
   .accept (putResource (w.setRoleObject x.surface (some id)) id obj) [] (some (x.surface, role))
+
+private def startToplevel : Clause (XWorld × Id × Xdg × Id) XDecision where
+  id := "xdg_surface.get_toplevel.assign_role"
+  xml := xdgAnchor "xdg_surface" "request/get_toplevel"
+    "This creates an xdg_toplevel object for the given xdg_surface and gives the associated wl_surface the xdg_toplevel role."
+  phase := .state
+  guard := Guard.ofBool fun (w, _, x, n) => (w.roleOf x.surface).isNone && w.fresh n
+  effect := fun (w, baseId, x, n) => roleStart w x n "xdg_toplevel" (.top baseId)
+
+private def startPopup : Clause (XWorld × Xdg × Id × Popup) XDecision where
+  id := "xdg_surface.get_popup.assign_role"
+  xml := xdgAnchor "xdg_surface" "request/get_popup"
+    "This creates an xdg_popup object for the given xdg_surface and gives the associated wl_surface the xdg_popup role."
+  phase := .state
+  guard := Guard.ofBool fun (w, x, n, _) => (w.roleOf x.surface).isNone && w.fresh n
+  effect := fun (w, x, n, popup) =>
+    roleStart {w with data := {w.data with clock := w.data.clock + 1}} x n "xdg_popup" (.popup popup)
+
+private def firstCommit : Clause (XWorld × Id × Id × Surface × Xdg × Id × String) XDecision where
+  id := "xdg_surface.commit.initial_configure"
+  xml := xdgAnchor "xdg_surface" "description"
+    "The compositor will reply with initial wl_surface state such as wl_surface.preferred_buffer_scale followed by an xdg_surface.configure event."
+  phase := .state
+  guard := Guard.ofBool fun (_, _, _, _, x, _, _) => !x.initialCommit
+  effect := fun (w, id, baseId, next, x, role, iface) =>
+    .accept (putResource (w.put id (.surface next)) baseId (.xdg {x with initialCommit := true}))
+      [configure role baseId iface]
 
 private def commitSurface (w : XWorld) (id baseId : Id) (s : Surface) (x : Xdg) : XDecision := Id.run do
   -- “wl_surface.commit makes the pending wl_buffer the new surface contents”.
@@ -265,8 +390,12 @@ private def commitSurface (w : XWorld) (id baseId : Id) (s : Surface) (x : Xdg) 
     -- “a parent surface must be specified using some other protocol, before
     -- committing the initial state”; “parent ... must be mapped ... before the ... popup itself”.
     if p.dismissed then return gap .dismissedPopup
-    if p.node.parent.isNone then return gap .missingParent
-    if buffer && !parentMapped w p.node then return gap .unmappedParent
+    let external := (w.popup role).bind (·.externalParent)
+    if p.node.parent.isNone && external.isNone then return gap .missingParent
+    let mapped := match external with
+      | some parent => (w.surface parent).any (·.mapped)
+      | none => parentMapped w p.node
+    if buffer && !mapped then return gap .unmappedParent
     -- “the client must perform the initial commit again before attaching a buffer”;
     -- popup configure is “only ever sent once” through v2, and v3 lists
     -- reactive positioners and reposition as reasons to send it again.
@@ -276,18 +405,32 @@ private def commitSurface (w : XWorld) (id baseId : Id) (s : Surface) (x : Xdg) 
       if activeChild w role || newerOnToplevel w p then
         return wmErr x.wm .not_the_topmost_popup
       updated := putResource w role (.popup {p with everMapped := true})
+    updated := markPopupCommitted updated role
   -- “the following wl_surface.commit will remove the surface content” (NULL attach).
   -- “the client must perform the initial commit again before attaching a buffer”.
   if s.mapped && !buffer then
     if activeChild w role then return gap .parentEnds
     return .accept (putResource (w.put id (.surface {next with mapped := false})) baseId (.xdg (resetBase x)))
-  -- “must perform an initial commit without any buffer attached. The compositor
-  -- will reply with initial wl_surface state ... followed by an xdg_surface.configure”.
-  if !x.initialCommit then
-    return .accept (putResource (w.put id (.surface next)) baseId (.xdg {x with initialCommit := true}))
-      [configure role baseId obj.iface]
+  let context := (updated, id, baseId, next, x, role, obj.iface)
+  if firstCommit.test context then return Decision.ofClause firstCommit context
   -- “(3) the client has committed a buffer to the surface”. Geometry and pixels omitted.
   return .accept (updated.put id (.surface {next with mapped := buffer}))
+
+private def missingParentGrab : Clause Popup XDecision where
+  id := "xdg_popup.grab.parent_never_grabbed"
+  xml := xdgAnchor "xdg_popup" "request/grab"
+    "If the parent is a popup that did not take an explicit grab, an error will be raised."
+  phase := .state
+  guard := Guard.ofBool fun parent => parent.grabSeat.isNone
+  effect _ := gap .noParentGrab
+
+private def dismissOnDenial : Clause (XWorld × Id × Popup × Bool) XDecision where
+  id := "xdg_popup.grab.denied"
+  xml := xdgAnchor "xdg_popup" "request/grab"
+    "If the compositor denies the grab, the popup will be immediately dismissed."
+  phase := .effect
+  guard := Guard.ofBool fun (_, _, _, admitted) => !admitted
+  effect := fun (w, id, p, _) => .accept (dismiss w id p) [popupDone id]
 
 private def grabPopup (w : XWorld) (id : Id) (p : Popup)
     (key : Id) (valid admit : Bool) : XDecision := Id.run do
@@ -305,7 +448,7 @@ private def grabPopup (w : XWorld) (id : Id) (p : Popup)
     -- “If the parent is a grabbing popup which has already been dismissed, this
     -- popup will be immediately dismissed. If the parent ... did not take an
     -- explicit grab, an error will be raised.”
-    if up.grabSeat.isNone then return gap .noParentGrab
+    if missingParentGrab.test up then return Decision.ofClause missingParentGrab up
     if up.dismissed then return .accept (dismiss w id p) [popupDone id]
     if up.grabSeat != some key then return gap .grabNotTop
   | _ => return gap .parentEnds
@@ -317,8 +460,8 @@ private def grabPopup (w : XWorld) (id : Id) (p : Popup)
   -- “must be used in response to some sort of user action”; the serial
   -- “should be passed as 'serial'”. No invalid-serial disposition is named.
   if !valid then return gap .invalidGrabSerial
-  -- “If the compositor denies the grab, the popup will be immediately dismissed”.
-  if !admit then return .accept (dismiss w id p) [popupDone id]
+  let context := (w, id, p, admit)
+  if dismissOnDenial.test context then return Decision.ofClause dismissOnDenial context
   let obj := Resource.popup {p with grabSeat := some key}
   if start then return .accept (setStack (putResource w id obj) key (GrabStack.pushRoot p.node))
   if h : p.node.parent = stack.nodes.head? then
@@ -331,18 +474,95 @@ private def consume (serial : Serial) (offered : List Serial) : Option (List Ser
   | [] => none
   | head :: tail => if head == serial then some tail else consume serial tail
 
+def unconfiguredAttach : Clause (Id × Bool) XDecision where
+  id := "xdg_surface.attach.unconfigured_buffer"
+  xml := xdgAnchor "xdg_surface" "description"
+    "The client must acknowledge it and is then allowed to attach a buffer to map the surface."
+  phase := .state
+  guard := Guard.ofBool Prod.snd
+  effect c := xErr c.1 .unconfigured_buffer
+
+def invalidAck : Clause (Id × Option (List Serial)) XDecision where
+  id := "xdg_surface.ack_configure.invalid_serial"
+  xml := xdgAnchor "xdg_surface" "enum/error/entry/invalid_serial"
+    "Invalid serial number when acking a configure event"
+  phase := .state
+  guard := Guard.ofBool (fun c => c.2.isNone)
+  effect c := xErr c.1 .invalid_serial
+
+private def consumeAck : Clause (XWorld × Id × Xdg × List Serial) XDecision where
+  id := "xdg_surface.ack_configure.consume_serials"
+  xml := xdgAnchor "xdg_surface" "request/ack_configure"
+    "Sending an ack_configure request consumes the serial number sent with the request"
+  phase := .state
+  guard := Guard.ofBool fun (w, _, x, _) => (w.roleOf x.surface).isSome
+  effect := fun (w, id, x, rest) => .accept (putResource w id (.xdg {x with offered := rest, acked := true}))
+
+private def invalidGeometry : Clause (Id × Int × Int) XDecision where
+  id := "xdg_surface.set_window_geometry.invalid_size"
+  xml := xdgAnchor "xdg_surface" "request/set_window_geometry"
+    "Setting an invalid size will raise an invalid_size error."
+  phase := .arguments
+  guard := Guard.ofDecidable fun (_, width, height) => width ≤ 0 ∨ height ≤ 0
+  effect c := xErr c.1 .invalid_size
+
+def defunctRole : Clause (Id × Bool) XDecision where
+  id := "xdg_surface.destroy.defunct_role_object"
+  xml := xdgAnchor "xdg_surface" "request/destroy"
+    "An xdg_surface must only be destroyed after its role object has been destroyed, otherwise a defunct_role_object error is raised."
+  phase := .state
+  guard := Guard.ofBool Prod.snd
+  effect c := xErr c.1 .defunct_role_object
+
+def defunctSurfaces : Clause (Id × Bool) XDecision where
+  id := "xdg_wm_base.destroy.defunct_surfaces"
+  xml := xdgAnchor "xdg_wm_base" "request/destroy"
+    "Destroying a bound xdg_wm_base object while there are surfaces still alive created by this xdg_wm_base object instance is illegal and will result in a defunct_surfaces error."
+  phase := .state
+  guard := Guard.ofBool Prod.snd
+  effect c := wmErr c.1 .defunct_surfaces
+
+private def baseWithRole : Clause (XState × Id × Id) XDecision where
+  id := "xdg_wm_base.get_xdg_surface.role"
+  xml := xdgAnchor "xdg_wm_base" "request/get_xdg_surface"
+    "It is illegal to create an xdg_surface for a wl_surface which already has an assigned role and this will result in a role error."
+  phase := .state
+  guard := Guard.ofBool fun (s, _, surface) => (s.roles surface).isSome
+  effect := fun (_, wm, _) => wmErr wm .role
+
+private def baseWithBuffer : Clause Surface XDecision where
+  id := "xdg_wm_base.get_xdg_surface.buffered_surface"
+  xml := xdgAnchor "xdg_surface" "description"
+    "Creating an xdg_surface from a wl_surface which has a buffer attached or committed is a client error"
+  phase := .state
+  guard := Guard.ofBool fun surface => surface.buffer || surface.pendingBuffer == some true
+  effect _ := gap .bufferedBase
+
+private def decideAttach (s : XState) (id baseId : Id) (obj : Object) (wl : Surface)
+    (nonNull : Bool) (x y : Int) : XDecision :=
+  let context := (baseId, nonNull && !(base s.world baseId).any (·.acked))
+  let early := if unconfiguredAttach.test context then
+    some (Decision.ofClause unconfiguredAttach context) else none
+  match attachError id wl x y, early with
+  | some offset, some unconfigured =>
+    (gap .attachPrecedence).withClauses (offset.clauses ++ unconfigured.clauses)
+  | some offset, none => offset
+  | none, some unconfigured => unconfigured
+  | none, none => coreDecision s id obj (.attach nonNull x y)
+
 private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XDecision := Id.run do
   let w := s.world
   match obj, op with
   | .wm _, .protocol (.positioner n) =>
-    return if w.fresh n then .accept (putResource w n (.pos {})) else badObject
+    return if createPositioner.test (w, n) then Decision.ofClause createPositioner (w, n) else badObject
   | .wm version, .protocol (.getXdg n surface) =>
     let some wl := w.surface surface | return badObject
-    -- “It is illegal to create an xdg_surface for a wl_surface which already
-    -- has an assigned role and this will result in a role error.”
-    if (s.roles surface).isSome then return wmErr id .role
-    -- “has a buffer attached or committed is a client error”. No code named.
-    if wl.buffer || wl.pendingBuffer == some true then return gap .bufferedBase
+    let context := (s, id, surface)
+    if baseWithRole.test context then
+      -- The role error satisfies the buffered-surface clause's open identity.
+      let decision := Decision.ofClause baseWithRole context
+      return if baseWithBuffer.test wl then decision.withClauses [baseWithBuffer.id] else decision
+    if baseWithBuffer.test wl then return Decision.ofClause baseWithBuffer wl
     if (baseFor w surface).isSome then return gap .secondBase
     if !w.fresh n then return badObject
     -- “While xdg_surface itself is not a role, the corresponding surface may
@@ -350,15 +570,15 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     let w := w.setRoleReservation surface (some ⟨["xdg_toplevel", "xdg_popup"]⟩)
     return .accept (putResource w n (.xdg {wm := id, surface := surface, version := version}))
   | .xdg x, .protocol (.getTop n) =>
-    -- “gives the associated wl_surface the xdg_toplevel role”.
-    if let some fault := roleFault s id x n "xdg_toplevel" then return fault
-    return roleStart w x n "xdg_toplevel" (.top id)
+    if let some fault := resolveClauseFaults (toString (repr Gap.constructorPrecedence))
+        [toplevelLiveRole, toplevelRoleMismatch] .state (s, id, x) then return fault
+    if !w.fresh n then return badObject
+    return Decision.ofClause startToplevel (w, id, x, n)
   | .xdg x, .protocol (.getPopup n parent pos) =>
     let some (.pos p) := resource w pos | return badObject
-    if let some fault := positionerFault x.wm p then return fault
-    -- An already-constructed receiver is not a fresh node. This check
-    -- precedes the parent gap; multi-fault precedence isn't specified.
-    if let some fault := roleFault s id x n "xdg_popup" then return fault
+    if !w.fresh n then return badObject
+    if let some fault := popupConstructorFault ⟨s, id, x, n, p, parent⟩ then return fault
+    if p.anchor == .degenerate then return gap .degenerateAnchor
     -- “gives the associated wl_surface the xdg_popup role”; “If null is
     -- passed as a parent, a parent surface must be specified using some other protocol”.
     let mut node := Node.root n
@@ -370,33 +590,39 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
       | some (.top _) => node := .child n (.top pr)
       | some (.popup up) => node := .child n up.node
       | _ => return gap .rolelessParent
-    return roleStart {w with data := {w.data with clock := w.data.clock + 1}} x n "xdg_popup"
-      (.popup {xdg := id, node, version := x.version, order := w.data.clock})
+    let linked := w.putPopup n {surface := x.surface, usesNullParent := parent.isNone}
+    return Decision.ofClause startPopup (linked, x, n,
+      {xdg := id, node, version := x.version, order := w.data.clock})
   | .pos p, .protocol (.posSize a b) =>
-    -- “If a zero or negative size is set the invalid_input error is raised.”
-    return if a <= 0 || b <= 0 then posErr id
-      else .accept (putResource w id (.pos {p with size := true}))
+    if positionerSizeClause.test (id, a, b) then
+      return Decision.ofClause positionerSizeClause (id, a, b)
+    return .accept (putResource w id (.pos {p with size := true}))
   | .pos p, .protocol (.posAnchor a b) =>
-    -- “If a negative size is set the invalid_input error is raised.”
+    if positionerRectClause.test (id, a, b) then
+      return Decision.ofClause positionerRectClause (id, a, b)
     let anchor : Anchor := if a == 0 && b == 0 then .zero
       else if a == 0 || b == 0 then .degenerate else .nonzero
-    return if a < 0 || b < 0 then posErr id
-      else .accept (putResource w id (.pos {p with anchor}))
-  | .pos _, .protocol (.posEnum a max) =>
-    -- “If the anchor is not in the ‘anchor’ enum, an invalid_input error is raised.”
-    -- “If the gravity is not in the ‘gravity’ enum, an invalid_input error is raised.”
-    return if a > max then posErr id else .accept w
+    return .accept (putResource w id (.pos {p with anchor}))
+  | .pos _, .protocol (.posAnchorValue value) =>
+    return if unknownPositionerAnchor.test value then Decision.ofClause unknownPositionerAnchor value else .accept w
+  | .pos _, .protocol (.posGravity value) =>
+    let context := (id, value)
+    return if invalidPositionerGravity.test context then Decision.ofClause invalidPositionerGravity context else .accept w
+  | .pos _, .protocol (.posConstraints value) =>
+    return if unknownPositionerConstraints.test value then Decision.ofClause unknownPositionerConstraints value else .accept w
   | .xdg x, .protocol (.ack serial) =>
     -- “A role must be assigned before any other requests are made to the xdg_surface object.”
     if (w.roleOf x.surface).isNone then return xErr id .not_constructed
     -- “Sending an ack_configure request consumes the serial number ... as
     -- well as serial numbers sent by all configure events ... prior to” it.
-    let some rest := consume serial x.offered | return xErr id .invalid_serial
-    return .accept (putResource w id (.xdg {x with offered := rest, acked := true}))
+    let context := (id, consume serial x.offered)
+    if invalidAck.test context then return Decision.ofClause invalidAck context
+    let some rest := context.2 | return badObject
+    return Decision.ofClause consumeAck (w, id, x, rest)
   | .xdg x, .protocol (.geometry a b) =>
     if (w.roleOf x.surface).isNone then return xErr id .not_constructed
-    -- “Setting an invalid size will raise an invalid_size error.” Only explicit size modeled.
-    return if a <= 0 || b <= 0 then xErr id .invalid_size else .accept w
+    let context := (id, a, b)
+    return if invalidGeometry.test context then Decision.ofClause invalidGeometry context else .accept w
   | .popup p, .protocol (.grab seat _ valid admit) =>
     let some key := w.seatKey seat | return badObject
     return grabPopup w id p key valid admit
@@ -414,14 +640,16 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     return .accept w [repositioned id p.xdg token]
   | .xdg x, .core .destroy =>
     -- “only be destroyed after its role object has been destroyed”.
-    if (w.roleOf x.surface).isSome then return xErr id .defunct_role_object
+    let context := (id, (w.roleOf x.surface).isSome)
+    if defunctRole.test context then return Decision.ofClause defunctRole context
     if (w.surface x.surface).isNone then return badObject
     return .accept (killResource (w.setRoleReservation x.surface none) id)
   | .wm _, .core .destroy =>
     -- “Destroying a bound xdg_wm_base object while there are surfaces still alive
     -- created by this ... instance ... will result in a defunct_surfaces error”.
-    if w.data.resources.any (fun (_, o) => match o with | .xdg x => x.wm == id | _ => false) then
-      return wmErr id .defunct_surfaces
+    let context := (id, w.data.resources.any (fun (_, o) =>
+      match o with | .xdg x => x.wm == id | _ => false))
+    if defunctSurfaces.test context then return Decision.ofClause defunctSurfaces context
     return .accept (killResource w id)
   | .top baseId, .core .destroy =>
     -- “This request destroys the role surface and unmaps the surface”. Child fate is unstated.
@@ -456,10 +684,7 @@ def rules : Rules Data Op := fun s id obj op => do
     return commitSurface w id baseId wl x
   | .surface wl, .core (.attach b x y) =>
     let baseId ← baseFor w id
-    if let some fault := attachError id wl x y then return fault
-    -- “must acknowledge it and is then allowed to attach a buffer”.
-    if b && !(base w baseId).any (·.acked) then return xErr baseId .unconfigured_buffer
-    return coreDecision s id obj (.attach b x y)
+    return decideAttach s id baseId obj wl b x y
   | .surface wl, .core .destroy =>
     if wl.roleObject.isNone && (baseFor w id).isSome then return gap .baseOnlyDestroy
     none

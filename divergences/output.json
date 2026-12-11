@@ -1,0 +1,41 @@
+[
+  {
+    "key": "output/version-three-legacy-source",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "output: XDG v3 has no batch terminator on a core v1 binding",
+    "severity": "low",
+    "area": ["wl_output", "zxdg_output_v1"],
+    "programs": ["programs-all/03535.wlfz"],
+    "observed": "The first roundtrip on an XDG v3 child and a wl_output v1 source delivers the logical properties without either done event.",
+    "expected": "Specify a batch completion fallback or a negotiation condition for a core binding that has no done event.",
+    "xml": "For objects version 3 onwards, after all xdg_output properties have been sent (when the object is created and when properties are updated), a wl_output.done event is sent.",
+    "xml_ref": "xdg-output-unstable-v1.xml (zxdg_output_v1.description); wayland.xml (wl_output.done since 2)"
+  },
+  {
+    "key": "output/source-release-publication",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "output: XDG v3 publication after source release is unspecified",
+    "severity": "low",
+    "area": ["wl_output", "zxdg_output_v1"],
+    "programs": [],
+    "observed": "The model can retain an XDG v3 child after the core source is released. The available recordings do not capture a subsequent update on such a child.",
+    "expected": "Specify whether the child becomes inert, can continue updating, or has another way to signal batch completion.",
+    "xml": "For objects version 3 onwards, after all xdg_output properties have been sent (when the object is created and when properties are updated), a wl_output.done event is sent.",
+    "xml_ref": "xdg-output-unstable-v1.xml (zxdg_output_v1.description); wayland.xml (wl_output.release)"
+  },
+  {
+    "key": "output/constructor-after-removal",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "output: XDG creation with a removed global's binding is unspecified",
+    "severity": "low",
+    "area": ["wl_output", "zxdg_output_manager_v1"],
+    "programs": [],
+    "observed": "Archived output removal retains the binding for explicit release. The available recordings do not pass that binding to the XDG factory after removal.",
+    "expected": "Specify the factory result when an existing wl_output argument refers to a removed global.",
+    "xml": "The object remains valid and requests to the object will be ignored until the client destroys it, to avoid races between the global going away and a client sending a request to it.",
+    "xml_ref": "wayland.xml (wl_registry.global_remove); xdg-output-unstable-v1.xml (zxdg_output_manager_v1.get_xdg_output)"
+  }
+]

@@ -1,5 +1,6 @@
 import Lean.Data.Json
 import Wayland.Wire.Core
+import Wayland.Clauses
 
 namespace Wayland
 
@@ -23,6 +24,37 @@ inductive SelectionKind where
   | clipboard | primary
   deriving BEq, DecidableEq, Repr
 
+inductive BufferFormat where
+  | shm (format : Nat)
+  | singlePixelRgba
+  deriving BEq, DecidableEq, Repr
+
+inductive SurfaceProperty.Kind where
+  | bufferScale | alphaMultiplier | contentType | presentationHint | colorAlpha | colorCoefficients | chromaLocation
+  deriving BEq, DecidableEq, Repr
+
+inductive SurfaceProperty where
+  | bufferScale (value : Nat)
+  | alphaMultiplier (value : Nat)
+  | contentType (value : Nat)
+  | presentationHint (value : Nat)
+  | colorAlpha (value : Option Nat)
+  | colorCoefficients (value : Option (Nat × Nat))
+  | chromaLocation (value : Option Nat)
+  deriving Repr
+
+def SurfaceProperty.kind : SurfaceProperty → SurfaceProperty.Kind
+  | .bufferScale _ => .bufferScale
+  | .alphaMultiplier _ => .alphaMultiplier
+  | .contentType _ => .contentType
+  | .presentationHint _ => .presentationHint
+  | .colorAlpha _ => .colorAlpha
+  | .colorCoefficients _ => .colorCoefficients
+  | .chromaLocation _ => .chromaLocation
+
+def applySurfaceProperties (current pending : List SurfaceProperty) : List SurfaceProperty :=
+  pending ++ current.filter (fun old => !pending.any (·.kind == old.kind))
+
 structure Surface where
   version : Nat
   roleObject : Option Id := none
@@ -32,14 +64,39 @@ structure Surface where
   mapped : Bool := false
   pendingBufferId : Option Id := none
   bufferId : Option Id := none
+  pendingProperties : List SurfaceProperty := []
+  properties : List SurfaceProperty := []
   deriving Repr
+
+def Surface.setPendingProperty (s : Surface) (property : SurfaceProperty) : Surface :=
+  {s with pendingProperties := applySurfaceProperties s.pendingProperties [property]}
+
+def Surface.property (s : Surface) (kind : SurfaceProperty.Kind) : Option SurfaceProperty :=
+  s.properties.find? (·.kind == kind)
+
+def Surface.bufferScale (s : Surface) : Nat :=
+  match s.property .bufferScale with
+  | some (.bufferScale scale) => scale
+  | _ => 1
 
 def Surface.commit (s : Surface) : Surface :=
   {s with
     pendingBuffer := none
     buffer := s.pendingBuffer.getD s.buffer
     bufferId := if s.pendingBuffer.isSome then s.pendingBufferId else s.bufferId
-    pendingBufferId := none}
+    pendingBufferId := none
+    properties := applySurfaceProperties s.properties s.pendingProperties
+    pendingProperties := []}
+
+theorem pendingProperty_preservesCurrent (s : Surface) (entry : SurfaceProperty) :
+    (s.setPendingProperty entry).properties = s.properties := rfl
+
+theorem commit_appliesLastProperty (s : Surface) (entry : SurfaceProperty) :
+    (s.setPendingProperty entry).commit.property entry.kind = some entry := by
+  cases entry <;> rfl
+
+#print axioms pendingProperty_preservesCurrent
+#print axioms commit_appliesLastProperty
 
 inductive Object where
   | compositor (version : Nat)
@@ -60,8 +117,15 @@ structure World (σ : Type) where
   data : σ
   popups : List (Id × PopupLink) := []
   selections : (Id × SelectionKind) → Option Id := fun _ => none
+  bufferExtents : List (Id × (Nat × Nat)) := []
+  bufferFormats : List (Id × BufferFormat) := []
+  outputGlobals : List (Id × Nat) := []
+  removedOutputs : List Id := []
 
 def World.get (w : World σ) (id : Id) : Option Object := w.live.lookup id
+
+def World.displayId (w : World σ) : Id :=
+  ((w.live.find? (fun entry => entry.2.iface == "wl_display")).map Prod.fst).getD 1
 
 def World.put (w : World σ) (id : Id) (obj : Object) : World σ :=
   {w with live := (id, obj) :: w.live.filter (fun entry => entry.1 != id)}
@@ -105,6 +169,58 @@ def World.putPopup (w : World σ) (popup : Id) (link : PopupLink) : World σ :=
 
 def World.selection (w : World σ) (seat : Id) (kind : SelectionKind) : Option Id :=
   w.selections (seat, kind)
+
+-- An attached buffer can retain its pixel extent after its proxy retires.
+-- A reused wire number has a different incarnation key.
+def World.bufferExtent (w : World σ) (buffer : Id) : Option (Nat × Nat) :=
+  w.bufferExtents.lookup buffer
+
+def World.setBufferExtent (w : World σ) (buffer : Id) (size : Nat × Nat) : World σ :=
+  {w with bufferExtents := (buffer, size) :: w.bufferExtents.filter (·.1 != buffer)}
+
+def World.bufferFormat (w : World σ) (buffer : Id) : Option BufferFormat :=
+  w.bufferFormats.lookup buffer
+
+def World.setBufferFormat (w : World σ) (buffer : Id) (format : BufferFormat) : World σ :=
+  {w with bufferFormats := (buffer, format) :: w.bufferFormats.filter (·.1 != buffer)}
+
+theorem bufferFormat_recorded (w : World σ) (buffer : Id) (format : BufferFormat) :
+    (w.setBufferFormat buffer format).bufferFormat buffer = some format := by
+  simp [World.setBufferFormat, World.bufferFormat]
+
+theorem bufferFormat_survivesRetirement (w : World σ) (buffer : Id) :
+    (w.kill buffer).bufferFormat buffer = w.bufferFormat buffer := rfl
+
+#print axioms bufferFormat_recorded
+#print axioms bufferFormat_survivesRetirement
+
+theorem bufferExtent_recorded (w : World σ) (buffer : Id) (size : Nat × Nat) :
+    (w.setBufferExtent buffer size).bufferExtent buffer = some size := by
+  simp [World.setBufferExtent, World.bufferExtent]
+
+theorem bufferExtent_survivesRetirement (w : World σ) (buffer : Id) :
+    (w.kill buffer).bufferExtent buffer = w.bufferExtent buffer := rfl
+
+#print axioms bufferExtent_recorded
+#print axioms bufferExtent_survivesRetirement
+
+def World.associateOutput (w : World σ) (output : Id) (global : Nat) : World σ :=
+  {w with outputGlobals := (output, global) :: w.outputGlobals.filter (·.1 != output)}
+
+def World.removeOutputGlobal (w : World σ) (global : Nat) : World σ :=
+  let retired := (w.outputGlobals.filter (·.2 == global)).map Prod.fst
+  {w with removedOutputs := retired ++ w.removedOutputs}
+
+def World.outputRemoved (w : World σ) (output : Id) : Bool :=
+  w.removedOutputs.contains output
+
+theorem observedOutputRemoval_marks (bound : (output, global) ∈ (w : World σ).outputGlobals) :
+    (w.removeOutputGlobal global).outputRemoved output = true := by
+  apply List.contains_iff_mem.mpr
+  apply List.mem_append_left
+  exact List.mem_map.mpr ⟨(output, global), List.mem_filter.mpr ⟨bound, by simp⟩, rfl⟩
+
+#print axioms observedOutputRemoval_marks
 
 def World.withData (w : World σ) (data : τ) : World τ :=
   {w with data}
@@ -199,6 +315,7 @@ def State.withData (s : State σ) (data : τ) : State τ :=
 
 inductive CoreOp where
   | bind (obj : Object) (version : Nat)
+  | getRegistry (newId : Id)
   | createSurface (newId : Id)
   | attach (nonNull : Bool) (x y : Int) | commit
   | offset (x y : Int)
@@ -263,14 +380,27 @@ inductive Outcome (σ : Type) where
 
 inductive Decision (σ : Type) where
   | accept (w : World σ) (events : List Event := []) (give : Option (Id × Role) := none)
-  | reject (fault : Fault)
-  | gap (reason : GapReason)
+      (clauses : List String := [])
+  | reject (fault : Fault) (clauses : List String := [])
+  | gap (reason : GapReason) (clauses : List String := [])
+
+def Decision.clauses : Decision σ → List String
+  | .accept _ _ _ clauses | .reject _ clauses | .gap _ clauses => clauses
+
+def Decision.withClauses (d : Decision σ) (extra : List String) : Decision σ :=
+  match d with
+  | .accept w events give clauses => .accept w events give (extra ++ clauses)
+  | .reject fault clauses => .reject fault (extra ++ clauses)
+  | .gap reason clauses => .gap reason (extra ++ clauses)
+
+def Decision.ofClause (c : Clause Context (Decision σ)) (context : Context) : Decision σ :=
+  (c.effect context).withClauses [c.id]
 
 def Decision.withData (d : Decision σ) (f : σ → τ) : Decision τ :=
   match d with
-  | .accept w events give => .accept (w.withData (f w.data)) events give
-  | .reject fault => .reject fault
-  | .gap reason => .gap reason
+  | .accept w events give clauses => .accept (w.withData (f w.data)) events give clauses
+  | .reject fault clauses => .reject fault clauses
+  | .gap reason clauses => .gap reason clauses
 
 def err (id : Id) (iface : String) (code : Int) : Decision σ :=
   .reject ⟨id, iface, code.toNat⟩
@@ -283,14 +413,109 @@ def badMethod : Decision σ := err 1 "wl_display" 1
 def surfaceError (id : Id) (e : Wire.wl_surface.Enum_error) : Decision σ :=
   err id "wl_surface" e.value
 
+def resolveFaults (overlap : String) (faults : List Fault) : Option (Decision σ) :=
+  match faults with
+  | [] => none
+  | fault :: rest =>
+    if rest.all (· == fault) then some (.reject fault)
+    else some (.gap {name := overlap, requiresError := true})
+
+def resolveClauseFaults (overlap : String) (clauses : List (Clause Context Fault))
+    (phase : Phase) (context : Context) : Option (Decision σ) :=
+  let active := Clause.active clauses phase [] context
+  (resolveFaults overlap (active.map (·.effect context))).map
+    (·.withClauses (active.map (·.id)))
+
+private def surfaceAnchor (element quote : String) : XmlAnchor :=
+  ⟨"wayland/wayland.xml", "wl_surface", element, quote⟩
+
+structure SurfaceAttach where
+  object : Id
+  version : Nat
+  x : Int
+  y : Int
+
+def attachOffsetClause : Clause SurfaceAttach Fault where
+  id := "wl_surface.attach.invalid_offset"
+  xml := surfaceAnchor "request/attach"
+    "When the bound wl_surface version is 5 or higher, passing any non-zero x or y is a protocol violation, and will result in an 'invalid_offset' error being raised."
+  phase := .arguments
+  guard := Guard.ofDecidable (fun a => a.version ≥ 5 ∧ (a.x ≠ 0 ∨ a.y ≠ 0))
+  effect a := ⟨a.object, "wl_surface", Wire.wl_surface.Enum_error.invalid_offset.value.toNat⟩
+
 def attachError (id : Id) (s : Surface) (x y : Int) : Option (Decision σ) :=
-  -- “version is 5 or higher ... any non-zero x or y ... 'invalid_offset'”
-  if s.version >= 5 && (x != 0 || y != 0) then some (surfaceError id .invalid_offset)
-  else none
+  resolveClauseFaults "wl_surface.attach.overlap" [attachOffsetClause] .arguments ⟨id, s.version, x, y⟩
+
+private def invalidScale : Clause (Id × Int) Fault where
+  id := "wl_surface.set_buffer_scale.invalid_scale"
+  xml := surfaceAnchor "request/set_buffer_scale"
+    "If scale is not greater than 0 the invalid_scale protocol error is raised."
+  phase := .arguments
+  guard := Guard.ofDecidable (fun c => c.2 ≤ 0)
+  effect c := ⟨c.1, "wl_surface", Wire.wl_surface.Enum_error.invalid_scale.value.toNat⟩
+
+private def invalidTransform : Clause (Id × Int) Fault where
+  id := "wl_surface.set_buffer_transform.invalid_transform"
+  xml := surfaceAnchor "request/set_buffer_transform"
+    "If transform is not one of the values from the wl_output.transform enum the invalid_transform protocol error is raised."
+  phase := .arguments
+  guard := Guard.ofDecidable (fun c => c.2 < 0 ∨ c.2 > 7)
+  effect c := ⟨c.1, "wl_surface", Wire.wl_surface.Enum_error.invalid_transform.value.toNat⟩
+
+private def pendingScale : Clause (World σ × Id × Surface × Nat) (Decision σ) where
+  id := "wl_surface.set_buffer_scale.pending"
+  xml := surfaceAnchor "request/set_buffer_scale" "wl_surface.set_buffer_scale changes the pending buffer scale."
+  phase := .effect
+  guard := Guard.ofDecidable fun (_, _, _, scale) => 0 < scale
+  effect := fun (w, id, surface, scale) =>
+    .accept (w.put id (.surface (surface.setPendingProperty (.bufferScale scale))))
+
+def invalidCommitSize : Clause (Id × Nat × (Nat × Nat)) (Decision σ) where
+  id := "wl_surface.commit.invalid_size"
+  xml := surfaceAnchor "request/attach"
+    "This means that at commit time the supplied buffer size must be an integer multiple of the buffer_scale. If that's not the case, an invalid_size error is sent."
+  phase := .state
+  guard := Guard.ofDecidable fun (_, scale, width, height) => width % scale ≠ 0 ∨ height % scale ≠ 0
+  effect c := surfaceError c.1 .invalid_size
+
+def commitSizeFault (w : World σ) (id : Id) (surface : Surface) : Option (Decision σ) := do
+  if surface.pendingBuffer != some true then none else do
+    let buffer ← surface.pendingBufferId
+    if w.dead.contains buffer then none else do
+      let extent ← w.bufferExtent buffer
+      let context := (id, surface.commit.bufferScale, extent)
+      let clause : Clause _ (Decision σ) := invalidCommitSize
+      if clause.test context then some (Decision.ofClause clause context) else none
+
+theorem pendingScaleInvalidSize_example :
+    let w := ({data := ()} : World Unit).setBufferExtent 4 (300, 199)
+    let surface : Surface := {version := 6, pendingBuffer := some true, pendingBufferId := some 4}
+    (commitSizeFault w 3 (surface.setPendingProperty (.bufferScale 100))).map Decision.clauses =
+      some ["wl_surface.commit.invalid_size"] := rfl
+
+#print axioms pendingScaleInvalidSize_example
+
+private def destroyWithRole : Clause (Id × Surface) Fault where
+  id := "wl_surface.destroy.defunct_role_object"
+  xml := surfaceAnchor "description"
+    "When a client wants to destroy a wl_surface, they must destroy this role object before the wl_surface, otherwise a defunct_role_object error is sent."
+  phase := .state
+  guard := Guard.ofBool (fun c => c.2.roleObject.isSome)
+  effect c := ⟨c.1, "wl_surface", Wire.wl_surface.Enum_error.defunct_role_object.value.toNat⟩
+
+def createRegistry : Clause (World σ × Id) (Decision σ) where
+  id := "wl_display.get_registry.create"
+  xml := ⟨"wayland/wayland.xml", "wl_display", "request/get_registry",
+    "This request creates a registry object that allows the client to list and bind the global objects available from the compositor."⟩
+  phase := .effect
+  guard := Guard.ofBool fun (w, registry) => w.fresh registry
+  effect := fun (w, registry) => .accept (w.put registry (.foreign "wl_registry"))
 
 def coreDecision (s : State σ) (id : Id) (obj : Object) (op : CoreOp) : Decision σ := Id.run do
   let w := s.world
   match obj, op with
+  | .foreign "wl_display", .getRegistry registry =>
+    return if createRegistry.test (w, registry) then Decision.ofClause createRegistry (w, registry) else badObject
   | .compositor v, .createSurface n =>
     -- “create a new surface”
     return if w.fresh n then .accept (w.put n (.surface {version := v})) else badObject
@@ -300,20 +525,18 @@ def coreDecision (s : State σ) (id : Id) (obj : Object) (op : CoreOp) : Decisio
     return .accept (w.put id (.surface {wl with pendingBuffer := some b, pendingBufferId := none}))
   | .surface wl, .commit =>
     -- “wl_surface.commit makes the pending wl_buffer the new surface contents”
-    return .accept (w.put id (.surface wl.commit))
-  | .surface _, .scale v =>
-    -- “If the scale value is less than 1, the invalid_scale protocol error is raised.”
-    return if v < 1 then surfaceError id .invalid_scale else .accept w
+    return (commitSizeFault w id wl).getD (.accept (w.put id (.surface wl.commit)))
+  | .surface wl, .scale v =>
+    if let some fault := resolveClauseFaults "wl_surface.set_buffer_scale.overlap" [invalidScale] .arguments (id, v) then
+      return fault
+    return Decision.ofClause pendingScale (w, id, wl, v.toNat)
   | .surface _, .transform v =>
-    -- “a value that is not in the wl_output.transform enum ... invalid_transform”
-    return if v < 0 || v > 7 then surfaceError id .invalid_transform else .accept w
+    return (resolveClauseFaults "wl_surface.set_buffer_transform.overlap" [invalidTransform] .arguments (id, v)).getD (.accept w)
   | .surface wl, .offset _ _ =>
     -- <request name="offset" since="5">. Rendered offsets are projected out.
     return if wl.version < 5 then badMethod else .accept w
   | .surface wl, .destroy =>
-    -- “they must destroy this role object before the wl_surface, otherwise a
-    -- defunct_role_object error is sent”
-    return if wl.roleObject.isSome then surfaceError id .defunct_role_object else .accept (w.kill id)
+    return (resolveClauseFaults "wl_surface.destroy.overlap" [destroyWithRole] .state (id, wl)).getD (.accept (w.kill id))
   | .foreign _, .foreignRole sid rid iface =>
     -- Boundary projection: “Surface roles are given by requests in other interfaces”.
     if (w.surface sid).isNone then return badObject
@@ -342,27 +565,32 @@ def remember (roles : Id → Option Role) (give : Option (Id × Role)) (id : Id)
   (roles id).or (give.bind fun (surface, role) => if id == surface then some role else none)
 
 def resolve (s : State σ) : Decision σ → Outcome σ
-  | .accept w ev role =>
+  | .accept w ev role _ =>
     .ok {s with
       world := w
       roles := remember s.roles role
       input := s.input.retainFocus w} ev
-  | .reject error => .protocolError error
-  | .gap reason => .unspecified reason
+  | .reject error _ => .protocolError error
+  | .gap reason _ => .unspecified reason
 
-private def checkDecision (s : State σ) (d : Decision σ) : Decision σ := Id.run do
-  let .accept w events give := d | return d
-  if events.any (fun e => e.messages.any (fun m => w.dead.contains m.object)) then
-    return .gap {name := "core.eventToDeadObject"}
-  let some (surface, role) := give | return d
-  -- “Once a role is assigned, the surface can never take another role.”
-  if s.roleConflicts surface role then return .gap {name := "core.incompatibleRole", requiresError := true}
-  let some reservation := (s.world.surface surface).bind (·.roleReservation) | return d
-  -- xdg_surface: “may not be assigned any role not based on xdg_surface”.
-  -- The XML names no disposition when another protocol attempts assignment.
-  return if reservation.allowed.contains role then d else .gap {name := "core.roleReserved"}
+def World.liveRecipient (w : World σ) (m : MessagePattern) : Bool :=
+  !w.dead.contains m.object && (w.get m.object).any (·.iface == m.interface)
 
-def decideRequest (rules : Rules σ α) (s : State σ) (r : Request α) : Decision σ := Id.run do
+private def checkDecision (s : State σ) : Decision σ → Decision σ
+  | .accept w events give clauses =>
+    if events.any (fun e => e.messages.any (!w.liveRecipient ·)) then
+      .gap {name := "core.eventWithoutLiveRecipient"}
+    else if give.any (fun (surface, role) => s.roleConflicts surface role) then
+      -- “Once a role is assigned, the surface can never take another role.”
+      .gap {name := "core.incompatibleRole", requiresError := true}
+    else if give.any (fun (surface, role) =>
+        ((s.world.surface surface).bind (·.roleReservation)).any (!·.allowed.contains role)) then
+      -- xdg_surface: “may not be assigned any role not based on xdg_surface”.
+      .gap {name := "core.roleReserved"}
+    else .accept w events give clauses
+  | other => other
+
+private def routeRequest (rules : Rules σ α) (s : State σ) (r : Request α) : Decision σ := Id.run do
   -- “Deletes the surface and invalidates its object ID”; display.invalid_object:
   -- “server couldn't find object”. The guard precedes all protocol dispatch.
   if s.world.dead.contains r.object then return badObject
@@ -372,15 +600,46 @@ def decideRequest (rules : Rules σ α) (s : State σ) (r : Request α) : Decisi
     if !s.world.fresh r.object || obj.iface != r.interface then return badObject
     match obj with
     | .surface _ => return badMethod
-    | _ =>
-      let decision := (rules s r.object obj r.action).getD (.accept (s.world.put r.object obj))
-      return checkDecision s decision
+    | _ => return (rules s r.object obj r.action).getD (.accept (s.world.put r.object obj))
   let some obj := s.world.get r.object | return badObject
   if obj.iface != r.interface then return badObject
-  if let some decision := rules s r.object obj r.action then return checkDecision s decision
-  return checkDecision s (match r.action with
+  if let some decision := rules s r.object obj r.action then return decision
+  return match r.action with
     | .core op => coreDecision s r.object obj op
-    | .protocol _ => badMethod)
+    | .protocol _ => badMethod
+
+def decideRequest (rules : Rules σ α) (s : State σ) (r : Request α) : Decision σ :=
+  checkDecision s (routeRequest rules s r)
+
+theorem acceptedDecision_guards (h : decideRequest rules s r = .accept w events give clauses) :
+    (∀ e ∈ events, ∀ m ∈ e.messages, w.liveRecipient m = true) ∧
+    (∀ surface role, give = some (surface, role) → s.roleConflicts surface role = false) := by
+  unfold decideRequest at h
+  generalize routeRequest rules s r = decision at h
+  cases decision with
+  | reject => cases h
+  | gap => cases h
+  | accept proposed outputs roleClaim tags =>
+    simp only [checkDecision] at h
+    split at h
+    · contradiction
+    rename_i safeEvents
+    split at h
+    · contradiction
+    rename_i safeRoles
+    split at h
+    · contradiction
+    cases h
+    constructor
+    · intro e he m hm
+      cases live : w.liveRecipient m with
+      | true => rfl
+      | false =>
+        exact (safeEvents (List.any_eq_true.mpr
+          ⟨e, he, List.any_eq_true.mpr ⟨m, hm, by simp [live]⟩⟩)).elim
+    · intro surface role claimed
+      subst give
+      simpa using safeRoles
 
 def step (rules : Rules σ α) (s : State σ) (r : Request α) : Outcome σ :=
   resolve s (decideRequest rules s r)
@@ -395,9 +654,62 @@ theorem stepKeepsRole {id : Id} (h : step rules s r = .ok next events)
 theorem stepRejectsDead (dead : s.world.dead.contains r.object = true) :
     ∀ next events, step rules s r ≠ .ok next events := by
   intro next events h
-  simp only [step, decideRequest, dead, ite_true, Id.run, pure, resolve, badObject, err] at h
+  simp only [step, decideRequest, routeRequest, dead, ite_true, Id.run, pure,
+    checkDecision, resolve, badObject, err] at h
   cases h
 
+theorem stepRequiresLiveRecipients (accepted : step rules s r = .ok next events) :
+    ∀ e ∈ events, ∀ m ∈ e.messages, next.world.liveRecipient m = true := by
+  unfold step at accepted
+  cases h : decideRequest rules s r <;> simp [h, resolve] at accepted
+  obtain ⟨rfl, rfl⟩ := accepted
+  exact (acceptedDecision_guards h).1
+
+theorem grantedRole_compatible
+    (accepted : decideRequest rules s r = .accept w events (some (surface, role)) clauses)
+    (prior : s.roles surface = some old) : old = role := by
+  have compatible := (acceptedDecision_guards accepted).2 surface role rfl
+  simpa [State.roleConflicts, prior] using compatible
+
+theorem select_owns (w : World σ) (seat : Id) (kind : SelectionKind) (source : Option Id) :
+    (w.select seat kind source).1.selection seat kind = source := by
+  simp [World.select, World.selection]
+
+theorem select_frames (w : World σ) (source : Option Id)
+    (other : (otherSeat, otherKind) ≠ (seat, kind)) :
+    (w.select seat kind source).1.selection otherSeat otherKind = w.selection otherSeat otherKind := by
+  simp [World.select, World.selection, other]
+
+theorem select_cancels_previous (w : World σ)
+    (prior : w.selection seat kind = some previous) (live : w.get previous = some object)
+    (different : source ≠ some previous) :
+    w.select seat kind source =
+      ((w.select seat kind source).1, [selectionCancelled previous object.iface]) := by
+  unfold World.select
+  simp [prior, live, Ne.symm different]
+
+theorem select_retains_without_cancel (w : World σ) (prior : w.selection seat kind = source) :
+    (w.select seat kind source).2 = [] := by
+  simp [World.select, prior]
+
+theorem select_shared_projection (w : World σ) (data : τ) :
+    (w.withData data).select seat kind source =
+      (((w.select seat kind source).1).withData data, (w.select seat kind source).2) := rfl
+
+theorem kill_clears_selection {w : World σ} (owns : w.selection seat kind = some source) :
+    (w.kill source).selection seat kind = none := by
+  change (w.selection seat kind).filter (· != source) = none
+  simp [owns]
+
+#print axioms acceptedDecision_guards
+#print axioms grantedRole_compatible
+#print axioms stepRequiresLiveRecipients
+#print axioms select_owns
+#print axioms select_frames
+#print axioms select_cancels_previous
+#print axioms select_retains_without_cancel
+#print axioms select_shared_projection
+#print axioms kill_clears_selection
 #print axioms stepKeepsRole
 #print axioms stepRejectsDead
 

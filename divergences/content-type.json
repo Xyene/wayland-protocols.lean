@@ -1,0 +1,28 @@
+[
+  {
+    "key": "content-type/unlisted-content-type",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Content type: disposition of unlisted hint values",
+    "severity": "low",
+    "area": ["content-type"],
+    "programs": ["programs-all/03787.wlfz"],
+    "observed": "Connection c0 sent content type 9 at operation 5, committed at operation 6 and completed its roundtrip at operation 7 without a c0 protocol error.",
+    "expected": "Specify how a compositor should handle a wire value outside the content type enum.",
+    "xml": "These values describe the available content types for a surface.",
+    "xml_ref": "wayland-protocols/staging/content-type/content-type-v1.xml: wp_content_type_v1/enum/type"
+  },
+  {
+    "key": "content-type/unsupported-bind-error-identity",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Content type: error identity for an unsupported bind version",
+    "severity": "low",
+    "area": ["content-type"],
+    "programs": ["programs-all/04125.wlfz"],
+    "observed": "Connection c1 requested manager version 6 at operation 15 after a version 1 advertisement and received wl_registry:0 at operation 86.",
+    "expected": "Specify the reporting resource and error code for a request above the advertised version.",
+    "xml": "The event notifies the client that a global object with the given name is now available, and it implements the given version of the given interface.",
+    "xml_ref": "wayland/wayland.xml: wl_registry/event/global"
+  }
+]

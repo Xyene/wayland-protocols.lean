@@ -1,0 +1,122 @@
+[
+  {
+    "key": "subsurface/constructor-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "subsurface: simultaneous constructor faults have no precedence",
+    "severity": "low",
+    "area": [
+      "subsurface"
+    ],
+    "programs": [
+      "targeted/subsurface/two-faults.wlfz"
+    ],
+    "observed": "After a valid constructor, a second constructor both reuses the live child and names that child as its own parent. It reports wl_subcompositor:0.",
+    "expected": "The XML requires a fatal error and leaves the identity open when both guards apply.",
+    "xml": "The to-be sub-surface must not already have another role, and it must not have an existing wl_subsurface object. Otherwise the bad_surface protocol error is raised. The parent surface must not be one of the child surface's descendants, and the parent must be different from the child surface, otherwise the bad_parent protocol error is raised.",
+    "xml_ref": "wayland.xml (wl_subcompositor.get_subsurface)"
+  },
+  {
+    "key": "subsurface/orphan-commit",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "subsurface: commit disposition after parent destruction is open",
+    "severity": "low",
+    "area": [
+      "subsurface"
+    ],
+    "programs": [
+      "targeted/subsurface/orphan-commit.wlfz"
+    ],
+    "observed": "An orphan child commits without posting a protocol error and completes its roundtrips.",
+    "expected": "Specify whether the orphan can queue or apply updates, and what triggers such application.",
+    "xml": "If the parent wl_surface object is destroyed, the sub-surface is unmapped.",
+    "xml_ref": "wayland.xml (wl_subsurface description)"
+  },
+  {
+    "key": "subsurface/orphan-position",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "subsurface: position after parent destruction is open",
+    "severity": "low",
+    "area": [
+      "subsurface"
+    ],
+    "programs": [
+      "targeted/subsurface/orphan-position.wlfz"
+    ],
+    "observed": "set_position on an orphan child completes without error.",
+    "expected": "Specify whether position changes are accepted, discarded, or terminal without a parent.",
+    "xml": "If the parent wl_surface object is destroyed, the sub-surface is unmapped.",
+    "xml_ref": "wayland.xml (wl_subsurface description)"
+  },
+  {
+    "key": "subsurface/orphan-placement",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "subsurface: restacking after parent destruction is open",
+    "severity": "low",
+    "area": [
+      "subsurface"
+    ],
+    "programs": [
+      "targeted/subsurface/orphan-placement.wlfz"
+    ],
+    "observed": "place_above on an orphan uses an unrelated live surface and completes without error.",
+    "expected": "Specify whether restacking is ignored or the ordinary reference validation still applies when the parent is gone.",
+    "xml": "The reference surface must be one of the sibling surfaces, or the parent surface. Using any other surface, including this sub-surface, will cause a protocol error.",
+    "xml_ref": "wayland.xml (wl_subsurface.place_above)"
+  },
+  {
+    "key": "subsurface/orphan-mode",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "subsurface: effective mode after parent destruction is open",
+    "severity": "low",
+    "area": [
+      "subsurface"
+    ],
+    "programs": [
+      "targeted/subsurface/orphan-mode.wlfz"
+    ],
+    "observed": "The surviving child switches to sync and desync, commits, and is recreated under another parent. All operations complete.",
+    "expected": "Specify which mode requests and promotions affect a child whose parent is gone.",
+    "xml": "If the parent wl_surface object is destroyed, the sub-surface is unmapped.",
+    "xml_ref": "wayland.xml (wl_subsurface description)"
+  },
+  {
+    "key": "subsurface/queued-buffer-incarnation",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "subsurface: queued commit lost the attachment identity in the model",
+    "severity": "low",
+    "area": [
+      "subsurface"
+    ],
+    "programs": [
+      "targeted/subsurface/sync-content.wlfz",
+      "targeted/subsurface/desync-cached.wlfz"
+    ],
+    "observed": "The previous model queued only buffer presence for the archived child attachments and never transferred the identity to the applied shared state.",
+    "expected": "Transfer the captured attachment identity and presence together on activation.",
+    "xml": "When a CU is applied, the wl_buffer is applied before all other state.",
+    "xml_ref": "wayland.xml (wl_surface.commit)"
+  },
+  {
+    "key": "subsurface/offset-version",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "subsurface: offset projection skipped the request version check",
+    "severity": "low",
+    "area": [
+      "subsurface"
+    ],
+    "programs": [
+      "targeted/subsurface/placement-commit.wlfz"
+    ],
+    "observed": "The prior role-specific model accepted offset on every child version. The listed recording runs offset on version 6 as a positive control.",
+    "expected": "Apply the role-specific no-op only when the bound surface version includes offset.",
+    "xml": "<request name=\"offset\" since=\"5\">",
+    "xml_ref": "wayland.xml (wl_surface.offset)"
+  }
+]

@@ -1,0 +1,9 @@
+# wlfz v1
+# Model search explored 3 states for attach-invalid-offset.
+connect c0
+bind c0 comp wl_compositor 5
+req comp.create_surface new:surf
+req surf.attach o:null i:1 i:0
+roundtrip c0
+roundtrip c0
+# Target operation: 3

@@ -1,0 +1,12 @@
+# wlfz v1
+# Shortest XDG model witness for xdg-base-destroy-with-role
+# Target operation: 7
+connect c0
+bind c0 obj3 wl_compositor 6
+bind c0 obj4 xdg_wm_base 5
+req obj3.create_surface new:obj5
+req obj4.get_xdg_surface new:obj6 o:obj5
+req obj6.get_toplevel new:obj7
+roundtrip c0
+req obj6.destroy
+roundtrip c0

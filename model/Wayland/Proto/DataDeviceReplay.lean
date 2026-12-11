@@ -14,13 +14,19 @@ private def decode (_ : DState) (m : Message) (_ : List Message) : Option Op :=
   | "wl_data_device_manager", "get_data_device" => some (.getDevice (n 0) (n 1))
   | "wl_data_source", "offer" => some (.sourceOffer (t 0))
   | "wl_data_source", "set_actions" => some (.sourceActions (n 0))
-  | "wl_data_device", "set_selection" => some (.setSelection (o 0) (n 1))
   | "wl_data_device", "start_drag" => some (.startDrag (o 0) (n 1) (o 2) (n 3))
   | "wl_data_offer", "accept" => some (.offerAccept (n 0) (m.arg 1).getStr?.toOption)
   | "wl_data_offer", "receive" => some (.offerReceive (t 0))
   | "wl_data_offer", "finish" => some .offerFinish
   | "wl_data_offer", "set_actions" => some (.offerActions (n 0) (n 1))
   | _, _ => none
+
+private def decodeChoices (_ : DState) (m : Message) : List Op :=
+  if m.interface == device && m.name == "set_selection" then
+    let src := nullable (m.arg 0)
+    let serial := num (m.arg 1)
+    [.setSelection src serial true, .setSelection src serial false]
+  else []
 
 private def updateOffer (w : World Data) (id : Option Id) (f : Offer → Offer) : World Data :=
   id.elim w fun id => w.withData {w.data with offers := update w.data.offers id f}
@@ -55,10 +61,11 @@ def observeMessage (w : World Data) (m : Message) : World Data := Id.run do
       -- ... (for drag-and-drop)”.
       let localSource := (w.data.drags.lookup d.seat).bind (·.sourceId)
       let w := updateOffer w (o 4) (fun p => {p with phase := .dragging, localSource})
-      return World.putDevice w id {d with dragFocused := true, dragOffer := o 4}
+      return World.putDevice w id {d with dragFocused := true, dragDropped := false, dragOffer := o 4}
     | "drop" =>
       -- “The event is sent when ... the implicit grab is removed.”
       let w := updateOffer w d.dragOffer (fun p => {p with phase := .dropped})
+      let w := World.putDevice w id {d with dragDropped := true}
       return w.withData {w.data with drags := remove w.data.drags d.seat}
     | "leave" =>
       -- A pre-drop leave ends the current target's offer. A dropped offer
@@ -78,7 +85,8 @@ def observeMessage (w : World Data) (m : Message) : World Data := Id.run do
     return updateSource w id (fun src => {src with action := n 0})
   | "wl_data_source", "cancelled" =>
     -- “This data source is no longer valid.”
-    return clearDragFor (updateSource w id (fun src => {src with cancelled := true})) id
+    let w := clearDragFor (updateSource w id (fun src => {src with cancelled := true})) id
+    return {w with selections := fun key => (w.selections key).filter (· != id)}
   | "wl_data_source", "dnd_drop_performed" =>
     -- “The user performed the drop action. This event does not indicate acceptance.”
     return clearDragFor (updateSource w id (fun src => {src with dropPerformed := true})) id
@@ -97,7 +105,17 @@ private def reportedOffer (s : DState) (m : Message) (arg : Nat) : Option String
     some "offer was already introduced to a selection or drag target"
   else none
 
+private def eventInfo (iface : String) : List Wire.MessageInfo :=
+  match iface with
+  | "wl_data_device" => Wire.wl_data_device.events
+  | "wl_data_source" => Wire.wl_data_source.events
+  | "wl_data_offer" => Wire.wl_data_offer.events
+  | _ => []
+
 private def validateEvent (s : DState) (m : Message) : Option String := do
+  if (eventInfo m.interface).any (fun info =>
+    info.name == m.name && m.version.any (· < info.since)) then
+    return "data-device event was introduced after the negotiated version"
   let id := m.object
   let n i := num (m.arg i)
   match m.interface, m.name with
@@ -106,8 +124,7 @@ private def validateEvent (s : DState) (m : Message) : Option String := do
   | "wl_data_device", "leave" | "wl_data_device", "motion" | "wl_data_device", "drop" =>
     let d ← s.world.data.devices.lookup id
     if !d.dragFocused then some "drag-target event arrived without a preceding enter"
-    else if m.name == "drop" && d.dragOffer.any (fun o =>
-      (s.world.data.offers.lookup o).any (fun p => p.phase == .dropped || p.phase == .finished)) then
+    else if m.name == "drop" && d.dragDropped then
       some "drop repeated for the same drag offer"
     else none
   | "wl_data_offer", "offer" =>
@@ -138,6 +155,7 @@ def protocol : Protocol Data Op where
   traceInterfaces := ["wl_pointer", "wl_touch", "wl_keyboard"]
   rules
   decode
+  decodeChoices
   observe := observeMessage
   validateEvent
 

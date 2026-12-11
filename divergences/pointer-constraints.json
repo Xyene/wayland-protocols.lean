@@ -1,0 +1,28 @@
+[
+  {
+    "key": "pointer-constraints/duplicate-no-pointer-capability",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "pointer-constraints: duplicate requests on an inactive seat have no defined outcome",
+    "severity": "low",
+    "area": ["pointer-constraints", "seat"],
+    "programs": ["programs-all/01408.wlfz", "programs-all/02509.wlfz", "programs-all/03054.wlfz"],
+    "observed": "Client c0 on a seat announcing capabilities(0) requests a one-shot lock and then a persistent confinement for the same surface and pointer. A round trip succeeds without an already_constrained error or a constraint activation.",
+    "expected": "Specify whether a lock or confinement requested through the pointer of a seat without current pointer capability still reserves the surface and seat slot.",
+    "xml": "If a lock or confinement is requested when another lock or confinement is active or requested on the same surface and with any of the wl_pointer objects of the same seat, an 'already_constrained' error will be raised.",
+    "xml_ref": "wayland-protocols/unstable/pointer-constraints/pointer-constraints-unstable-v1.xml (zwp_pointer_constraints_v1 description)"
+  },
+  {
+    "key": "pointer-constraints/activation-focus-observation",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "pointer-constraints: activation has no observed pointer-enter event for the target surface",
+    "severity": "low",
+    "area": ["pointer-constraints", "seat"],
+    "programs": ["programs-all/01989.wlfz", "programs-all/04356.wlfz"],
+    "observed": "The first observed locked event arrives after the pointer leaves a different surface. The recorded pointer has received no enter naming the locked surface.",
+    "expected": "Specify whether the requirement refers to internal pointer focus, a preceding wl_pointer.enter on the wire, or both, and whether the activation notification has an ordering relationship to pointer focus events.",
+    "xml": "Whenever the lock is activated, it is guaranteed that the locked surface will already have received pointer focus and that the pointer will be within the region passed to the request creating this object.",
+    "xml_ref": "wayland-protocols/unstable/pointer-constraints/pointer-constraints-unstable-v1.xml (zwp_locked_pointer_v1 description)"
+  }
+]

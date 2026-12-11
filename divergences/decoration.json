@@ -1,10 +1,163 @@
 [
- {"key": "decoration/xdg-invalid-mode", "class": "deviation", "component": "wlroots", "title": "xdg-decoration: set_mode accepts invalid modes", "programs": ["targeted/decoration/xdg-invalid-mode.wlfz"]},
- {"key": "decoration/kde-invalid-mode", "class": "deviation", "component": "wlroots", "title": "server-decoration: request_mode accepts invalid modes", "programs": ["targeted/decoration/kde-invalid-mode.wlfz"]},
- {"key": "decoration/error-object", "class": "deviation", "component": "wlroots", "severity": "low", "area": ["xdg-decoration"],
-  "title": "xdg-decoration: get_toplevel_decoration posts zxdg_toplevel_decoration_v1 errors on the manager object",
-  "programs": ["targeted/decoration/xdg-duplicate.wlfz", "targeted/decoration/xdg-buffered-v1.wlfz"],
-  "observed": "A second get_toplevel_decoration for one toplevel gets zxdg_decoration_manager_v1 error 1; on version 1, one for a toplevel with a buffer gets zxdg_decoration_manager_v1 error 0. The manager interface defines no errors; the codes are zxdg_toplevel_decoration_v1's already_constructed and unconfigured_buffer.",
-  "expected": "The errors are posted on the new zxdg_toplevel_decoration_v1 object.",
-  "xml": "<entry name=\"already_constructed\" value=\"1\" summary=\"xdg_toplevel already has a decoration object\"/>", "xml_ref": "xdg-decoration-unstable-v1.xml (zxdg_toplevel_decoration_v1 error enum)"}
+  {
+    "key": "decoration/xdg-invalid-mode",
+    "class": "deviation",
+    "component": "wlroots",
+    
+    "title": "xdg-decoration: set_mode accepts invalid modes",
+    "severity": "low",
+    "area": ["xdg-decoration"],
+    "programs": ["targeted/decoration/xdg-invalid-mode.wlfz"],
+    "observed": "A version-2 decoration received set_mode(3). The next two roundtrips completed with no protocol error or skipped operation.",
+    "expected": "Raise zxdg_toplevel_decoration_v1.invalid_mode (3) on the decoration object.",
+    "xml": "If an invalid mode is supplied by the client, the invalid_mode protocol error is raised by the compositor.",
+    "xml_ref": "wayland-protocols/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml, zxdg_toplevel_decoration_v1.set_mode"
+  },
+  {
+    "key": "decoration/kde-invalid-mode",
+    "class": "gap",
+    "component": "wlroots",
+    
+    "title": "server-decoration: disposition of an invalid request_mode value is unspecified",
+    "severity": "low",
+    "area": ["server-decoration"],
+    "programs": ["targeted/decoration/kde-invalid-mode.wlfz"],
+    "observed": "After request_mode(3), the same decoration object emitted mode(3) on the first roundtrip.",
+    "expected": "The mode enum lists 0, 1 and 2. The acknowledgement and error behavior for requests outside that domain is unspecified.",
+    "xml": "Possible values to use in request_mode and the event mode.",
+    "xml_ref": "wlroots/server-decoration.xml, org_kde_kwin_server_decoration.mode enum and request_mode request"
+  },
+  {
+    "key": "decoration/error-object",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-decoration: get_toplevel_decoration posts undefined errors on the manager object",
+    "severity": "low",
+    "area": ["xdg-decoration"],
+    "programs": ["targeted/decoration/xdg-duplicate.wlfz", "targeted/decoration/xdg-buffered-v1.wlfz"],
+    "observed": "A second get_toplevel_decoration for one toplevel got zxdg_decoration_manager_v1 error 1. The version-1 constructor for a toplevel with a committed buffer got the same manager's error 0. Only the decoration interface declares the intended already_constructed and unconfigured_buffer codes.",
+    "expected": "The error code must be defined by the reporting object's interface. The decoration XML does not specify an exact reporting incarnation for constructor errors.",
+    "xml": "The code identifies the error and is defined by the object interface.",
+    "xml_ref": "wayland/wayland.xml, wl_display.error event; wayland-protocols/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml, zxdg_toplevel_decoration_v1.error enum"
+  },
+  {
+    "key": "decoration/v1-early-attach",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-decoration: version-1 attachment completes before first configure",
+    "severity": "low",
+    "area": [
+      "xdg-decoration",
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/decoration/xdg-attach-v1.wlfz"
+    ],
+    "observed": "A version-1 decoration accepted a non-null surface attachment before its initial configure. Both following roundtrips completed, with no error.",
+    "expected": "Terminate the connection with a protocol error. Both the shell and decoration text require one, and the overlapping error identity is open.",
+    "xml": "any attempts by a client to attach or manipulate a buffer prior to the first xdg_toplevel_decoration.configure event must also be treated as errors.",
+    "xml_ref": "wayland-protocols/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml, zxdg_decoration_manager_v1.get_toplevel_decoration"
+  },
+  {
+    "key": "decoration/v1-attach-error-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-decoration and xdg-shell: competing early-attachment error identities",
+    "severity": "low",
+    "area": [
+      "xdg-decoration",
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/decoration/xdg-attach-v1.wlfz"
+    ],
+    "observed": "The ordinary early-attachment request enables independent shell and decoration error conditions. The archived request completes with neither.",
+    "expected": "Define which error identifies the overlapping violation, without weakening the required terminal outcome.",
+    "xml": "any attempts by a client to attach or manipulate a buffer prior to the first xdg_toplevel_decoration.configure event must also be treated as errors.",
+    "xml_ref": "wayland-protocols/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml, zxdg_decoration_manager_v1.get_toplevel_decoration; wayland-protocols/stable/xdg-shell/xdg-shell.xml, xdg_surface description"
+  },
+  {
+    "key": "decoration/constructor-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-decoration: overlapping duplicate and buffered version-1 constructor errors",
+    "severity": "low",
+    "area": [
+      "xdg-decoration"
+    ],
+    "programs": [],
+    "observed": "A checked model prefix maps a surface with a live version-1 decoration. A second constructor then independently triggers both error conditions.",
+    "expected": "Specify reporting identity and precedence where the existing decoration and version-1 buffer preconditions both fail.",
+    "xml": "xdg_toplevel already has a decoration object",
+    "xml_ref": "wayland-protocols/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml, zxdg_toplevel_decoration_v1.error.already_constructed and zxdg_decoration_manager_v1.get_toplevel_decoration"
+  },
+  {
+    "key": "decoration/xdg-repeated-mode",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-decoration: repeated preference handling is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-decoration"
+    ],
+    "programs": [
+      "targeted/decoration/xdg-same-mode.wlfz"
+    ],
+    "observed": "A second successive set_mode(2) received another xdg_surface.configure.",
+    "expected": "State the required, permitted, or ignored response to a repeated mode request.",
+    "xml": "Such clients are responsible for preventing configure loops and must make sure not to send multiple successive set_mode requests with the same decoration mode.",
+    "xml_ref": "wayland-protocols/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml, zxdg_toplevel_decoration_v1.set_mode"
+  },
+  {
+    "key": "decoration/kde-duplicate",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "server-decoration: duplicate constructors have no specified disposition",
+    "severity": "low",
+    "area": [
+      "server-decoration"
+    ],
+    "programs": [
+      "targeted/decoration/kde-duplicate.wlfz"
+    ],
+    "observed": "Two decorations were created for one surface and both received their initial mode.",
+    "expected": "Specify whether several decorations may coexist for one surface and how their requests interact.",
+    "xml": "When a client creates a server-side decoration object it indicates that it supports the protocol.",
+    "xml_ref": "wlroots/server-decoration.xml, org_kde_kwin_server_decoration_manager.create"
+  },
+  {
+    "key": "decoration/kde-retired-surface",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "server-decoration: lifetime after surface destruction is unspecified",
+    "severity": "low",
+    "area": [
+      "server-decoration"
+    ],
+    "programs": [
+      "targeted/decoration/kde-parent-destroy.wlfz"
+    ],
+    "observed": "Following wl_surface.destroy, a request_mode on the surviving decoration received no mode event through two roundtrips, and release completed.",
+    "expected": "Specify the lifetime of the decoration and the effect of requests referring to a retired surface.",
+    "xml": "The decoration mode the surface wants to use.",
+    "xml_ref": "wlroots/server-decoration.xml, org_kde_kwin_server_decoration.request_mode"
+  },
+  {
+    "key": "decoration/xdg-kde-coexistence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-decoration and server-decoration: combined mode priority is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-decoration",
+      "server-decoration"
+    ],
+    "programs": [
+      "targeted/decoration/kde-xdg-coexist.wlfz"
+    ],
+    "observed": "The same surface received XDG server-side mode 2 and later KDE client-side mode 1. A base configure also arrived.",
+    "expected": "Specify whether the protocols can coexist and, if so, how they choose a unified applied mode.",
+    "xml": "The compositor can decide not to use the client's mode and enforce a different mode instead.",
+    "xml_ref": "wayland-protocols/unstable/xdg-decoration/xdg-decoration-unstable-v1.xml, zxdg_toplevel_decoration_v1.set_mode; wlroots/server-decoration.xml, org_kde_kwin_server_decoration.mode"
+  }
 ]

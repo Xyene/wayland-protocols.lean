@@ -1,0 +1,15 @@
+# wlfz v1
+# Model search explored 142 states for Wayland.XdgShell.Gap.cyclicParent.
+# Target operation: 9
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:p
+req wm.get_xdg_surface new:px o:p
+req wm.create_positioner new:pos
+req pos.set_size i:16 i:16
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+roundtrip c0
+req px.get_popup new:pr o:px o:pos
+roundtrip c0
+roundtrip c0

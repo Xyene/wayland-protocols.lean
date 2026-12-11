@@ -18,7 +18,7 @@ private theorem pathRank (g : Topology) (path : ParentPath g.links child parent)
   | edge link member => exact g.decreasing link member
   | trans _ _ ab bc => exact Nat.lt_trans bc ab
 
-theorem parentForest (_ : Reachable s) (surface : Id) :
+theorem parentForest (s : State Data) (surface : Id) :
     ¬ ParentPath s.world.data.topology.links surface surface := by
   intro path
   exact Nat.lt_irrefl _ (pathRank s.world.data.topology path)
@@ -76,6 +76,154 @@ theorem localSyncIsEffective (d : Data) (edge : Link)
     rw [mode]
     rfl
 
+theorem childFaultsCompatible (c : Construction) :
+    childRoleClause.effect c = liveChildRoleClause.effect c := rfl
+
+private def runRequests (state : State Data) : List (Request Op) → Option (State Data)
+  | [] => some state
+  | req :: rest => match Wayland.step rules state req with
+    | .ok next _ => runRequests next rest
+    | _ => none
+
+private theorem runRequestsReachable (start : Reachable state)
+    (success : runRequests state requests = some next) : Reachable next := by
+  induction requests generalizing state next with
+  | nil =>
+    simp [runRequests] at success
+    simpa [← success] using start
+  | cons req tail ih =>
+    simp only [runRequests] at success
+    split at success
+    · rename_i result events step
+      exact ih (.request start step) success
+    all_goals contradiction
+
+private def prefixRequests : List (Request Op) :=
+  [⟨3, "wl_compositor", .core (.bind (.compositor 6) 6)⟩,
+    ⟨4, "wl_subcompositor", .core (.bind (.foreign "wl_subcompositor") 1)⟩,
+    ⟨3, "wl_compositor", .core (.createSurface 5)⟩,
+    ⟨3, "wl_compositor", .core (.createSurface 6)⟩]
+
+private def subsurfaceCtor : Request Op :=
+  ⟨4, "wl_subcompositor", .protocol (.getSubsurface 7 6 5)⟩
+
+private def initialState : State Data := Wayland.initial {}
+
+private def duplicateChild : State Data :=
+  (runRequests initialState (prefixRequests ++ [subsurfaceCtor])).getD initialState
+
+private def foreignChildRequests : List (Request Op) :=
+  prefixRequests ++
+    [⟨8, "zwlr_layer_shell_v1", .core (.bind (.foreign "zwlr_layer_shell_v1") 1)⟩,
+      ⟨8, "zwlr_layer_shell_v1", .core (.foreignRole 6 (some 9) "zwlr_layer_surface_v1")⟩]
+
+private def foreignChild : State Data :=
+  (runRequests initialState foreignChildRequests).getD initialState
+
+theorem liveChildAndParentOverlap :
+    ∃ c : Construction, Reachable c.state ∧ c.state.world.fresh c.edge.resource = true ∧
+      liveChildRoleClause.Enabled c ∧ parentClause.Enabled c ∧
+      liveChildRoleClause.effect c ≠ parentClause.effect c := by
+  refine ⟨⟨duplicateChild, 4, ⟨10, 6, 6⟩⟩, ?_, rfl, rfl, rfl, ?_⟩
+  · exact runRequestsReachable .initial (requests := prefixRequests ++ [subsurfaceCtor]) rfl
+  · intro h
+    have code := congrArg Fault.code h
+    contradiction
+
+theorem roleAndParentOverlap :
+    ∃ c : Construction, Reachable c.state ∧ c.state.world.fresh c.edge.resource = true ∧
+      childRoleClause.Enabled c ∧ parentClause.Enabled c ∧
+      childRoleClause.effect c ≠ parentClause.effect c := by
+  refine ⟨⟨foreignChild, 4, ⟨10, 6, 6⟩⟩, ?_, rfl, rfl, rfl, ?_⟩
+  · exact runRequestsReachable .initial (requests := foreignChildRequests) rfl
+  · intro h
+    have code := congrArg Fault.code h
+    contradiction
+
+private def commit (surface : Id) : Request Op := ⟨surface, "wl_surface", .core .commit⟩
+
+private def nested : State Data :=
+  let requests := prefixRequests ++ [subsurfaceCtor,
+    ⟨3, "wl_compositor", .core (.createSurface 10)⟩,
+    ⟨4, "wl_subcompositor", .protocol (.getSubsurface 11 10 6)⟩,
+    ⟨11, "wl_subsurface", .protocol (.setSync false)⟩,
+    ⟨10, "wl_surface", .core (.attach true 0 0)⟩, commit 10, commit 6]
+  (runRequests initialState requests).getD initialState
+
+-- A locally desynchronized grandchild inherits its parent's effective
+-- synchronization. The root commit activates both queued updates.
+theorem nestedUpdateActivation :
+    synchronized nested.world.data 10 = true ∧
+      nested.world.data.queue.length = 2 ∧
+      (nested.world.surface 10).any (·.buffer) = false ∧
+      (afterRootCommit nested.world 5).data.queue.isEmpty = true ∧
+      ((afterRootCommit nested.world 5).surface 10).any (·.buffer) = true :=
+  ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+private def moved : State Data :=
+  let requests := prefixRequests ++ [subsurfaceCtor,
+    ⟨7, "wl_subsurface", .protocol (.setPosition (-4) 12)⟩, commit 6]
+  (runRequests initialState requests).getD initialState
+
+theorem positionAppliesWithParent :
+    ((moved.world.data.applied.lookup 5).bind (·.positions.lookup 7)) = none ∧
+      (((afterRootCommit moved.world 5).data.applied.lookup 5).bind (·.positions.lookup 7)) =
+        some (-4, 12) :=
+  ⟨rfl, rfl⟩
+
+private def pendingAttachment : State Data :=
+  let w := duplicateChild.world
+  match w.surface 6 with
+  | some wl =>
+    {duplicateChild with world := w.put 6 (.surface
+      {wl with pendingBuffer := some true, pendingBufferId := some 12})}
+  | none => duplicateChild
+
+private def committedAttachment : State Data :=
+  (runRequests pendingAttachment [commit 6]).getD pendingAttachment
+
+theorem attachmentIdentityAppliesWithParent :
+    ((committedAttachment.world.surface 6).bind (·.pendingBufferId)) = none ∧
+      ((committedAttachment.world.surface 6).bind (·.bufferId)) = none ∧
+      (((afterRootCommit committedAttachment.world 5).surface 6).bind (·.bufferId)) = some 12 :=
+  ⟨rfl, rfl, rfl⟩
+
+private def setAlpha (s : State Data) (value : Nat) : State Data :=
+  match s.world.surface 6 with
+  | none => s
+  | some surface => {s with world := s.world.put 6 (.surface (surface.setPendingProperty (.alphaMultiplier value)))}
+
+private def cachedProperties : State Data :=
+  let pending := setAlpha duplicateChild 4
+  let queued := (runRequests pending [commit 6]).getD pending
+  setAlpha queued 5
+
+theorem propertiesApplyWithParent :
+    (cachedProperties.world.surface 6).bind (·.property .alphaMultiplier) = none ∧
+      ((afterRootCommit cachedProperties.world 5).surface 6).bind (·.property .alphaMultiplier) =
+        some (.alphaMultiplier 4) ∧
+      ((afterRootCommit cachedProperties.world 5).surface 6).map (·.pendingProperties) =
+        some [.alphaMultiplier 5] :=
+  ⟨rfl, rfl, rfl⟩
+
+#print axioms propertiesApplyWithParent
+
+private def oldChild : State Data :=
+  let bind : Request Op := ⟨3, "wl_compositor", .core (.bind (.compositor 4) 4)⟩
+  let requests := bind :: (prefixRequests.drop 1 ++ [subsurfaceCtor])
+  (runRequests initialState requests).getD initialState
+
+theorem oldChildRejectsOffset :
+    Wayland.step rules oldChild ⟨6, "wl_surface", .protocol .offset⟩ =
+      .protocolError ⟨1, "wl_display", 1⟩ := rfl
+
+#print axioms attachmentIdentityAppliesWithParent
+#print axioms oldChildRejectsOffset
+#print axioms childFaultsCompatible
+#print axioms liveChildAndParentOverlap
+#print axioms roleAndParentOverlap
+#print axioms nestedUpdateActivation
+#print axioms positionAppliesWithParent
 #print axioms parentForest
 #print axioms permanentRole
 #print axioms retiredRoleRejectsRequests

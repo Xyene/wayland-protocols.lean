@@ -1,0 +1,9 @@
+# wlfz v1
+# Shortest XDG model witness for positioner-negative-anchor-width
+# Target operation: 4
+connect c0
+bind c0 obj4 xdg_wm_base 5
+req obj4.create_positioner new:obj11
+roundtrip c0
+req obj11.set_anchor_rect i:0 i:0 i:-1 i:1
+roundtrip c0

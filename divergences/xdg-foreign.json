@@ -1,0 +1,89 @@
+[
+  {
+    "key": "xdg-foreign/v1-undefined-error-code",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "xdg-foreign: version 1 exporter reports an undefined fatal error code",
+    "severity": "low",
+    "area": [
+      "xdg-foreign",
+      "wayland"
+    ],
+    "programs": [
+      "programs-all/02990.wlfz"
+    ],
+    "observed": "After exporting a bare surface, the live version 1 exporter reports fatal code 4294967295 at operation 12, terminating the connection after 13 operations.",
+    "expected": "Use a code defined by the reporting interface or a defined global error code.",
+    "xml": "The code identifies the error and is defined by the object interface.",
+    "xml_ref": "wayland.xml (wl_display.error description)"
+  },
+  {
+    "key": "xdg-foreign/v1-invalid-surface-disposition",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-foreign: version 1 leaves invalid surface request disposition unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-foreign"
+    ],
+    "programs": [
+      "programs-all/02990.wlfz",
+      "programs-all/01171.wlfz"
+    ],
+    "observed": "The archived exporter and imported-reference requests fail with fatal errors. Neither version 1 interface defines a protocol-specific error enum.",
+    "expected": "Specify the legal response to an export or parent assignment with an invalid surface.",
+    "xml": "Only xdg_surface surfaces may be exported.",
+    "xml_ref": "xdg-foreign-unstable-v1.xml (zxdg_exporter_v1.export and zxdg_imported_v1.set_parent_of)"
+  },
+  {
+    "key": "xdg-foreign/retired-role-equivalence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-foreign: toplevel equivalence after role-object destruction is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-foreign",
+      "xdg-shell"
+    ],
+    "programs": [
+      "programs-all/01544.wlfz"
+    ],
+    "observed": "A version 2 re-export after role-object retirement results in invalid_surface on the exporter.",
+    "expected": "Define whether export and parent assignment require a live toplevel role object.",
+    "xml": "Only xdg_toplevel equivalent surfaces may be exported, otherwise an invalid_surface protocol error is sent.",
+    "xml_ref": "xdg-foreign-unstable-v2.xml (zxdg_exporter_v2.export_toplevel description)"
+  },
+  {
+    "key": "xdg-foreign/parent-after-destroyed",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-foreign: parent request behavior after import invalidation is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-foreign"
+    ],
+    "programs": [
+      "programs/0018.wlfz"
+    ],
+    "observed": "After destroyed arrives on imported reference 27 at operation 60, a set_parent_of using the same reference at operation 66 reaches the following sync without an error.",
+    "expected": "Specify whether set_parent_of after destroyed is ignored or rejected and how argument errors interact with that disposition.",
+    "xml": "The imported surface handle has been destroyed and any relationship set up has been invalidated.",
+    "xml_ref": "xdg-foreign-unstable-v2.xml (zxdg_imported_v2.destroyed description)"
+  },
+  {
+    "key": "xdg-foreign/parent-cycle-error-attribution",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "xdg-foreign: cycle error attribution through an imported parent is unspecified",
+    "severity": "low",
+    "area": [
+      "xdg-foreign",
+      "xdg-shell"
+    ],
+    "programs": [],
+    "observed": "The XML imports stacking and positioning semantics from XDG Shell. The imported interface only names an invalid_surface error.",
+    "expected": "Specify whether self and descendant parents produce an error, and determine its reporter and code.",
+    "xml": "Calling this function sets up a surface to surface relation with the same stacking and positioning semantics as xdg_toplevel.set_parent.",
+    "xml_ref": "xdg-foreign-unstable-v2.xml (zxdg_imported_v2.set_parent_of description)"
+  }
+]

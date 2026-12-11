@@ -1,0 +1,31 @@
+# Virtual pointer replay triage
+
+The Seat × VirtualPointer checker ran the archived traces for all 24
+matching pilot programs, all 1,319 matching extended programs, and 16 of
+the 17 matching targeted programs. The suite marked the archived
+`targeted/grab-again.wlfz` run abnormal. This projected replay took
+75.94 seconds with zero runner failures. There were no divergence
+verdicts. The matching targeted prefixes were inconclusive because of
+boundaries elsewhere in the projection or missing observations.
+[Replay output](../runs/phase3-virtual-pointer-worker/replay.tsv)
+
+The checker confirmed eight `invalid_axis` and seven
+`invalid_axis_source` fault observations. For example,
+`programs-all/00684.wlfz` sends an invalid axis to `axis_stop` and the
+recording returns extension error 0. `programs-all/01645.wlfz` sends
+source 9 and returns extension error 1. These match the declared
+enumeration errors. [Axis evidence](../runs/pilot/programs-all/00684/summary.txt) · [Source evidence](../runs/pilot/programs-all/01645/summary.txt) · [XML](../../../protocols/wlroots/wlr-virtual-pointer-unstable-v1.xml#L32)
+
+Eight extended programs led to `virtualPointer.absoluteOutOfRange`.
+For example, `programs-all/00539.wlfz` sends x=100 against extent 0
+and y=256 against extent 255. The archive reports no protocol error.
+The sentence “Value of x can range from 0 to x_extent, value of y can
+range from 0 to y_extent.” gives the coordinate ranges while leaving
+server handling of invalid input open. This is one protocol gap.
+[Program](../programs-all/00539.wlfz#L7) · [Recording](../runs/pilot/programs-all/00539/summary.txt) · [XML](../../../protocols/wlroots/wlr-virtual-pointer-unstable-v1.xml#L50)
+
+Replay confirmed 13 of 17 clause IDs. Both destructor effects and the
+v2 constructor's invalid-method branch lack coverage. The absolute-range
+gap was reached in eight replay verdicts and yielded no witness-based
+coverage. The bad-button-state, ambiguous constructor error, and opaque
+binding branches received no confirmed outcome. [Coverage evidence](../runs/phase3-virtual-pointer-worker/replay.tsv) · [Other gaps](../gaps/virtual-pointer.md)

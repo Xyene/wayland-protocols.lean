@@ -1,193 +1,225 @@
-# Headless replay results
+# XDG shell conformance triage
 
-The replay compares programs recorded on sway `9912109a` with wlroots
-`42c5c04d` against the checked-in XML. Each program link points to the
-input. Its trace is at `runs/pilot/<program without .wlfz>/repro.log`.
-The complete diagnostic stream is `runs/pilot-final-replay.tsv`.
-An error is identified by recipient, interface and code. Indices below
-are zero-based program operations.
+The archived headless recordings use sway `9912109a` and wlroots
+`42c5c04d`. Operation indices are zero-based. The frontier checker
+distinguishes a prefix with an explanation from an exhausted search and
+from a prefix it can rule out. The finding classifications also use the
+XML and, where indicated, a direct comparison with complete recordings.
+A confirmed same-connection sync can disprove a mandatory terminal error
+when the offending request went out. Deferred configure output has no
+fixed deadline in the XML. [Pilot replay](../runs/pilot-final-replay.tsv) ·
+[Initial frontier replay](../runs/phase3-conformance-targeted-final.tsv) ·
+[Final combined controls](../runs/phase3-final-xdg-controls/) ·
+[Focused controls](../runs/phase3-final-xdg-focused/) ·
+[Wayland sync](../../../protocols/wayland/wayland.xml#L37)
 
-## Sway deviations
+| Finding | Pilot diagnostic on primary control | Final replay on primary control | Triage |
+| --- | --- | --- | --- |
+| [D1](#d1-invalid-configure-serial-on-the-wrong-interface) | Wrong error | Focused divergence, combined width bound | Deviation |
+| [D2](#d2-already-constructed-surface-reports-a-role-mismatch) | Wrong error | Focused divergence, combined width bound | Deviation |
+| [D3](#d3-attach-before-the-first-configure) | Missing error | Focused divergence, combined width bound | Deviation |
+| [D4](#d4-child-grab-without-a-parent-grab) | Missing error | Focused virtual-keyboard metadata boundary, combined width bound | Deviation confirmed directly from the archived request and barriers |
+| [D5](#d5-create-a-base-with-a-pending-buffer) | Missing error | Focused divergence, combined width bound | Deviation. Error identity remains a gap |
+| [D6](#d6-recreate-the-base-of-a-permanently-roled-surface) | Missing error | Focused divergence for base recreation, combined width bound | Deviation |
+| [D7](#d7-topmost-checks-skip-same-toplevel-siblings) | Missing error | Inconclusive at width bound | Destroy deviation confirmed directly from the record. Mapping case remains open |
+| [D8](#d8-grab-after-a-popup-has-been-mapped-and-then-unmapped) | Missing error | Inconclusive at width bound | Gap in grab lifetime |
+| [D9](#d9-initial-configure-under-an-unmapped-toplevel) | Missing configure | Consistent | Gap in configure timing |
+| [D10](#d10-child-of-a-dismissed-grabbing-popup-receives-no-dismissal) | Missing dismissal | Combined consistent with a replayable witness | Gap in observable grab admission and dismissal timing |
+
+The final combined sweep rejects seven more recorded manager errors with
+code 4 at repeat acknowledgements (`00327`, `00521`, `00629`, `01310`,
+`01473`, `02439`, and `03347`) and one manager role error at a repeated
+toplevel constructor (`00495`). Six of these prefixes were consistent at
+the fourth batch and two stopped at later workspace object resolution.
+Earlier processing could explain an error with an open version-1 or
+version-2 SHM pool error identity. That interpretation now requires a
+compatible reporting interface. The fixtures below remain the smaller
+controls for these two findings. [First rejecting observations](../runs/phase3-final-divergence-changes.txt)
+
+## Recorded deviations
 
 ### D1. Invalid configure serial on the wrong interface
 
-`xdg_surface.ack_configure` says “Acking a configure event that was never
-sent raises an invalid_serial error” and says a duplicate or superseded
-serial “will raise an invalid_serial error.” `invalid_serial` is
-`xdg_surface:4`. sway sent `xdg_wm_base:4` (`invalid_surface_state`)
-with `wrong configure serial`. The wire code happens to be 4 on both
-interfaces. [Duplicate-serial control, op 13](../targeted/ack-twice.wlfz)
-
-The corpus also reproduced this on [0010, op 55](../programs/0010.wlfz),
-[0015, op 85](../programs/0015.wlfz), [0019, op 83](../programs/0019.wlfz),
-[0021, op 81](../programs/0021.wlfz), [0026, op 83](../programs/0026.wlfz),
-and [0061, op 42](../programs/0061.wlfz).
+`xdg_surface.ack_configure` says that duplicate and superseded serials
+“will raise an invalid_serial error.” `invalid_serial` is
+`xdg_surface:4`. The request at operation 13 reused the serial from the
+first acknowledgement. Sway sent `xdg_wm_base:4` at operation 14,
+which denotes `invalid_surface_state` and names a different reporting
+object. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L589) ·
+[Program](../targeted/ack-twice.wlfz) · [Recording](../runs/pilot/targeted/ack-twice/repro.log)
 
 ### D2. Already-constructed surface reports a role mismatch
 
-The `xdg_surface` interface says “The wl_surface for any given
-xdg_surface can have at most one role,” with `xdg_surface.already_constructed`
-(code 2) defined as “Surface was already constructed.” The model applies
-that enum to duplicate role constructors while the role object exists.
-sway reports `xdg_wm_base:0` with `role object still exists` for a
-second constructor of the **same** role.
-[Duplicate toplevel, op 10](../targeted/double-role.wlfz)
-
-The corpus reproduced the toplevel case in [0001, op 67](../programs/0001.wlfz)
-and [0007, op 57](../programs/0007.wlfz), and the popup case in
-[0056, op 34](../programs/0056.wlfz).
+The `xdg_surface.already_constructed` entry describes a surface that
+“was already constructed.” `xdg_wm_base.role` describes a surface
+that “has another role.” At operation 10 the client sent a second
+`get_toplevel` on the same base while its toplevel still existed. Both
+constructors request the same role identity. Sway reported
+`xdg_wm_base:0` with `role object still exists`. A request that
+simultaneously conflicts with a different permanent role or an
+incomplete positioner is covered separately by the constructor overlap
+audit. [Base errors](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L459) ·
+[Manager errors](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L43) ·
+[Program](../targeted/double-role.wlfz) · [Recording](../runs/pilot/targeted/double-role/repro.log) ·
+[Overlap audit](../gaps/xdg-shell-overlaps.md)
 
 ### D3. Attach before the first configure
 
-The `xdg_surface` description says “any attempts by a client to attach or
-manipulate a buffer prior to the first xdg_surface.configure call must also
-be treated as errors.” Its `unconfigured_buffer` entry describes
-“Attaching a buffer to an unconfigured surface.” After attaching a non-null
-buffer before any commit or configure, sway completed the roundtrips and
-sent no error. Adding the buffered commit caused sway to send the
-expected `xdg_surface:3`, which locates the check at commit in these
-traces. [Attach only, op 10](../targeted/early-attach.wlfz) · [Attach and commit](../targeted/early-commit.wlfz)
+The `xdg_surface` description says that attempts to “attach or
+manipulate a buffer prior to the first xdg_surface.configure call must
+also be treated as errors.” The client attached a non-null buffer at
+operation 10 before any commit or configure. Both subsequent roundtrips
+completed without error. The buffered-commit control reported
+`xdg_surface:3`. Its error explains the control even though the
+recording does not identify when the compositor first detected the
+invalid attachment. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L431) ·
+[Attach-only program](../targeted/early-attach.wlfz) ·
+[Attach-only recording](../runs/pilot/targeted/early-attach/repro.log) ·
+[Buffered-commit recording](../runs/pilot/targeted/early-commit/repro.log)
 
 ### D4. Child grab without a parent grab
 
 `xdg_popup.grab` says “If the parent is a popup that did not take an
-explicit grab, an error will be raised.” The code remains a
-[protocol gap](../gaps/xdg-shell.md#noparentgrab). sway completed both roundtrips
-without any protocol error after the child asked for a grab using a
-received key-press serial. [Keyboard probe, op 38](../targeted/grab-child-key.wlfz)
-
-The same missing error was reported in [pointer probe, op 41](../targeted/grab-child-valid.wlfz)
-and [serial-zero probe, op 31](../targeted/grab-no-parent-grab.wlfz). The
-pointer probe also received a `popup_done` for the **parent** after the
-outside click, and its pointer serial was unavailable. The keyboard probe
-isolates the parent-grab requirement more cleanly.
+explicit grab, an error will be raised.” The keyboard recording shows a
+key press on the requested seat at operation 25. The parent popup made
+no grab request. The child used the received press serial at operation
+38, and both roundtrips completed without error. This establishes the
+deviation directly from the archived exchange. Focused replay reaches
+an opaque keymap-contents boundary before the child request. The
+XML leaves the error's identity open. The pointer and serial-zero
+variants give weaker evidence of serial validity. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L1325) ·
+[Keyboard program](../targeted/grab-child-key.wlfz) ·
+[Keyboard recording](../runs/pilot/targeted/grab-child-key/repro.log) ·
+[Error-identity gap](../gaps/xdg-shell.md#noparentgrab)
 
 ### D5. Create a base with a pending buffer
 
 The `xdg_surface` description says “Creating an xdg_surface from a
 wl_surface which has a buffer attached or committed is a client error.”
-The code remains a [protocol gap](../gaps/xdg-shell.md#bufferedbase). sway completed
-both roundtrips after creating the base for a surface with an uncommitted
-non-null attach. Committing the buffer first triggers a protocol error.
-[Pending attachment, op 9](../targeted/pending-buffer-base.wlfz) · [Committed-buffer control](../targeted/current-buffer-base.wlfz)
+The client sent a non-null `attach` followed by `get_xdg_surface`
+before any commit. After the constructor at operation 9, both same-client
+roundtrips completed without error. The committed-buffer control
+reported `xdg_wm_base:3`. The error is mandatory, while its identity
+is unspecified. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L431) ·
+[Pending attachment program](../targeted/pending-buffer-base.wlfz) ·
+[Pending recording](../runs/pilot/targeted/pending-buffer-base/repro.log) ·
+[Committed recording](../runs/pilot/targeted/current-buffer-base/repro.log)
 
 ### D6. Recreate the base of a permanently roled surface
 
-`xdg_wm_base.get_xdg_surface` says “It is illegal to create an xdg_surface
-for a wl_surface which already has an assigned role and this will result
-in a role error.” Core `wl_surface` says “Destroying the role object does
-not remove the role from the wl_surface.” After destroying the toplevel
-role object and the first base, sway accepted a second base on the same
-`wl_surface` through two roundtrips. Another run created a popup on that
-base and received its initial popup and base configures. With the first
-base still alive, sway rejected the role change with `xdg_wm_base:0`.
-[Recreate base, op 12](../targeted/role-permanence.wlfz) · [Switch to popup, op 24](../targeted/role-switch.wlfz) · [Retained-base control](../targeted/role-switch-live-base.wlfz)
+The `get_xdg_surface` request says that creation for a surface which
+“already has an assigned role” will result in a role error. Core
+`wl_surface` says “Destroying the role object does not remove the role
+from the wl_surface.” After destroying the first toplevel and XDG base,
+the client created a second base for the same `wl_surface` at operation
+12. Both roundtrips completed without error. A follow-up trace shows an
+initial popup configure on a recreated base. The smaller base-recreation
+trace establishes the deviation. [XDG XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L83) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L1493) ·
+[Program](../targeted/role-permanence.wlfz) ·
+[Base recreation recording](../runs/pilot/targeted/role-permanence/repro.log) ·
+[Role switch recording](../runs/pilot/targeted/role-switch/repro.log)
 
 ### D7. Topmost checks skip same-toplevel siblings
 
-The `xdg_popup` description says “A newly created xdg_popup will be
-stacked on top of all previously created xdg_popup surfaces associated
-with the same xdg_toplevel.” `xdg_popup.destroy` says “If this xdg_popup
-is not the "topmost" popup, the xdg_wm_base.not_the_topmost_popup
-protocol error will be sent.” The error enum also describes a client
-that “tried to map or destroy a non-topmost popup.” sway accepts the
-older sibling's destroy while a newer mapped sibling remains. It also
-accepts the older sibling's first buffered commit after both
-constructors have run. This latter comparison reads the enum's mapping
-condition together with the creation-order stacking rule. The nested
-control reports `xdg_wm_base:2` when destroying an ancestor first.
-[Destroy older sibling, op 37](../targeted/sibling-order.wlfz) · [Map older sibling, op 29](../targeted/map-older-sibling.wlfz) · [Nested control](../targeted/nested-order.wlfz)
+The `xdg_popup` description stacks a newly created popup above earlier
+ones associated with the same toplevel. Its destructor requires
+`xdg_wm_base.not_the_topmost_popup` when destroying a popup below the
+top. Both sibling popups in the control completed their configure and
+buffered-commit handshakes. The newer one stayed alive and neither
+received `popup_done`. The older popup's destroy at operation 37 was
+followed by two completed roundtrips with no error. This establishes the
+destructor deviation directly from the record despite the frontier
+width cap. The nested control reports `xdg_wm_base:2` when the client
+tries to destroy an ancestor first. [Stacking and destructor XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L1267) ·
+[Sibling program](../targeted/sibling-order.wlfz) ·
+[Sibling recording](../runs/pilot/targeted/sibling-order/repro.log) ·
+[Nested recording](../runs/pilot/targeted/nested-order/repro.log)
+
+A companion trace completes the older sibling's first buffered commit
+after creating a newer sibling with no initial commit. The trace
+establishes that the buffered request was processed. Whether the older
+popup was mapped at that point and when the newer sibling enters the
+mapping stack remain open in this comparison. [Error enum](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L43) ·
+[Mapping control](../runs/pilot/targeted/map-older-sibling/repro.log)
+
+## Open protocol cases
 
 ### D8. Grab after a popup has been mapped and then unmapped
 
-`xdg_popup.invalid_grab` describes a client that “tried to grab after
-being mapped.” The model applies this to any prior map of the same role
-object. sway rejects a grab while mapped with `xdg_popup:0`. After a
-null-buffer commit unmaps the popup, sway completes two roundtrips
-following the grab without error or `popup_done`. This comparison
-depends on reading “after being mapped” as a lifetime condition.
-[After unmap](../targeted/grab-after-unmap.wlfz) · [Still mapped control](../targeted/late-grab.wlfz)
+`xdg_popup.invalid_grab` describes a popup that “tried to grab after
+being mapped.” The test maps and then unmaps the popup with a null buffer,
+receives a new key-press serial, and requests a grab at operation 38.
+Both roundtrips complete with no error. “After being mapped” can refer to
+any past mapping of the role object or to the current map cycle. The
+control sends a grab while the popup is still mapped and reports
+`xdg_popup:0`. The remap probe received a second initial configure,
+which matters if the allowed grab window starts again each cycle. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L1276) ·
+[After-unmap recording](../runs/pilot/targeted/grab-after-unmap/repro.log) ·
+[Mapped control](../runs/pilot/targeted/late-grab/repro.log) ·
+[Remap recording](../runs/pilot/targeted/popup-remap/repro.log)
 
 ### D9. Initial configure under an unmapped toplevel
 
-The `xdg_surface` description says that following the initial bufferless
-commit “The compositor will reply with initial wl_surface state such as
-wl_surface.preferred_buffer_scale followed by an xdg_surface.configure
-event.” `xdg_popup` requires the parent to map before the popup maps.
-The model allows the initial bufferless configure handshake to precede
-that mapping precondition. sway sent neither popup nor base configure
-after the child's bufferless commit. In a follow-up with an extra wait
-and roundtrip, sway still sent neither. On mapping the toplevel it sent
-the popup's `popup_done`. The negative event finding is bounded by the
-trace and the completed roundtrips. The XML gives no fixed time deadline.
-[Initial commit, op 16](../targeted/unmapped-parent.wlfz) · [Map parent later, op 16](../targeted/unmapped-parent-then-map.wlfz)
+The `xdg_surface` description says the compositor “will reply with
+initial wl_surface state such as wl_surface.preferred_buffer_scale
+followed by an xdg_surface.configure event.” In the unmapped-parent
+recording, the child makes its first empty commit at operation 16 and
+receives no configure by the following sync. The follow-up waits 100 ms
+and completes another sync with the parent still unmapped. Once the
+parent maps, the child receives `popup_done` at operation 26. Both finite
+prefixes have a consistent explanation. The XML supplies no bound in
+roundtrips or elapsed time for the initial reply. How dismissal affects
+this pending reply is also unspecified. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L435) ·
+[Unmapped recording](../runs/pilot/targeted/unmapped-parent/repro.log) ·
+[Follow-up recording](../runs/pilot/targeted/unmapped-parent-then-map/repro.log)
 
 ### D10. Child of a dismissed grabbing popup receives no dismissal
 
 `xdg_popup.grab` says “If the parent is a grabbing popup which has
-already been dismissed, this popup will be immediately dismissed.”
-The `xdg_popup` description says dismissal sends `popup_done`. The
-program requests P's grab after a key press, maps P, dismisses it with an
-outside click, creates Q with P as parent, then requests Q's grab with a
-second key-press serial. sway
-sent P's `popup_done` and completed the roundtrips without Q's
-`popup_done` or an error. The replay projects P's initial grab as
-admitted because it had a matching input event and sway did not
-immediately dismiss P. The wire has no affirmative grab acknowledgement,
-so this finding depends on that inference. [Program](../targeted/grab-child-after-dismiss.wlfz)
+already been dismissed, this popup will be immediately dismissed.” In the
+recording, P requests a grab, maps, and receives `popup_done` after an
+outside click. Q requests a grab using a newly received key-press serial
+at operation 51 and receives neither `popup_done` nor an error by the
+two recorded syncs. Grab admission for P is an unobserved compositor
+choice. The recording has no positive acknowledgement of admission and
+does not establish a sync deadline for the dismissal of Q. The checker
+explores both admissions and the combined checker retains a consistent
+explanation. The trace leaves open whether
+the antecedent was met. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L1325) ·
+[Recording](../runs/pilot/targeted/grab-child-after-dismiss/repro.log)
 
-## Protocol gaps
+## Previously linked findings
 
-Each replay `GAP` maps to the matching [XML and probe in the XDG gap report](../gaps/xdg-shell.md).
-The corpus and targeted counts below are by occurrence, which includes
-multiple programs testing the same state and request. The three
-`noParentGrab` and the pending-buffer `bufferedBase` occurrences also
-report a missing **mandatory** error and are included in the sway
-deviations above.
+The positioner audit separates undefined anchor values and adjustment bits from invalid gravity. Sway reports error 0 for all three in `00868`. Only the gravity request names that disposition. The earlier checker treated invalid anchor and gravity alike. [Positioner evidence](../gaps/xdg-shell.md#invalidanchorvalue-and-unknownconstraintbits)
 
-| Gap | Occurrences | Additional corpus instances |
-| --- | ---: | --- |
-| [`bufferedBase`](../gaps/xdg-shell.md#bufferedbase) | 2 | |
-| [`secondBase`](../gaps/xdg-shell.md#secondbase) | 1 | |
-| [`baseOnlyDestroy`](../gaps/xdg-shell.md#baseonlydestroy) | 1 | |
-| [`cyclicParent`](../gaps/xdg-shell.md#cyclicparent) | 1 | |
-| [`rolelessParent`](../gaps/xdg-shell.md#rolelessparent) | 3 | |
-| [`missingParent`](../gaps/xdg-shell.md#missingparent) | 1 | |
-| [`unmappedParent`](../gaps/xdg-shell.md#unmappedparent) | 1 | |
-| [`parentEnds`](../gaps/xdg-shell.md#parentends) | 7 | [0003, op 89](../programs/0003.wlfz) |
-| [`grabAgain`](../gaps/xdg-shell.md#grabagain) | 1 | |
-| [`grabNotTop`](../gaps/xdg-shell.md#grabnottop) | 2 | |
-| [`noParentGrab`](../gaps/xdg-shell.md#noparentgrab) | 3 | |
-| [`nullParentGrab`](../gaps/xdg-shell.md#nullparentgrab) | 6 | [0005, op 48](../programs/0005.wlfz), [0046, op 46](../programs/0046.wlfz), [0066, op 49](../programs/0066.wlfz), [0071, op 46](../programs/0071.wlfz), [0077, op 49](../programs/0077.wlfz) |
-| [`invalidGrabSerial`](../gaps/xdg-shell.md#invalidgrabserial) | 3 | |
-| [`repositionUnmapped`](../gaps/xdg-shell.md#repositionunmapped) | 1 | |
-| [`dismissedPopup`](../gaps/xdg-shell.md#dismissedpopup) | 3 | |
-| [`degenerateAnchor`](../gaps/xdg-shell.md#degenerateanchor) | 2 | |
-| [`popupReconfigure`](../gaps/xdg-shell.md#popupreconfigure) | 2 | |
+| Existing reference | Checker verdict | Triage |
+| --- | --- | --- |
+| `wlr/15` · `cyclic-parent` | `self-parent` inconclusive at `cyclicParent` | The constructor and a roundtrip complete when a popup names its own base as parent. The mapped-parent precondition does not establish a construction-time error. The descendant-parent probe stops at its earlier roleless-parent constructor. [Gap and controls](../gaps/xdg-shell.md#cyclicparent) |
+| `wlr/1` · `grab-again` | `grab-repeat-key` inconclusive at the virtual-keyboard constructor | The original `grab-again` program is skipped. Its keyboard control sends both grabs before the initial commit using an observed key press. Both roundtrips complete without error or `popup_done`. The specification leaves repeat-grab behavior and acknowledgement open. [Gap and control](../gaps/xdg-shell.md#grabagain) |
+| `wlr/2` · `initial-reposition` | `reposition-before-map` inconclusive at the frontier width cap | The original `initial-reposition` program is skipped. A control commits the empty initial state and then repositions before the first buffered commit. The compositor emits `repositioned(7)` and both configure events. The request describes an already-mapped popup and leaves the response to an unmapped request open. [Gap and control](../gaps/xdg-shell.md#repositionunmapped) |
 
-## Model bugs and limits of the record
+The live-role destructor probes have consistent explanations for codes 4
+and 6. Their retired proxy leaves the recorded error recipient unknown.
+The checker can match the known numeric codes, and these recordings
+cannot confirm the error interface or object. [Core destruction](../runs/pilot/targeted/live-core-role/repro.log) ·
+[XDG destruction](../runs/pilot/targeted/live-xdg-role/repro.log)
 
-The initial comparison treated a `10×0` anchor rectangle as necessarily
-incomplete. The XML leaves “non-zero” unclear, and the `0×0` control
-does receive the expected invalid-positioner error. The model now
-returns [`degenerateAnchor`](../gaps/xdg-shell.md#degenerateanchor) when exactly one
-dimension is zero. This resolved one false conformance claim. The
-model also now cancels obsolete configure obligations after a popup
-is dismissed or its object is destroyed, while preserving comparisons
-already supported by completed roundtrips.
+The earlier model rejected a `10×0` positioner anchor as necessarily
+incomplete, which was a model bug. Construction with that anchor survives
+its roundtrips, while the `0×0` control reports `xdg_wm_base:5`. The model
+now marks the one-zero-dimension case open pending clarification of
+“non-zero anchor rectangle.” [Gap and controls](../gaps/xdg-shell.md#degenerateanchor)
 
-The two `WEAK_ERROR` records are destructor controls. The numeric
-codes match `wl_surface.defunct_role_object` (4) and
-`xdg_surface.defunct_role_object` (6), respectively. The reporting
-proxy is unavailable in the client trace. [Core destructor](../targeted/live-core-role.wlfz) · [XDG destructor](../targeted/live-xdg-role.wlfz)
+## Typed teardown blocker
 
-`COVERAGE` means a connection could only be checked through the prefix
-with enough evidence. Reasons include trimmed log prefixes, unresolved
-wire IDs, raw requests, unconfirmed syncs and effects outside the model.
-A wire ID can be reused after deletion, so the decoder tracks object
-incarnations. `RETIRED_EVENT` would indicate delivery in the log after
-the modeled destructor, with possible earlier server send time. No such
-delivery was recorded. The retirement check can only see dispatched
-events because a client library may discard messages for a destroyed proxy.
-Programs in [skipped.txt](../skipped.txt) were excluded by the compositor
-summary.
+The model-only finding `xdg-shell/teardown-orphaned-role-projection`
+records a live XDG toplevel whose base the unrestricted kernel lets a
+client retire after a generic external role projection. The available
+wire replay never decodes that projection. The finding has a checked
+Lean prefix and no recorded program. [Teardown scope and witness](../gaps/xdg-shell-teardown.md)
+
+The model also reaches competing core offset and XDG configure faults on
+one attachment. The specifications give each fault a different reporting
+interface. The error identity for the combined request is open.
+[Lean witness and XML](../gaps/xdg-shell-overlaps.md#core-attachment-offset-and-xdg-initial-configuration)

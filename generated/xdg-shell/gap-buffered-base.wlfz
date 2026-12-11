@@ -1,0 +1,14 @@
+# wlfz v1
+# Model search explored 11 states for Wayland.XdgShell.Gap.bufferedBase.
+# Target operation: 8
+connect c0
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+req pixels.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:p
+req p.attach o:buf i:0 i:0
+roundtrip c0
+req wm.get_xdg_surface new:px o:p
+roundtrip c0
+roundtrip c0

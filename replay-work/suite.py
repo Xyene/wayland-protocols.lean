@@ -18,19 +18,44 @@ def main():
     cli.add_argument("--match", type=re.compile, help="only use corpus inputs containing this regex")
     cli.add_argument("--targeted", type=Path, default=Path("targeted"))
     cli.add_argument("--no-targeted", action="store_true")
+    cli.add_argument("--targeted-only", action="store_true",
+                     help="visit only the programs under --targeted, recursively")
     cli.add_argument("--skipped", type=Path, default=Path("skipped.txt"))
     cli.add_argument("--jobs", type=int, default=3, help="maximum concurrent programs")
     cli.add_argument("--replay-bin", type=Path, help="replay executable for this protocol")
+    cli.add_argument("--all-recorded", action="store_true",
+                     help="replay both corpora and recursively find targeted recordings")
+    cli.add_argument("--coverage", action="store_true", help="emit clause and error evidence during replay")
     args = cli.parse_args()
+    if args.coverage and args.mode != "replay":
+        cli.error("--coverage requires replay")
     if args.jobs < 1:
         cli.error("--jobs must be positive")
+    if args.all_recorded and args.mode != "replay":
+        cli.error("--all-recorded requires replay")
+    if args.targeted_only and (args.all_recorded or args.no_targeted):
+        cli.error("--targeted-only cannot be combined with --all-recorded or --no-targeted")
     start = time.monotonic()
     skipped = set(args.skipped.read_text().splitlines()) if args.skipped.exists() else set()
-    corpus = sorted(Path(args.corpus).glob("*.wlfz"))
+    roots = ([] if args.targeted_only else
+             [Path("programs"), Path("programs-all")] if args.all_recorded else [Path(args.corpus)])
+    corpus = [p for root in roots for p in sorted(root.glob("*.wlfz"))]
     if args.match:
         corpus = [p for p in corpus if args.match.search(p.read_text(encoding="utf-8", errors="replace"))]
     if not args.no_targeted:
-        corpus += sorted(args.targeted.glob("*.wlfz"))
+        glob = args.targeted.rglob if args.all_recorded or args.targeted_only else args.targeted.glob
+        corpus += sorted(glob("*.wlfz"))
+
+    targeted_recordings = {}
+    if args.all_recorded and not args.no_targeted:
+        archives = (d for d in Path("runs").iterdir() if d.is_dir() and "generated" not in d.name)
+        for summary in sorted(s for archive in archives for s in archive.rglob("summary.txt")):
+            directory = summary.parent
+            if "targeted" in directory.parts:
+                index = directory.parts.index("targeted")
+                program = Path(*directory.parts[index:]).with_suffix(".wlfz")
+                if (directory / "repro.log").is_file():
+                    targeted_recordings.setdefault(program, []).append(directory)
 
     def record(p):
         directory = args.runs / p.with_suffix("")
@@ -66,36 +91,55 @@ def main():
     replay_bin = str(args.replay_bin.resolve()) if args.replay_bin else ".lake/build/bin/replay"
     cmd = ["../../tools/lean.sh", "jobs/lean-xdg/model", replay_bin]
     capabilities = subprocess.run(cmd + ["--interfaces"], check=False, capture_output=True, text=True)
+    if args.coverage:
+        cmd.append("--coverage")
     interfaces = frozenset(capabilities.stdout.splitlines())
     if capabilities.returncode == 0:
         # Isolated Python excludes the script directory. Load the sibling
         # normalizer once so all programs share the parsed protocol metadata.
         sys.path.insert(0, str(Path(__file__).resolve().parent))
-        from decode import normalized, protocol_metadata
+        from decode import RecordingMismatch, normalized, protocol_metadata
         protocol_metadata()
 
     def replay(p):
         if str(p) in skipped:
-            return p, None
+            return p, None, "ABNORMAL"
         directory = args.runs / p.with_suffix("")
-        summary = (directory / "summary.txt").read_text().strip()
-        if summary.split(" | ", 1)[0] != "compositor ok":
-            raise ValueError(f"record {p} before replaying it")
-        if capabilities.returncode != 0:
-            inputs = [str(Path("..") / p), str(Path("..") / directory)]
-            return p, subprocess.run(cmd + inputs, check=False, capture_output=True, text=True)
-        try:
-            trace = normalized(p, directory, interfaces)
-        except (OSError, ValueError, KeyError, ET.ParseError) as exc:
-            return p, subprocess.CompletedProcess(cmd, 1, "", f"decode.py: {exc}\n")
-        return p, subprocess.run(cmd + ["--normalized", "-"], input=trace,
-                                 check=False, capture_output=True, text=True)
+        if args.all_recorded and p.is_relative_to(args.targeted) and not args.no_targeted:
+            candidates = targeted_recordings.get(p, [])
+            if directory in candidates:
+                candidates = [directory] + [d for d in candidates if d != directory]
+            if not candidates:
+                return p, None, "UNRECORDED"
+        else:
+            candidates = [directory]
+        stale = []
+        for directory in candidates:
+            try:
+                summary = (directory / "summary.txt").read_text().strip()
+                if summary.split(" | ", 1)[0] != "compositor ok":
+                    continue
+                if capabilities.returncode != 0:
+                    inputs = [str(Path("..") / p), str(Path("..") / directory)]
+                    return p, subprocess.run(cmd + inputs, check=False, capture_output=True, text=True), None
+                trace = normalized(p, directory, interfaces)
+            except (OSError, ValueError, KeyError, ET.ParseError) as exc:
+                if capabilities.returncode == 0 and isinstance(exc, RecordingMismatch) and p in targeted_recordings:
+                    stale.append(f"{directory}: {exc}")
+                    continue
+                return p, subprocess.CompletedProcess(cmd, 1, "", f"{directory}: {exc}\n"), None
+            return p, subprocess.run(cmd + ["--normalized", "-"], input=trace,
+                                     check=False, capture_output=True, text=True), None
+        if stale:
+            return p, None, "STALE_RECORDING\t" + " | ".join(stale)
+        return p, None, "ABNORMAL"
 
     failures = 0
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for p, result in pool.map(replay, corpus):
+        for p, result, status in pool.map(replay, corpus):
             if result is None:
-                print(f"ABNORMAL\t{p}", flush=True)
+                kind, separator, detail = status.partition("\t")
+                print(f"{kind}\t{p}{separator}{detail}", flush=True)
                 continue
             print(f"PROGRAM\t{p}")
             print(result.stdout, end="")

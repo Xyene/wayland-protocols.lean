@@ -1,0 +1,54 @@
+[
+  {
+    "key": "seat/cursor-role-serial-overlap",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_pointer: stale-serial ignore overlaps the cursor role error",
+    "severity": "low",
+    "area": ["seat"],
+    "programs": ["programs-all/02032.wlfz"],
+    "observed": "The client requests a cursor with serial 65535 on a live layer surface after pointer enter serial 14. The server reports a role-conflict diagnostic with wl_surface:0.",
+    "expected": "Specify whether the ignore rule or the role fault determines the outcome when both conditions hold.",
+    "xml": "The serial parameter must match the latest wl_pointer.enter serial number sent to the client. Otherwise the request will be ignored.",
+    "xml_ref": "wayland/wayland.xml (wl_pointer.set_cursor description)"
+  },
+  {
+    "key": "seat/ignored-constructor-after-removal",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_seat: lifetime of the ID supplied to an ignored constructor is open",
+    "severity": "low",
+    "area": ["seat"],
+    "programs": [],
+    "observed": "The seat checker has a coverage boundary for an input-device constructor on a binding that survives global removal.",
+    "expected": "Define the fate of the new ID when the receiver persists but the constructor is ignored.",
+    "xml": "The object remains valid and requests to the object will be ignored until the client destroys it, to avoid races between the global going away and a client sending a request to it.",
+    "xml_ref": "wayland/wayland.xml (wl_registry.global_remove description)"
+  },
+  {
+    "key": "seat/capability-history-before-bind",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "wl_seat: first capability snapshot cannot establish lifetime history",
+    "severity": "low",
+    "area": ["seat"],
+    "programs": [],
+    "observed": "The previous kernel rejected a constructor from an absent-bit snapshot even when the seat could have supported that capability before binding.",
+    "expected": "Keep both unobserved-history explanations and retain historically available bits proven by an admitted constructor.",
+    "xml": "This request only takes effect if the seat has the pointer capability, or has had the pointer capability in the past.",
+    "xml_ref": "wayland/wayland.xml (wl_seat.get_pointer description)"
+  },
+  {
+    "key": "seat/name-reuse-after-removal",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "wl_seat: retired proxies must not reserve a global seat name",
+    "severity": "low",
+    "area": ["seat"],
+    "programs": [],
+    "observed": "The previous name guard compared a newer seat name with all old bindings, including bindings that could remain valid after global removal.",
+    "expected": "When the recording announces global removal, allow a later global to reuse the seat name.",
+    "xml": "Compositors may re-use the same seat name if the wl_seat global is destroyed and re-created later.",
+    "xml_ref": "wayland/wayland.xml (wl_seat.name description)"
+  }
+]

@@ -1,0 +1,54 @@
+[
+  {
+    "key": "image-copy-capture/invalid-session-option-accepted",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "Image copy capture accepts undefined session option bits",
+    "severity": "low",
+    "area": ["image-copy-capture"],
+    "programs": ["programs-all/02089.wlfz"],
+    "observed": "At c0 op 5, create_session supplies options 255 on a live output source. The op 6 roundtrip delivers buffer_size(1280, 800), shm_format(1), and done on the new session. The complete seven-operation prefix precedes every other connection and environment command in the 29-operation program.",
+    "expected": "Send ext_image_copy_capture_manager_v1.invalid_option (1). The options enum defines only bit 0, paint_cursors.",
+    "xml": "If the options bitfield is invalid, the invalid_option protocol error is sent.",
+    "xml_ref": "ext-image-copy-capture-v1.xml, ext_image_copy_capture_manager_v1.create_session"
+  },
+  {
+    "key": "image-copy-capture/late-invalid-damage-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Image copy capture leaves precedence open for late malformed damage",
+    "severity": "low",
+    "area": ["image-copy-capture"],
+    "programs": [],
+    "observed": "The Lean witness lateInvalidDamageOverlap reaches an attached, captured frame and issues damage_buffer(0, 0, 0, 1). Both error guards hold. The archive contains a single-fault invalid-damage control.",
+    "expected": "Raise a fatal protocol error. The XML permits either already_captured or invalid_buffer_damage for the overlapping guards.",
+    "xml": "If x or y are strictly negative, or if width or height are negative or zero, the invalid_buffer_damage protocol error is raised. This request must not be sent after capture, or else the already_captured protocol error is raised.",
+    "xml_ref": "ext-image-copy-capture-v1.xml, ext_image_copy_capture_frame_v1.damage_buffer"
+  },
+  {
+    "key": "image-copy-capture/output-removal-during-construction",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Image copy capture leaves session construction during output removal open",
+    "severity": "low",
+    "area": ["image-copy-capture"],
+    "programs": ["programs-all/03134.wlfz"],
+    "observed": "After an output-unplug control at op 23, c1 sends capture source and session construction requests. The op 30 roundtrip delivers global_remove(55) and three stopped sessions without a capture error.",
+    "expected": "Account for both possible orderings between source unavailability and capture construction. The XML leaves the response ordering open in this race.",
+    "xml": "This event indicates that the capture session has stopped and is no longer available.",
+    "xml_ref": "ext-image-copy-capture-v1.xml, ext_image_copy_capture_session_v1.stopped"
+  },
+  {
+    "key": "image-copy-capture/create-frame-after-stopped",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Image copy capture leaves new frame creation after stopped open",
+    "severity": "low",
+    "area": ["image-copy-capture"],
+    "programs": [],
+    "observed": "The model reaches a stopped session with no live frame and has no specified response to a subsequent create_frame request.",
+    "expected": "The compositor must raise duplicate_frame when a previous frame exists. The stopped description gives client teardown advice but specifies no response when a new frame is requested and none exists.",
+    "xml": "The client should destroy the session after receiving this event.",
+    "xml_ref": "ext-image-copy-capture-v1.xml, ext_image_copy_capture_session_v1.stopped"
+  }
+]

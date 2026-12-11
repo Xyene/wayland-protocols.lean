@@ -1,0 +1,15 @@
+[
+  {
+    "key": "single-pixel-buffer/premultiplied-component-domain",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Single-pixel buffer: RGB above alpha has unspecified interpretation",
+    "severity": "low",
+    "area": ["single-pixel-buffer"],
+    "programs": ["programs-all/01152.wlfz"],
+    "observed": "Request 8 sent RGBA (7, 4294967295, 4294967295, 0). Request 10 destroyed the resulting buffer. Roundtrip 15 confirmed processing and complete capture. The connection reported zero protocol errors.",
+    "expected": "The description gives every component the full uint32 range and specifies premultiplied alpha. The disposition and color interpretation of a component above alpha remain open.",
+    "xml": "Unless specified in another protocol extension, the RGBA values use pre-multiplied alpha.",
+    "xml_ref": "wayland-protocols/staging/single-pixel-buffer/single-pixel-buffer-v1.xml wp_single_pixel_buffer_manager_v1.request/create_u32_rgba_buffer"
+  }
+]

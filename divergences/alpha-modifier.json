@@ -1,0 +1,28 @@
+[
+  {
+    "key": "alpha-modifier/orphan-destroy-accepted",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "alpha-modifier: orphaned modifier destruction succeeds",
+    "severity": "low",
+    "area": ["alpha-modifier"],
+    "programs": ["programs-all/00591.wlfz", "programs-all/04365.wlfz"],
+    "observed": "On c0, wl_surface.destroy at op 80 precedes destruction of its associated modifier at op 81. Both archives complete the sync at op 82 with no protocol error.",
+    "expected": "Reject wp_alpha_modifier_surface_v1.destroy with no_surface (code 0) after the associated wl_surface is destroyed.",
+    "xml": "Once the wl_surface is destroyed, all request on this object will raise the no_surface error.",
+    "xml_ref": "wayland-protocols/staging/alpha-modifier/alpha-modifier-v1.xml#wp_alpha_modifier_surface_v1/description"
+  },
+  {
+    "key": "alpha-modifier/blending-space-unspecified",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "alpha-modifier: the multiplier's blending space can vary",
+    "severity": "low",
+    "area": ["alpha-modifier"],
+    "programs": ["programs-all/00591.wlfz"],
+    "observed": "The archive sends factor 2147483648 and completes a roundtrip. It has no pixel or blending-space measurements.",
+    "expected": "An applicable extension needs to identify the blending space to predict an exact resulting pixel value.",
+    "xml": "The exact meaning of the factor is thus undefined, unless the blending space is specified in a different extension.",
+    "xml_ref": "wayland-protocols/staging/alpha-modifier/alpha-modifier-v1.xml#wp_alpha_modifier_surface_v1/request/set_multiplier"
+  }
+]

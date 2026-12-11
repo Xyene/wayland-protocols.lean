@@ -1,0 +1,80 @@
+[
+  {
+    "key": "data-device/selection-with-actions",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "data-device: accepts a source with drag actions as the clipboard selection",
+    "severity": "medium",
+    "area": ["data-device"],
+    "programs": ["targeted/data-device/selection-with-actions.wlfz"],
+    "observed": "After set_actions(1) and set_selection with an observed key serial, the compositor sends a new clipboard offer and selection and completes three roundtrips without error.",
+    "expected": "Raise a terminal protocol error when the configured source is used as the clipboard selection.",
+    "xml": "Attempting to use the source other than for drag-and-drop will raise a protocol error.",
+    "xml_ref": "wayland/wayland.xml (wl_data_source.set_actions)"
+  },
+  {
+    "key": "data-device/source-actions-timing-error",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "data-device: repeats of set_actions have an unspecified error identity",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["targeted/data-device/source-actions-repeat.wlfz", "targeted/data-device/source-actions-mask.wlfz"],
+    "observed": "Repeating set_actions with two legal masks reports wl_data_source.invalid_action_mask, the same identity as a single invalid mask.",
+    "expected": "Name the error for a repeated or late request independently of mask validation.",
+    "xml": "This request must be made once only, and can only be made on sources used in drag-and-drop, so it must be performed before wl_data_device.start_drag.",
+    "xml_ref": "wayland/wayland.xml (wl_data_source.set_actions)"
+  },
+  {
+    "key": "data-device/reused-source-refusal",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "data-device: disposition of a reused source is optional",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["targeted/data-device/selection-source-reuse.wlfz"],
+    "observed": "After cancellation on clear, reusing the same source yielded neither a new selection nor a terminal error during three roundtrips.",
+    "expected": "Specify which non-error refusals are permitted when a client reuses a source.",
+    "xml": "The given source may not be used in any further set_selection or start_drag requests. Attempting to reuse a previously-used source may send a used_source error.",
+    "xml_ref": "wayland/wayland.xml (wl_data_device.set_selection)"
+  },
+  {
+    "key": "data-device/drag-grab-admission-and-role-fault",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "data-device: drag admission and role errors have an unspecified order",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["targeted/data-device/keyboard-drag-serial.wlfz", "targeted/data-device/drag-icon-role-conflict.wlfz"],
+    "observed": "A keyboard serial receives source cancellation; a different probe with a conflicting icon role and a degraded grab serial reports wl_surface:0.",
+    "expected": "Specify dispositions for invalid grab admission and the error identity and order when an icon role conflict coincides with it.",
+    "xml": "The origin surface is the surface where the drag originates and the client must have an active implicit grab that matches the serial.",
+    "xml_ref": "wayland/wayland.xml (wl_data_device.start_drag)"
+  },
+  {
+    "key": "data-device/offer-action-fault-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "data-device: offer-kind and action-value faults can overlap",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["programs-all/01977.wlfz", "programs-all/03913.wlfz", "targeted/data-device/selection-set-actions.wlfz"],
+    "observed": "Two archived errors match the model's multi-fault gap. A selection-only set_actions violation reports wl_data_offer.invalid_offer.",
+    "expected": "Specify precedence or allow either error identity when simultaneous offer and action validation errors apply.",
+    "xml": "This request can only be made on drag-and-drop offers, a protocol error will be raised otherwise.",
+    "xml_ref": "wayland/wayland.xml (wl_data_offer.set_actions)"
+  },
+  {
+    "key": "data-device/ask-finish-after-preferred-action",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "data-device: the former model lost the destination's final ask choice",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": [],
+    "observed": "The earlier model continued to read ask as the final action after a valid post-drop set_actions request.",
+    "expected": "Validate finish using the destination's final preferred action when an ask was resolved.",
+    "xml": "This event will no longer be emitted after wl_data_device.drop happened on the drag-and-drop destination, the client must honor the last action received, or the last preferred one set through wl_data_offer.set_actions when handling an \"ask\" action.",
+    "xml_ref": "wayland/wayland.xml (wl_data_offer.action)"
+  }
+]

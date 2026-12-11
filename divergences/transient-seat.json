@@ -1,0 +1,41 @@
+[
+  {
+    "key": "transient-seat/authorization-policy",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Transient seat: The XML leaves the privilege policy open",
+    "severity": "low",
+    "area": ["transient-seat"],
+    "programs": ["programs-all/02942.wlfz"],
+    "observed": "At roundtrip operation 15, client c0 received wl_registry.global(56, wl_seat, 9) and ext_transient_seat_v1.ready(56) in that order. No denial was recorded in the matching archive.",
+    "expected": "A compositor-selected grant produces ready, and denial produces denied. The XML provides no client-eligibility predicate.",
+    "xml": "The transient seat protocol can be used by privileged clients to create independent seats that will be removed from the compositor when the client destroys its transient seat.",
+    "xml_ref": "wayland-protocols/staging/ext-transient-seat/ext-transient-seat-v1.xml protocol/description"
+  },
+  {
+    "key": "transient-seat/early-removal-policy",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Transient seat: The XML leaves early removal triggers open",
+    "severity": "low",
+    "area": ["transient-seat"],
+    "programs": ["programs-all/03089.wlfz"],
+    "observed": "The creator received ready(56) at operation 6, sent destroy at operation 8 and observed global_remove(56) at operation 13. This is an explicit-destroy control.",
+    "expected": "Early removal can also make the live handle inert. No rule specifies when the compositor elects to remove the associated seat early.",
+    "xml": "The actual seat may be removed sooner, in which case the transient seat object shall become inert.",
+    "xml_ref": "wayland-protocols/staging/ext-transient-seat/ext-transient-seat-v1.xml ext_transient_seat_manager_v1.request/create"
+  },
+  {
+    "key": "transient-seat/refuted-schedule-masks-prefix",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "Transient seat: The initial checker retained contradictory schedule diagnostics",
+    "severity": "low",
+    "area": ["transient-seat"],
+    "programs": ["programs-all/03089.wlfz"],
+    "observed": "At operation 6 the registry advertised wl_seat name 56 before the ready notice named 56. The initial checker retained that explanation but later blamed the readiness diagnostic from a rejected alternative.",
+    "expected": "The checker should discard wrong-phase and preexisting-global alternatives. It should retain the valid notice and attribute incompleteness to the later unsupported request that actually stopped this checked slice.",
+    "xml": "It is sent exactly once, immediately after the transient seat is created and the new \"wl_seat\" global is advertised, if and only if the creation of the transient seat was allowed.",
+    "xml_ref": "wayland-protocols/staging/ext-transient-seat/ext-transient-seat-v1.xml ext_transient_seat_v1.event/ready"
+  }
+]

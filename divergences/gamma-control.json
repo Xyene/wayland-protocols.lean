@@ -1,0 +1,41 @@
+[
+  {
+    "key": "gamma-control/size-on-denial",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Gamma control: gamma size on a refused control has an open disposition",
+    "severity": "low",
+    "area": ["gamma-control"],
+    "programs": ["programs-all/01723.wlfz"],
+    "observed": "c1 and c3 each create a second control for the same output. The second receives failed and a confirmed roundtrip with no size for that control.",
+    "expected": "Clarify whether the immediate gamma_size requirement applies to control objects that are refused.",
+    "xml": "This event is sent immediately when the gamma control object is created.",
+    "xml_ref": "wlroots/wlr-gamma-control-unstable-v1.xml zwlr_gamma_control_v1/event/gamma_size"
+  },
+  {
+    "key": "gamma-control/set-after-failure",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Gamma control: requests to a failed control have an open disposition",
+    "severity": "low",
+    "area": ["gamma-control"],
+    "programs": ["programs-all/01723.wlfz"],
+    "observed": "c1 at operation 14 and c3 at operation 31 send set_gamma after failed and complete a confirmed sync.",
+    "expected": "Specify whether a post-failure set_gamma must be ignored, must raise a protocol error, or has compositor-defined disposition.",
+    "xml": "Upon receiving this event, the client should destroy this object.",
+    "xml_ref": "wlroots/wlr-gamma-control-unstable-v1.xml zwlr_gamma_control_v1/event/failed"
+  },
+  {
+    "key": "gamma-control/fd-length-and-failure",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Gamma control: FD length units and failure classification are ambiguous",
+    "severity": "low",
+    "area": ["gamma-control"],
+    "programs": ["programs-all/01723.wlfz", "programs-all/01437.wlfz"],
+    "observed": "After receiving a ramp size of 512, the recorded small SHM and devnull recipes produce invalid_gamma in 01723, while the pipe recipe produces failed in 01437.",
+    "expected": "Specify the element width and byte length and clarify which FD shape or mapping failures raise invalid_gamma or send failed.",
+    "xml": "The file descriptor data must have the same length as three times the gamma size.",
+    "xml_ref": "wlroots/wlr-gamma-control-unstable-v1.xml zwlr_gamma_control_v1/request/set_gamma"
+  }
+]

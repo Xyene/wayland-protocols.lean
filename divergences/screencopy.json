@@ -1,0 +1,99 @@
+[
+  {
+    "key": "screencopy/invalid-buffer-disposition",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "screencopy: fatal error versus failed event for invalid copy buffers",
+    "severity": "medium",
+    "area": [
+      "screencopy"
+    ],
+    "programs": [
+      "programs-all/01954.wlfz",
+      "programs-all/00949.wlfz"
+    ],
+    "observed": "A 10 by 10 SHM buffer submitted to a full-output capture raises zwlr_screencopy_frame_v1 error 1 at op 13. A second client also gets error 1 for invalid dimensions at op 24. Program 00949 records the same code for an invalid format at op 102.",
+    "expected": "The buffer must meet the advertised requirements. The invalid_buffer enum and copy description leave open whether invalid attributes use a fatal error or the failed event.",
+    "xml": "If the frame is successfully copied, \"flags\" and \"ready\" events are sent. Otherwise, a \"failed\" event is sent.",
+    "xml_ref": "wlr-screencopy-unstable-v1.xml (zwlr_screencopy_frame_v1 request/copy and enum/error/entry/invalid_buffer)"
+  },
+  {
+    "key": "screencopy/used-invalid-buffer-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "screencopy: error identity when a repeat copy submits invalid attributes",
+    "severity": "low",
+    "area": [
+      "screencopy"
+    ],
+    "programs": [],
+    "observed": "A checked model prefix copies once with a matching SHM buffer. A second request then supplies a 10 by 10 buffer against a 1280 by 800 offer, activating both error guards.",
+    "expected": "Both listed fault conditions apply. The XML supplies no priority for choosing between already_used and invalid_buffer.",
+    "xml": "the object has already been used to copy a wl_buffer",
+    "xml_ref": "wlr-screencopy-unstable-v1.xml (zwlr_screencopy_frame_v1 enum/error/entry/already_used and enum/error/entry/invalid_buffer)"
+  },
+  {
+    "key": "screencopy/invalid-region-offer",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "screencopy: SHM layout offer for a capture with a negative width",
+    "severity": "medium",
+    "area": [
+      "screencopy"
+    ],
+    "programs": [
+      "programs-all/00002.wlfz"
+    ],
+    "observed": "A region request with signed width -2147483648 receives buffer(1, 2147483648, 1, 0) on frame 6 and later failed on the same frame.",
+    "expected": "The region is clipped to the logical output extent. The protocol leaves treatment of negative dimensions and the validity of an offer before a permitted failure open.",
+    "xml": "The region will be clipped to the output's extents.",
+    "xml_ref": "wlr-screencopy-unstable-v1.xml (zwlr_screencopy_manager_v1 request/capture_output_region)"
+  },
+  {
+    "key": "screencopy/flags-damage-order",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "screencopy: relative ordering of flags and damage before ready",
+    "severity": "low",
+    "area": [
+      "screencopy"
+    ],
+    "programs": [
+      "programs-all/00007.wlfz"
+    ],
+    "observed": "Client c3 receives flags(0), damage(0, 0, 1280, 800), then ready on frame 7.",
+    "expected": "Flags and the damage events both precede ready. The XML does not specify their relative order.",
+    "xml": "This event is sent right before the ready event when copy_with_damage is requested.",
+    "xml_ref": "wlr-screencopy-unstable-v1.xml (zwlr_screencopy_frame_v1 description and event/damage)"
+  },
+  {
+    "key": "screencopy/copy-before-offers-complete",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "screencopy: copy during buffer enumeration",
+    "severity": "low",
+    "area": [
+      "screencopy"
+    ],
+    "programs": [],
+    "observed": "The copy-before-enumeration clause had no coverage in the scoped archive replay.",
+    "expected": "The description permits copy after the offer sequence. It leaves open the server response to an earlier copy request.",
+    "xml": "The client will then be able to send a \"copy\" request.",
+    "xml_ref": "wlr-screencopy-unstable-v1.xml (zwlr_screencopy_frame_v1 description)"
+  },
+  {
+    "key": "screencopy/copy-after-unused-failure",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "screencopy: copy after failure of an unused frame",
+    "severity": "low",
+    "area": [
+      "screencopy"
+    ],
+    "programs": [],
+    "observed": "The copy-after-unused-failure clause had no coverage in the scoped archive replay.",
+    "expected": "The client should destroy a failed frame. The guidance leaves open how the server handles a copy request on the failed frame.",
+    "xml": "Once either a \"ready\" or a \"failed\" event is received, the client should destroy the frame.",
+    "xml_ref": "wlr-screencopy-unstable-v1.xml (zwlr_screencopy_frame_v1 description)"
+  }
+]

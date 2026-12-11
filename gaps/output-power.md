@@ -1,0 +1,26 @@
+# Output power management v1
+
+Source [wlr-output-power-management-unstable-v1.xml](../../../protocols/wlroots/wlr-output-power-management-unstable-v1.xml). The model covers the manager and output control, including acquisition, live-control mode validation, supported and unsupported changes, both notices, and both destructors. Output references use shared incarnation metadata. A control keeps its output association when the corresponding `wl_output` proxy is released. A delivered `wl_registry.global_remove` is evidence the bound output has already disappeared.
+
+Acquisition uses an explicit compositor choice. A successful constructor requires an initial `mode` notice. A denied constructor requires `failed`. A supported `set_mode` stores the commanded mode immediately. With an actual mode change it requires a matching `mode` notice, and without a change it adds no obligation. A mode notice may also report a compositor-originated change. The adapter keeps the last reported mode separate from the most recent commanded mode because the recorder sees client dispatch, which may lag the server. A failure invalidates the control while leaving its proxy available for `destroy`.
+
+## Clause interactions
+
+| Context | Audit |
+| --- | --- |
+| Acquisition authorized and denied | `grantDenyPartition` proves complementary guards. `removedCannotGrant` covers a known removal. `deniedSameOutputReachable` exhibits two distinct bindings to one output where the second is denied. |
+| Mode request on a usable control | `invalidModeExcludesApply`, `invalidModeExcludesUnsupported` and `invalidModeExcludesDisappeared` distinguish out-of-range values from unsupported or unavailable valid values. `applyExcludesUnsupported` separates support choices. `disappearedExcludesCommands` separates known removal from both ordinary dispositions. |
+| Mode request on an invalidated control | `inactiveExcludesCommands` frames the active branches. `invalidModeExcludesIgnore` proves that a single choice has at most one of these effects. `unavailableBadValueAlternativesReachable` exhibits both choices on the same reachable pre-state and input, because the XML supplies no precedence. |
+| Initial mode, later mode and failure | `modeNoticesDisjoint` partitions the mode notices. `failedIsNotMode` partitions failure from both mode guards. `failedRejectsModeNotices` excludes a mode after the failure was observed. |
+| Destruction | The manager and control destructors have distinct receiver interfaces. `managerRetirementKeepsChildren` preserves control payloads and `controlRetirementRemovesChild` removes its own payload and retires its incarnation. |
+
+The full axiom audit is in [final-build.log](../runs/phase3-output-power-worker/final-build.log). Every `#print axioms` result is axiom-free or uses only `propext`, `Classical.choice`, and `Quot.sound`.
+
+## Gaps
+
+- **Same-client exclusivity.** `failed` lists another client holding an exclusive control. It leaves duplicate handles on one client unspecified, including handles created using different output proxy bindings for one underlying output. [00839](../programs-all/00839.wlfz) creates three controls on one binding and observes an initial mode on the first and failure on the duplicates. The same-client connection cannot establish why the server chose failure.
+- **Invalid enum and invalidated receiver.** The error enum names `invalid_mode`, and `failed` says the client should destroy the object. Neither assigns an outcome or precedence to an invalid `set_mode` on a live proxy whose control has already failed. [00839](../programs-all/00839.wlfz) sends 65535 and 2 to the failed second control and reaches the final roundtrip. The adapter allows ignoring or rejecting that malformed request and models no further valid effect from an invalidated control.
+- **Repeated mode notices.** The XML associates `mode` with actual changes and initial state, and leaves an absolute prohibition on redundant identical notices unstated. [01097](../programs-all/01097.wlfz) observes a second `mode(1)` and adjacent `mode(0)` notices while issuing repeated commands. The recorder cannot determine the underlying hardware mode between dispatches. The adapter accepts updates, including identical reported values, and makes no assumption about the cause of an individual notice.
+- **Output disappearance timing.** The XML lists disappearance as a failure reason without establishing an order relative to `wl_registry.global_remove`. [03355](../programs-all/03355.wlfz) issues two constructors and mode requests while a removal notification is pending, then observes receipt of the removal and failures. The output has disappeared by the time the removal notice is dispatched. Replay retains authorization and denial alternatives before the observed removal, even if one is ruled out by later observations.
+
+The archive does not expose global controller ownership, mode support capabilities, instantaneous output state, or when a server sent a notice prior to dispatch. The slice proves no delivery deadline from an absent notice. The two unreached clauses in the slice are the manager destructor and the valid mode request with already observed output disappearance. Some programs execute these operations after an opaque command or without a later confirming roundtrip.

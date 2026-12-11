@@ -297,3 +297,8 @@ unclear, in particular whether “once” is per role object or per map
 cycle. State which role events accompany the required base configure
 when a popup is reinitialized.
 [Version 2](../targeted/popup-remap-v2.wlfz) · [Version 5](../targeted/popup-remap.wlfz)
+
+### `invalidAnchorValue` and `unknownConstraintBits`
+
+`set_anchor` takes an anchor enum and `set_constraint_adjustment` takes a bitmask. Neither description specifies the response to an undefined value. The recording for `00868` reports `xdg_positioner.invalid_input` for anchor 42 on c0 and mask 999 on c2. The same archive provides the explicit `set_gravity` invalid-input control on c1. The checker keeps the first two as inconclusive and predicts the error the XML names for gravity.
+[Program](../programs-all/00868.wlfz) · [Recording](../runs/pilot/programs-all/00868/repro.log) · [Positioner XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L205)

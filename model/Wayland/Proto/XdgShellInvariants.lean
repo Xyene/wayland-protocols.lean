@@ -74,7 +74,7 @@ private theorem hasRoot (n : Node) :
       exact ⟨up, .inr (.one rfl), kind⟩
     · exact ⟨root, .inr (.more below rfl), kind⟩
 
-theorem popupForest (_ : Reachable s) (live : resource s.world id = some (.popup p)) :
+theorem popupForest (live : resource s.world id = some (.popup p)) :
     parentOf s id = p.node.parent ∧ ¬ LiveAncestor s id id ∧ ¬ Ancestor p.node p.node ∧
     ∃ root, (p.node = root ∨ Ancestor root p.node) ∧
       (∃ i, root = .top i ∨ root = .root i) := by
@@ -103,7 +103,7 @@ private theorem chain_nodup (l : List Node) (chain : Chain l) : l.Nodup := by
     | nil => trivial
     | cons _ _ => exact chain.2
 
-theorem seatGrabChain (_ : Reachable s) (seat : Id) :
+theorem seatGrabChain (s : XState) (seat : Id) :
     let stack := (s.world.data.stacks seat).nodes
     Chain stack ∧ stack.Nodup ∧
     ∀ head, stack.head? = some head → ∀ n ∈ stack, ¬ Edge head n := by

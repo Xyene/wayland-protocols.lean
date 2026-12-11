@@ -1,0 +1,28 @@
+[
+  {
+    "key": "primary-selection/transfer-serial",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "primary-selection: the transfer prose requires a serial absent from receive",
+    "severity": "medium",
+    "area": ["primary-selection", "seat"],
+    "programs": ["programs-all/00738.wlfz"],
+    "observed": "The sender sets the selection with a wl_keyboard.enter serial. The recipient's two receive requests carry the MIME and FD and the sender receives two text/plain send events.",
+    "expected": "Specify which operation carries the serial discussed in the transfer prose and what event kinds are eligible.",
+    "xml": "In order to request the primary selection data, the client must pass a recent serial pertaining to the press event that is triggering the operation, if the compositor deems the serial valid and recent, the wp_primary_selection_source.send event will happen in the other end to let the transfer begin.",
+    "xml_ref": "primary-selection-unstable-v1.xml (protocol.description, zwp_primary_selection_offer_v1.receive, zwp_primary_selection_device_v1.set_selection)"
+  },
+  {
+    "key": "primary-selection/unadvertised-receive",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "primary-selection: receiving an unadvertised MIME type has unspecified disposition",
+    "severity": "low",
+    "area": ["primary-selection"],
+    "programs": ["programs-all/03578.wlfz"],
+    "observed": "The recipient asks for app_id on an offer announcing text/plain and UTF8_STRING. No send event for app_id is recorded before a terminal error in an interval that also contains a short raw receive.",
+    "expected": "Specify the compositor's response to receive requests for a MIME type absent from the advertisement.",
+    "xml": "To transfer the contents of the primary selection clipboard, the client issues this request and indicates the mime type that it wants to receive.",
+    "xml_ref": "primary-selection-unstable-v1.xml (zwp_primary_selection_offer_v1.receive)"
+  }
+]

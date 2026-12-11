@@ -1,0 +1,9 @@
+# wlfz v1
+# Shortest XDG model witness for surface-attach-legacy-offset
+# Target operation: 4
+connect c0
+bind c0 obj3 wl_compositor 4
+req obj3.create_surface new:obj5
+roundtrip c0
+req obj5.attach o:null i:1 i:0
+roundtrip c0

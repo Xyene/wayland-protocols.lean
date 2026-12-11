@@ -1,0 +1,9 @@
+# wlfz v1
+# Model search explored 3 states for scale-invalid.
+connect c0
+bind c0 comp wl_compositor 3
+req comp.create_surface new:surf
+req surf.set_buffer_scale i:0
+roundtrip c0
+roundtrip c0
+# Target operation: 3

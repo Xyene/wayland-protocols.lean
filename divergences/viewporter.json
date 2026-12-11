@@ -1,0 +1,28 @@
+[
+  {
+    "key": "viewporter/dead-surface-invalid-setter",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "viewporter: error identity for a malformed setter after surface destruction",
+    "severity": "low",
+    "area": ["viewporter"],
+    "programs": [],
+    "observed": "A checked model prefix creates the viewport and retires its surface. Both no_surface and bad_value guards are then enabled on a malformed source or destination setter.",
+    "expected": "The two clauses require a fatal error and leave the winning identity open.",
+    "xml": "If the wl_surface associated with the wp_viewport is destroyed, all wp_viewport requests except 'destroy' raise the protocol error no_surface.",
+    "xml_ref": "viewporter.xml (wp_viewport description and set_source/set_destination requests)"
+  },
+  {
+    "key": "viewporter/fractional-outside-source",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "viewporter: error identity for a fractional crop extending outside the buffer",
+    "severity": "low",
+    "area": ["viewporter"],
+    "programs": [],
+    "observed": "A checked model prefix attaches a 128x64 buffer and stages an unscaled source at x=120 with width 12.5. Both bad_size and out_of_buffer guards are enabled.",
+    "expected": "The two clauses require a fatal error and leave the winning identity open.",
+    "xml": "If src_width or src_height are not integers and destination size is not set, the bad_size protocol error is raised when the surface state is applied.",
+    "xml_ref": "viewporter.xml (wp_viewport description, fractional source and out-of-buffer clauses)"
+  }
+]

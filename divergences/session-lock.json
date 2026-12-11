@@ -1,0 +1,120 @@
+[
+  {
+    "key": "session-lock/pending-buffer-constructor",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "session-lock: a lock surface is created with a pending buffer",
+    "severity": "low",
+    "area": [
+      "session-lock"
+    ],
+    "programs": [
+      "targeted/session-lock/buffer-before-role.wlfz"
+    ],
+    "observed": "A configure arrived for the newly created lock surface and both roundtrips completed without error after the buffered constructor.",
+    "expected": "Report ext_session_lock_v1.already_constructed (4).",
+    "xml": "Providing a wl_surface which already has a role or already has a buffer attached or committed is a protocol error, as is attaching/committing a buffer before the first ext_session_lock_surface_v1.configure event.",
+    "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_v1.get_lock_surface)"
+  },
+  {
+    "key": "session-lock/recreate-role",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "session-lock: a permanent lock-surface role can be constructed twice",
+    "severity": "low",
+    "area": [
+      "session-lock"
+    ],
+    "programs": [
+      "targeted/session-lock/recreate-role.wlfz"
+    ],
+    "observed": "A second lock role on the same core surface received configure after the first role object was destroyed.",
+    "expected": "Report ext_session_lock_v1.role (2) when the supplied wl_surface already has any permanent role.",
+    "xml": "Providing a wl_surface which already has a role or already has a buffer attached or committed is a protocol error, as is attaching/committing a buffer before the first ext_session_lock_surface_v1.configure event.",
+    "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_v1.get_lock_surface)"
+  },
+  {
+    "key": "session-lock/unlock-refused",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "session-lock: a refused lock accepts unlock_and_destroy",
+    "severity": "low",
+    "area": [
+      "session-lock"
+    ],
+    "programs": [
+      "targeted/session-lock/unlock-refused.wlfz"
+    ],
+    "observed": "The refused lock received finished at op 20. Unlock at op 21 and a same-connection roundtrip at op 22 completed without a protocol error.",
+    "expected": "Report ext_session_lock_v1.invalid_unlock (1).",
+    "xml": "It is a protocol error to make this request if the locked event has not been sent.",
+    "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_v1.unlock_and_destroy)"
+  },
+  {
+    "key": "session-lock/first-configure-visibility",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "session-lock: initial configure timing leaves client dispatch open",
+    "severity": "low",
+    "area": [
+      "session-lock"
+    ],
+    "programs": [
+      "targeted/session-lock/attach-before-configure.wlfz"
+    ],
+    "observed": "A request attaches the buffer after the constructor and before client-side configure dispatch. The recording delivers configure and completes both roundtrips.",
+    "expected": "Clarify whether the precondition refers to a configure sent or received.",
+    "xml": "On binding this interface the compositor will immediately send the first configure event.",
+    "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_surface_v1 description)"
+  },
+  {
+    "key": "session-lock/inactive-children",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "session-lock: requests on children of an inactive lock lack a defined disposition",
+    "severity": "low",
+    "area": [
+      "session-lock"
+    ],
+    "programs": [
+      "targeted/session-lock/child-after-refusal.wlfz",
+      "targeted/session-lock/child-after-unlock.wlfz"
+    ],
+    "observed": "Construction after finished completed without initial configure, and re-acknowledgement and commit on a surviving child completed after unlock.",
+    "expected": "Specify the requests, events and errors still applicable to children of a refused or retired lock.",
+    "xml": "After this request is made, lock surfaces created through this object should be destroyed by the client as they will no longer be used by the compositor.",
+    "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_v1.unlock_and_destroy)"
+  },
+  {
+    "key": "session-lock/null-first-commit-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "session-lock: two mandatory errors overlap on an initial null commit",
+    "severity": "low",
+    "area": [
+      "session-lock"
+    ],
+    "programs": [
+      "targeted/session-lock/commit-before-ack-null.wlfz"
+    ],
+    "observed": "A null commit before any ack_configure raises ext_session_lock_surface_v1.null_buffer (1). The independent buffered pre-ack control raises commit_before_first_ack (0).",
+    "expected": "Specify the permitted error code or precedence when both conditions hold.",
+    "xml": "Committing the surface before acking the first configure is a protocol error. Committing the surface with a null buffer at any time is a protocol error.",
+    "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_surface_v1 description)"
+  },
+  {
+    "key": "session-lock/constructor-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "session-lock: independent constructor faults have unspecified precedence",
+    "severity": "low",
+    "area": [
+      "session-lock"
+    ],
+    "programs": [],
+    "observed": "The typed model has reachable witnesses for each of the role, buffer and duplicated-output fault pairs.",
+    "expected": "Specify permitted codes or precedence for a constructor with multiple simultaneous faults.",
+    "xml": "Attempting to create more than one lock surface for a given output is a duplicate_output protocol error.",
+    "xml_ref": "ext-session-lock-v1.xml (ext_session_lock_v1.get_lock_surface)"
+  }
+]

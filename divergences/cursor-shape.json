@@ -1,0 +1,41 @@
+[
+  {
+    "key": "cursor-shape/stale-serial-invalid-shape",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "cursor-shape: leave stale serial and invalid shape unordered",
+    "severity": "low",
+    "area": ["cursor-shape"],
+    "programs": [],
+    "observed": "The Lean model reaches both guards after ordinary device creation and a pointer enter. Three recorded invalid_shape errors used the latest observed enter serial.",
+    "expected": "Specify whether to ignore the request or raise invalid_shape when both conditions apply.",
+    "xml": "The \"shape\" argument must be a valid enum entry, otherwise the invalid_shape protocol error is raised. The serial parameter must match the latest wl_pointer.enter or zwp_tablet_tool_v2.proximity_in serial number sent to the client. Otherwise the request will be ignored.",
+    "xml_ref": "wayland-protocols/staging/cursor-shape/cursor-shape-v1.xml wp_cursor_shape_device_v1 request/set_shape"
+  },
+  {
+    "key": "cursor-shape/inactive-constructor-source",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "cursor-shape: leave new devices from inactive sources unspecified",
+    "severity": "low",
+    "area": ["cursor-shape"],
+    "programs": [],
+    "observed": "The archived replay did not establish how creation behaves when the pointer capability or tablet tool is already absent at the constructor.",
+    "expected": "Specify whether creation succeeds with an inert child, is ignored, or is a protocol error when the typed source is already inactive.",
+    "xml": "When the pointer capability is removed from the wl_seat, the wp_cursor_shape_device_v1 object becomes inert.",
+    "xml_ref": "wayland-protocols/staging/cursor-shape/cursor-shape-v1.xml wp_cursor_shape_manager_v1 request/get_pointer and request/get_tablet_tool_v2"
+  },
+  {
+    "key": "cursor-shape/source-proxy-lifetime",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "cursor-shape: leave device activity after source proxy retirement unspecified",
+    "severity": "low",
+    "area": ["cursor-shape"],
+    "programs": [],
+    "observed": "The replay did not establish the result of set_shape after the client retires a separate source proxy while the logical device still exists.",
+    "expected": "Specify whether the shape device can still act after the source proxy is released or destroyed independently of logical device removal.",
+    "xml": "When the zwp_tablet_tool_v2 is removed, the wp_cursor_shape_device_v1 object becomes inert.",
+    "xml_ref": "wayland-protocols/staging/cursor-shape/cursor-shape-v1.xml wp_cursor_shape_manager_v1 request/get_pointer and request/get_tablet_tool_v2"
+  }
+]

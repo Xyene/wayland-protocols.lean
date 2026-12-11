@@ -1,0 +1,41 @@
+[
+  {
+    "key": "wl-fixes/registry-retirement-resources",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_fixes: registry destructor leaves residual resource lifetime unclear",
+    "severity": "low",
+    "area": ["wl_fixes", "wl_registry"],
+    "programs": ["programs-all/01014.wlfz", "programs-all/01765.wlfz"],
+    "observed": "The archived client destroys the explicit registry and completes a roundtrip. Another recording destroys both the explicit and initial registries on one connection. These traces do not expose residual server-side resource allocation.",
+    "expected": "Clarify which per-client resources survive a server-side registry destructor and distinguish them from the retired registry object.",
+    "xml": "This request destroys a wl_registry object.",
+    "xml_ref": "wayland/wayland.xml: wl_fixes/request/destroy_registry and wl_display/request/get_registry"
+  },
+  {
+    "key": "wl-fixes/unsupported-bind-error-identity",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_fixes: bind above the advertised version has no named error",
+    "severity": "low",
+    "area": ["wl_fixes", "wl_registry"],
+    "programs": ["programs-all/01092.wlfz", "programs-all/01880.wlfz"],
+    "observed": "A forced version 255 bind against the recorded version 1 wl_fixes global receives wl_registry error 0 with an invalid-version message.",
+    "expected": "Specify the registry bind error identity when a client asks for a higher version than the given global implements.",
+    "xml": "The event notifies the client that a global object with the given name is now available, and it implements the given version of the given interface.",
+    "xml_ref": "wayland/wayland.xml: wl_registry/event/global and wl_registry/request/bind"
+  },
+  {
+    "key": "wl-fixes/acknowledgment-reclamation",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "wl_fixes: repeated acknowledgment depends on other clients and reclamation",
+    "severity": "low",
+    "area": ["wl_fixes"],
+    "programs": [],
+    "observed": "The typed v2 model distinguishes a retained removed global from an unavailable name. The archives advertise v1 and send no acknowledgment request.",
+    "expected": "State whether duplicate acknowledgment is independently invalid, and whether acknowledgment tracks a client or each of its registry instances.",
+    "xml": "After all clients acknowledge the removal of the global, the compositor can safely destroy it.",
+    "xml_ref": "wayland/wayland.xml: wl_fixes/request/ack_global_remove"
+  }
+]

@@ -1,0 +1,15 @@
+# wlfz v1
+# Shortest XDG model witness for popup-missing-parent
+# Target operation: 10
+connect c0
+bind c0 obj3 wl_compositor 6
+bind c0 obj4 xdg_wm_base 5
+req obj3.create_surface new:obj5
+req obj4.get_xdg_surface new:obj6 o:obj5
+req obj4.create_positioner new:obj11
+req obj11.set_size i:1 i:1
+req obj11.set_anchor_rect i:0 i:0 i:1 i:1
+req obj6.get_popup new:obj13 o:null o:obj11
+roundtrip c0
+req obj5.commit
+roundtrip c0

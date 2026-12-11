@@ -5,10 +5,41 @@ open Replay
 
 namespace Wayland.XdgShell
 
-private def grabRequest (m : Message) : Bool :=
-  m.interface == "xdg_popup" && m.name == "grab"
+def decodeGrabChoices (s : XState) (m : Message) : List Op :=
+  if m.interface == "xdg_popup" && m.name == "grab" then
+    let seat := num (m.arg 0)
+    let serial := num (m.arg 1)
+    let observedPress := (s.world.seatKey seat).any (fun key => s.input.sawPress key serial)
+    -- The request conveys no decision about policy. Without positive input
+    -- evidence, the model can report the invalidGrabSerial gap.
+    if observedPress then [.grab seat serial true true, .grab seat serial true false]
+    else [.grab seat serial false false]
+  else []
 
-private def decode (s : XState) (m : Message) (look : List Message) : Option Op :=
+theorem decodedAdmittedGrab_hasPress
+    (h : Op.grab seat serial true true ∈ decodeGrabChoices s m) :
+    ∃ key press, s.world.seatKey seat = some key ∧ press ∈ s.input.presses ∧
+      press.seat = key ∧ press.serial = serial := by
+  unfold decodeGrabChoices at h
+  split at h
+  · dsimp only at h
+    split at h
+    · rename_i observed
+      simp at h
+      obtain ⟨rfl, rfl⟩ := h
+      cases lookup : s.world.seatKey (num (m.arg 0)) with
+      | none => simp [lookup] at observed
+      | some key =>
+        simp only [lookup, Option.any_some, InputState.sawPress] at observed
+        obtain ⟨press, present, fields⟩ := List.any_eq_true.mp observed
+        have pair := Bool.and_eq_true_iff.mp fields
+        exact ⟨key, press, rfl, present, beq_iff_eq.mp pair.1, beq_iff_eq.mp pair.2⟩
+    · simp at h
+  · simp at h
+
+#print axioms decodedAdmittedGrab_hasPress
+
+private def decode (_ : XState) (m : Message) (_ : List Message) : Option Op :=
   let a := fun i => num (m.arg i)
   let i := fun j => integer (m.arg j)
   let o := fun j => nullable (m.arg j)
@@ -19,15 +50,11 @@ private def decode (s : XState) (m : Message) (look : List Message) : Option Op 
   | "xdg_surface", "get_popup" => some (.getPopup (a 0) (o 1) (a 2))
   | "xdg_positioner", "set_size" => some (.posSize (i 0) (i 1))
   | "xdg_positioner", "set_anchor_rect" => some (.posAnchor (i 2) (i 3))
-  | "xdg_positioner", "set_anchor" | "xdg_positioner", "set_gravity" => some (.posEnum (a 0) 8)
+  | "xdg_positioner", "set_anchor" => some (.posAnchorValue (a 0))
+  | "xdg_positioner", "set_gravity" => some (.posGravity (a 0))
+  | "xdg_positioner", "set_constraint_adjustment" => some (.posConstraints (a 0))
   | "xdg_surface", "ack_configure" => some (.ack (a 0))
   | "xdg_surface", "set_window_geometry" => some (.geometry (i 2) (i 3))
-  | "xdg_popup", "grab" =>
-    let valid := (s.world.seatKey (a 0)).any fun seat => s.input.sawPress seat (a 1)
-    -- An immediate popup_done can witness a policy denial.
-    let admit := !look.any (fun e => e.tag == "event" && e.interface == "xdg_popup" &&
-      e.name == "popup_done" && e.object == m.object)
-    some (.grab (a 0) (a 1) valid admit)
   | "xdg_popup", "reposition" => some (.reposition (a 0) (a 1))
   | _, _ => none
 
@@ -36,7 +63,7 @@ def protocol : Protocol Data Op where
   interfaces := ["xdg_wm_base", "xdg_positioner", "xdg_surface", "xdg_toplevel", "xdg_popup"]
   rules
   decode
-  lookAhead := grabRequest
+  decodeChoices := decodeGrabChoices
   observe w m :=
     match m.interface, m.name with
     | "xdg_surface", "configure" => observeWorld w (.configure m.object (num (m.arg 0)))

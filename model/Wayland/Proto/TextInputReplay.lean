@@ -7,7 +7,8 @@ namespace Wayland.TextInput
 
 private def actionBytes (s : String) : Option (List Nat) := do
   let chars := (s.drop 2).toString.toList
-  if !s.startsWith "a:" || chars.length % 8 != 0 then none else
+  if !s.startsWith "a:" || chars.length % 8 != 0 ||
+      !chars.all (fun c => c.isDigit || ('a' <= c.toLower && c.toLower <= 'f')) then none else
     let hex := fun (c : Char) =>
       if c.isDigit then c.toNat - '0'.toNat
       else c.toLower.toNat - 'a'.toNat + 10
@@ -32,8 +33,8 @@ private def decode (_ : State Data) (m : Message) (_ : List Message) : Option Op
   | "zwp_text_input_v3", "set_content_type" => some (.appContent (u 0) (u 1))
   | "zwp_text_input_v3", "set_cursor_rectangle" => some (.appRectangle ⟨i 0, i 1, i 2, i 3⟩)
   | "zwp_text_input_v3", "set_available_actions" => (actionBytes t).map Op.appActions
-  | "zwp_text_input_v3", "show_input_panel" => some .appPanelHint
-  | "zwp_text_input_v3", "hide_input_panel" => some .appPanelHint
+  | "zwp_text_input_v3", "show_input_panel" => some (.appPanelHint true)
+  | "zwp_text_input_v3", "hide_input_panel" => some (.appPanelHint false)
   | "zwp_text_input_v3", "commit" => some .appCommit
   | "zwp_input_method_v2", "commit_string" => some (.methodInsert t)
   | "zwp_input_method_v2", "set_preedit_string" => some (.methodPreedit ⟨t, i 1, i 2⟩)
@@ -59,6 +60,9 @@ def observeApp (d : Data) (a : App) (m : Message) : Data :=
     put {a with incoming := {a.incoming with preedit := some ⟨text.getD "", i 1, i 2⟩}}
   | "commit_string" => put {a with incoming := {a.incoming with insert := text}}
   | "delete_surrounding_text" => put {a with incoming := {a.incoming with delete := some (u 0, u 1)}}
+  | "action" =>
+    put {a with incoming := {a.incoming with action := some (u 0, u 1)}}
+  | "language" => put {a with language := text.getD ""}
   | "done" =>
     -- “This event replaces the current state with the pending state.”
     put {a with applied := a.incoming, incoming := {}}
@@ -72,8 +76,9 @@ def observeMethod (d : Data) (i : Method) (m : Message) : Data :=
   | "deactivate" => put {i with pendingActive := some false}
   | "done" => put i.finishEvents
   | "unavailable" =>
-    { (put {i with available := false, active := false, pendingActive := none}) with
-      provider := clearOwner d.provider m.object }
+    let unavailable := {i with
+      available := false, unavailableObserved := true, active := false, pendingActive := none}
+    {(put unavailable) with provider := clearOwner d.provider m.object}
   | "surrounding_text" =>
     let range := ⟨str (m.arg 0), integer (m.arg 1), integer (m.arg 2)⟩
     put {i with pendingText := {i.pendingText with surrounding := some range}}
@@ -81,7 +86,7 @@ def observeMethod (d : Data) (i : Method) (m : Message) : Data :=
   | "content_type" => put {i with pendingText := {i.pendingText with content := some (u 0, u 1)}}
   | _ => d
 
-private def observe (w : World Data) (m : Message) : World Data := Id.run do
+def observe (w : World Data) (m : Message) : World Data := Id.run do
   let d := w.data
   let id := m.object
   if m.interface == textInput then
@@ -96,25 +101,29 @@ private def observe (w : World Data) (m : Message) : World Data := Id.run do
   if m.interface == popup && m.name == "text_input_rectangle" then
     let some p := d.popups.lookup id | return w
     let i := fun x => integer (m.arg x)
-    return w.withData {d with popups :=
-      replace d.popups id {p with rectangle := some ⟨i 0, i 1, i 2, i 3⟩}}
+    let popups := replace d.popups id {p with rectangle := some ⟨i 0, i 1, i 2, i 3⟩}
+    return w.withData {d with popups}
   return w
 
-private def validateEvent (s : State Data) (m : Message) : Option String := Id.run do
+def validateEvent (s : State Data) (m : Message) : Option String := Id.run do
   let d := s.world.data
   if m.interface == textInput then
     let some a := d.apps.lookup m.object | return none
-    -- An earlier done can be in flight while the client issues more commits.
+    let since := Wayland.Wire.zwp_text_input_v3.events.find? (·.name == m.name)
+    if since.any (fun info => a.version < info.since) then
+      return some "text-input event unavailable at the resource version"
+    -- Earlier done events can be in flight. Count requests without wrapping:
+    -- after a full serial cycle, a wire serial may be from an earlier cycle.
     if m.name == "done" && num (m.arg 0) > a.commits then
       return some "text-input done refers to a commit not issued"
-    if m.name == "enter" && a.focus.any ((s.world.surface ·).isSome) then
+    if m.name == "enter" && a.focus.any (fun surface => (s.world.surface surface).isSome) then
       return some "text-input enter arrived before leave"
     if m.name == "leave" && a.focus.isSome && a.focus != nullable (m.arg 0) &&
         (nullable (m.arg 0)).isSome then
       return some "text-input leave names a different surface"
   if m.interface == inputMethod then
     let some i := d.methods.lookup m.object | return none
-    if !i.available && m.name != "unavailable" then
+    if i.unavailableObserved || (!i.available && m.name != "unavailable") then
       return some "event after input method became unavailable"
   if m.interface == keyboardGrab then
     let some g := d.grabs.lookup m.object | return none

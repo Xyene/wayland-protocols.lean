@@ -65,7 +65,9 @@ structure Update where
   sync : Bool
   dependencies : List Nat
   attach : Option Bool
+  attachment : Option Id
   layout : Option Layout
+  properties : List SurfaceProperty := []
   deriving Repr
 
 structure Data where
@@ -123,9 +125,18 @@ def refresh (w : World Data) : World Data :=
 
 private def applyUpdate (w : World Data) (cu : Update) : World Data :=
   -- “When a CU is applied, the wl_buffer is applied before all other state.”
-  let w := match w.surface cu.surface, cu.attach with
-    | some wl, some buffer => w.put cu.surface (.surface {wl with buffer})
-    | _, _ => w
+  let w := if cu.attach.isNone && cu.properties.isEmpty then w else
+    match w.surface cu.surface with
+    | none => w
+    | some wl =>
+      let bufferId := match cu.attach with
+        | none => wl.bufferId
+        | some true => cu.attachment
+        | some false => none
+      w.put cu.surface (.surface {wl with
+        buffer := cu.attach.getD wl.buffer
+        bufferId
+        properties := applySurfaceProperties wl.properties cu.properties})
   let applied := cu.layout.elim w.data.applied (writeEntry w.data.applied cu.surface)
   w.withData {w.data with applied}
 
@@ -140,7 +151,8 @@ def activate (w : World Data) (key : Nat) : World Data :=
 private def latest (queue : List Update) (surface : Id) : Option Update :=
   queue.findSomeRev? fun cu => if cu.surface == surface then some cu else none
 
-def enqueue (w : World Data) (surface : Id) (attach : Option Bool) : World Data :=
+def enqueue (w : World Data) (surface : Id) (attach : Option Bool)
+    (attachment : Option Id := none) (properties : List SurfaceProperty := []) : World Data :=
   let d := w.data
   -- “the CU has a dependency on the CU in front of it and to the SCU at end
   -- of the queue of every direct child surface if that SCU exists and does
@@ -152,7 +164,8 @@ def enqueue (w : World Data) (surface : Id) (attach : Option Bool) : World Data 
       if cu.sync && !d.queue.any (·.dependencies.contains cu.key) then some cu.key else none
   let sync := synchronized d surface
   let key := d.nextUpdate
-  let cu : Update := ⟨key, surface, sync, own ++ children, attach, d.pending.lookup surface⟩
+  let cu : Update := ⟨key, surface, sync, own ++ children, attach, attachment,
+    d.pending.lookup surface, properties⟩
   let next := w.withData {d with queue := d.queue ++ [cu], nextUpdate := key + 1}
   -- Projection with no external CU constraints. Every DCU ready when
   -- enqueued applies immediately with its dependency graph.
@@ -173,33 +186,86 @@ def changeSync (w : World Data) (old : Data) : World Data :=
   let next := w.withData {d with queue}
   refresh (promoted.foldl (fun world cu => activate world cu.key) next)
 
-private def managerError (id : Id) (error : Wire.wl_subcompositor.Enum_error) : Decision Data :=
-  err id "wl_subcompositor" error.value
+private def anchor (iface element quote : String) : XmlAnchor :=
+  ⟨"wayland/wayland.xml", iface, element, quote⟩
+
+structure Construction where
+  state : State Data
+  manager : Id
+  edge : Link
+
+def parentCandidate (c : Construction) : Option Topology :=
+  let graph := c.state.world.data.topology
+  -- Assess the proposed parent independently of a duplicate child resource.
+  let old := linkFrom graph.links c.edge.surface
+  let withoutChild := old.elim graph (fun edge => graph.remove edge.resource)
+  withoutChild.add c.edge
+
+private def childFault (c : Construction) : Fault :=
+  ⟨c.manager, "wl_subcompositor", Wire.wl_subcompositor.Enum_error.bad_surface.value.toNat⟩
+
+private def childRequirement : XmlAnchor :=
+  anchor "wl_subcompositor" "request/get_subsurface"
+    "The to-be sub-surface must not already have another role, and it must not have an existing wl_subsurface object. Otherwise the bad_surface protocol error is raised."
+
+def childRoleClause : Clause Construction Fault where
+  id := "wl_subcompositor.get_subsurface.conflicting_role"
+  xml := childRequirement
+  phase := .state
+  guard := Guard.ofBool fun c => c.state.roleConflicts c.edge.surface "wl_subsurface"
+  effect := childFault
+
+def liveChildRoleClause : Clause Construction Fault where
+  id := "wl_subcompositor.get_subsurface.live_role"
+  xml := childRequirement
+  phase := .state
+  guard := Guard.ofBool fun c =>
+    let w := c.state.world
+    (linkFrom w.data.topology.links c.edge.surface).isSome ||
+      (w.roleOf c.edge.surface).any fun id => (w.get id).any (·.iface == "wl_subsurface")
+  effect := childFault
+
+def parentClause : Clause Construction Fault where
+  id := "wl_subcompositor.get_subsurface.invalid_parent"
+  xml := anchor "wl_subcompositor" "request/get_subsurface"
+    "The parent surface must not be one of the child surface's descendants, and the parent must be different from the child surface, otherwise the bad_parent protocol error is raised."
+  phase := .state
+  guard := Guard.ofBool fun c => (parentCandidate c).isNone
+  effect c := ⟨c.manager, "wl_subcompositor", Wire.wl_subcompositor.Enum_error.bad_parent.value.toNat⟩
+
+def constructorFaults (c : Construction) : Option (Decision Data) :=
+  resolveClauseFaults "multipleConstructorErrors" [childRoleClause, liveChildRoleClause, parentClause] .state c
+
+private def invalidConstructorObjects : Clause Construction (Decision Data) where
+  id := "wl_subcompositor.get_subsurface.invalid_object"
+  xml := anchor "wl_display" "enum/error/entry/invalid_object" "server couldn't find object"
+  phase := .arguments
+  guard := Guard.ofBool fun c =>
+    !c.state.world.fresh c.edge.resource || (c.state.world.surface c.edge.surface).isNone ||
+      (c.state.world.surface c.edge.parent).isNone
+  effect := fun _ => badObject
+
+private def constructClause : Clause (Construction × Topology) (Decision Data) where
+  id := "wl_subcompositor.get_subsurface.create"
+  xml := anchor "wl_subcompositor" "request/get_subsurface"
+    "Create a sub-surface interface for the given surface, and associate it with the given parent surface."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (c, topology) =>
+    let w := c.state.world
+    let edge := c.edge
+    let d := {w.data with topology}
+    -- “A new sub-surface is initially added as the top-most in the stack”.
+    let next := changeLayout (w.withData d) edge.parent (fun l => {l with stack := l.stack ++ [edge.resource]})
+    let next := (next.setRoleObject edge.surface (some edge.resource)).put edge.resource (.foreign "wl_subsurface")
+    .accept next [] (some (edge.surface, "wl_subsurface"))
 
 private def getSubsurface (s : State Data) (id resource surface parent : Id) : Decision Data := Id.run do
-  let w := s.world
-  if !w.fresh resource || (w.surface surface).isNone || (w.surface parent).isNone then
-    return badObject
-  -- “must not already have another role, and it must not have an existing
-  -- wl_subsurface object. Otherwise the bad_surface protocol error is raised.”
-  let badChild := s.roleConflicts surface "wl_subsurface" || (w.roleOf surface).isSome
-  -- “The parent surface must not be one of the child surface's descendants,
-  -- and the parent must be different from the child surface, otherwise the
-  -- bad_parent protocol error is raised.”
-  let g := w.data.topology
-  -- If the child already has a sub-surface link, inspect the would-be
-  -- replacement so that errors on its old link do not affect precedence.
-  let withoutChild := (linkFrom g.links surface).elim g (fun edge => g.remove edge.resource)
-  let candidate := withoutChild.add ⟨resource, surface, parent⟩
-  if badChild && candidate.isNone then return .gap ⟨"multipleConstructorErrors", true⟩
-  if badChild then return managerError id .bad_surface
-  let some topology := candidate | return managerError id .bad_parent
-  let d := {w.data with topology}
-  -- “A new sub-surface is initially added as the top-most in the stack”
-  -- and “The initial position is 0, 0.” Child stacking is on the parent CU.
-  let next := changeLayout (w.withData d) parent (fun l => {l with stack := l.stack ++ [resource]})
-  let next := (next.setRoleObject surface (some resource)).put resource (.foreign "wl_subsurface")
-  return .accept next [] (some (surface, "wl_subsurface"))
+  let c : Construction := ⟨s, id, ⟨resource, surface, parent⟩⟩
+  if invalidConstructorObjects.test c then return Decision.ofClause invalidConstructorObjects c
+  if let some e := constructorFaults c then return e
+  let some topology := parentCandidate c | return .reject (parentClause.effect c) [parentClause.id]
+  return Decision.ofClause constructClause (c, topology)
 
 private def removeSubsurface (w : World Data) (edge : Link) : World Data :=
   -- “The wl_surface's association to the parent is deleted. The wl_surface
@@ -219,40 +285,177 @@ private def removeSubsurface (w : World Data) (edge : Link) : World Data :=
     | none => w
   changeSync w old
 
+private def roleDestroy : Clause (World Data × Link) (Decision Data) where
+  id := "wl_subsurface.destroy.unlink"
+  xml := anchor "wl_subsurface" "request/destroy"
+    "The wl_surface's association to the parent is deleted. The wl_surface is unmapped immediately."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, edge) => .accept (removeSubsurface w edge)
+
+private def setPosition : Clause (World Data × Link × (Int × Int)) (Decision Data) where
+  id := "wl_subsurface.set_position.pending"
+  xml := anchor "wl_subsurface" "request/set_position"
+    "Position is double-buffered state on the parent surface, see wl_subsurface and wl_surface.commit for more information."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, edge, coordinates) =>
+    let positions := fun (l : Layout) => {l with positions := writeEntry l.positions edge.resource coordinates}
+    .accept (changeLayout w edge.parent positions)
+
+private structure Placement where
+  world : World Data
+  edge : Link
+  reference : Id
+
+private def placementTarget (p : Placement) : Option Id := do
+  if p.reference == p.edge.surface then none else
+    let target ← if p.reference == p.edge.parent then some p.reference
+      else (linkFrom p.world.data.topology.links p.reference).map (·.resource)
+    if (p.world.data.layout p.edge.parent).stack.contains target then some target else none
+
+private def badPlacement : Clause Placement (Decision Data) where
+  id := "wl_subsurface.place.bad_surface"
+  xml := anchor "wl_subsurface" "request/place_above"
+    "The reference surface must be one of the sibling surfaces, or the parent surface. Using any other surface, including this sub-surface, will cause a protocol error."
+  phase := .state
+  guard := Guard.ofBool fun p =>
+    (p.world.surface p.edge.parent).isSome && (placementTarget p).isNone
+  effect p := err p.edge.resource "wl_subsurface" Wire.wl_subsurface.Enum_error.bad_surface.value
+
+private abbrev PlacementEffect := Placement × Id
+
+private def placeAbove : Clause PlacementEffect (Decision Data) where
+  id := "wl_subsurface.place_above.pending"
+  xml := anchor "wl_subsurface" "request/place_above"
+    "This sub-surface is taken from the stack, and put back just above the reference surface, changing the z-order of the sub-surfaces."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (p, target) => .accept (changeLayout p.world p.edge.parent (·.place p.edge.resource target true))
+
+private def placeBelow : Clause PlacementEffect (Decision Data) where
+  id := "wl_subsurface.place_below.pending"
+  xml := anchor "wl_subsurface" "request/place_below"
+    "The sub-surface is placed just below the reference surface."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (p, target) => .accept (changeLayout p.world p.edge.parent (·.place p.edge.resource target false))
+
+private def setMode (w : World Data) (id : Id) (enabled : Bool) : Decision Data :=
+  let rest := w.data.desynchronized.filter (· != id)
+  let desynchronized := if enabled then rest else id :: rest
+  .accept (changeSync (w.withData {w.data with desynchronized}) w.data)
+
+private def setSync : Clause (World Data × Id) (Decision Data) where
+  id := "wl_subsurface.set_sync.synchronize"
+  xml := anchor "wl_subsurface" "request/set_sync"
+    "Change the commit behaviour of the sub-surface to synchronized mode."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, id) => setMode w id true
+
+private def setDesync : Clause (World Data × Id) (Decision Data) where
+  id := "wl_subsurface.set_desync.desynchronize"
+  xml := anchor "wl_subsurface" "request/set_desync"
+    "Change the commit behaviour of the sub-surface to desynchronized mode."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, id) => setMode w id false
+
+private def orphanGuard : Guard (World Data × Link) :=
+  Guard.ofBool fun (w, edge) => (w.surface edge.parent).isNone
+
+private def orphanAnchor : XmlAnchor :=
+  anchor "wl_subsurface" "description" "If the parent wl_surface object is destroyed, the sub-surface is unmapped."
+
+private def orphanPosition : Clause (World Data × Link) (Decision Data) where
+  id := "wl_subsurface.set_position.orphan"
+  xml := orphanAnchor
+  phase := .state
+  guard := orphanGuard
+  effect := fun _ => .gap ⟨"orphanPosition", false⟩
+
+private def orphanPlacement : Clause (World Data × Link) (Decision Data) where
+  id := "wl_subsurface.place.orphan"
+  xml := orphanAnchor
+  phase := .state
+  guard := orphanGuard
+  effect := fun _ => .gap ⟨"orphanPlacement", false⟩
+
+private def orphanMode : Clause (World Data × Link) (Decision Data) where
+  id := "wl_subsurface.set_mode.orphan"
+  xml := orphanAnchor
+  phase := .state
+  guard := orphanGuard
+  effect := fun _ => .gap ⟨"orphanMode", false⟩
+
+private def orphanCommit : Clause (World Data × Link) (Decision Data) where
+  id := "wl_subsurface.commit.orphan"
+  xml := orphanAnchor
+  phase := .state
+  guard := orphanGuard
+  effect := fun _ => .gap ⟨"orphanCommit", false⟩
+
 private def roleRule (w : World Data) (id : Id) (action : Action Op) : Option (Decision Data) := Id.run do
   let some edge := w.data.topology.byResource id | return some badObject
-  let orphan := (w.surface edge.parent).isNone
+  let ctx := (w, edge)
   return match action with
-  | .core .destroy => some (.accept (removeSubsurface w edge))
-  | .protocol (.setPosition x y) => Id.run do
-    if orphan then return some (.gap ⟨"orphanPosition", false⟩)
-    -- “Position is double-buffered state on the parent surface”
-    let positions := fun (l : Layout) => {l with positions := writeEntry l.positions id (x, y)}
-    return some (.accept (changeLayout w edge.parent positions))
+  | .core .destroy => some (Decision.ofClause roleDestroy ctx)
+  | .protocol (.setPosition x y) =>
+    if orphanPosition.test ctx then some (Decision.ofClause orphanPosition ctx)
+    else some (Decision.ofClause setPosition (w, edge, (x, y)))
   | .protocol (.place reference above) => Id.run do
-    if orphan then return some (.gap ⟨"orphanPlacement", false⟩)
+    if orphanPlacement.test ctx then return some (Decision.ofClause orphanPlacement ctx)
     if (w.surface reference).isNone then return some badObject
-    let layout := w.data.layout edge.parent
-    -- “The reference surface must be one of the sibling surfaces, or the
-    -- parent surface. Using any other surface, including this sub-surface,
-    -- will cause a protocol error.”
-    if reference == edge.surface then
-      return some (err id "wl_subsurface" Wire.wl_subsurface.Enum_error.bad_surface.value)
-    let target := if reference == edge.parent then some reference
-      else (linkFrom w.data.topology.links reference).map (·.resource)
-    if let some target := target then
-      if layout.stack.contains target then
-        -- “put back just above the reference surface”; place_below says
-        -- “placed just below the reference surface.”
-        return some (.accept (changeLayout w edge.parent (·.place id target above)))
-    return some (err id "wl_subsurface" Wire.wl_subsurface.Enum_error.bad_surface.value)
-  | .protocol (.setSync enabled) => Id.run do
-    if orphan then return some (.gap ⟨"orphanMode", false⟩)
-    -- “Change the commit behaviour of the sub-surface to [de]synchronized mode.”
-    let rest := w.data.desynchronized.filter (· != id)
-    let desynchronized := if enabled then rest else id :: rest
-    return some (.accept (changeSync (w.withData {w.data with desynchronized}) w.data))
+    let p : Placement := ⟨w, edge, reference⟩
+    let some target := placementTarget p | return some (Decision.ofClause badPlacement p)
+    let clause := if above then placeAbove else placeBelow
+    return some (Decision.ofClause clause (p, target))
+  | .protocol (.setSync enabled) =>
+    if orphanMode.test ctx then some (Decision.ofClause orphanMode ctx)
+    else
+      let clause := if enabled then setSync else setDesync
+      some (Decision.ofClause clause (w, id))
   | _ => none
+
+private def managerDestroy : Clause (World Data × Id) (Decision Data) where
+  id := "wl_subcompositor.destroy.unbind"
+  xml := anchor "wl_subcompositor" "request/destroy"
+    "This does not affect any other objects, wl_subsurface objects included."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, id) => .accept (w.kill id)
+
+private def submitCommit (w : World Data) (id : Id) (wl : Surface) : Decision Data :=
+  let next := w.put id (.surface {wl with
+    pendingBuffer := none, pendingBufferId := none, pendingProperties := []})
+  .accept (enqueue next id wl.pendingBuffer wl.pendingBufferId wl.pendingProperties)
+
+private abbrev ChildCommit := World Data × Id × Surface
+
+private def syncCommit : Clause ChildCommit (Decision Data) where
+  id := "wl_subsurface.commit.scu"
+  xml := anchor "wl_surface" "request/commit"
+    "If the surface is effectively synchronized at the commit request, it is a SCU, otherwise a DCU."
+  phase := .effect
+  guard := Guard.ofBool fun (w, id, _) => synchronized w.data id
+  effect := fun (w, id, wl) => submitCommit w id wl
+
+private def desyncCommit : Clause ChildCommit (Decision Data) where
+  id := "wl_subsurface.commit.dcu"
+  xml := anchor "wl_surface" "request/commit"
+    "If the surface is effectively synchronized at the commit request, it is a SCU, otherwise a DCU."
+  phase := .effect
+  guard := Guard.ofBool fun (w, id, _) => !synchronized w.data id
+  effect := fun (w, id, wl) => submitCommit w id wl
+
+private def ignoreOffset : Clause (World Data × Surface) (Decision Data) where
+  id := "wl_subsurface.offset.ignore"
+  xml := anchor "wl_subsurface" "description"
+    "The wl_surface.offset request is ignored: clients must use set_position instead to move the sub-surface."
+  phase := .effect
+  guard := Guard.ofDecidable fun (_, wl) => wl.version ≥ 5
+  effect c := .accept c.1
 
 def rules : Rules Data Op := fun s id obj action => Id.run do
   let w := s.world
@@ -260,22 +463,26 @@ def rules : Rules Data Op := fun s id obj action => Id.run do
   | .foreign "wl_subcompositor", .protocol (.getSubsurface resource surface parent) =>
     return some (getSubsurface s id resource surface parent)
   | .foreign "wl_subcompositor", .core .destroy =>
-    -- “This does not affect any other objects, wl_subsurface objects included.”
-    return some (.accept (w.kill id))
+    return some (Decision.ofClause managerDestroy (w, id))
   | .foreign "wl_subsurface", _ => return roleRule w id action
   | .surface wl, .core .commit =>
     let some edge := linkFrom w.data.topology.links id | return none
-    if (w.surface edge.parent).isNone then return some (.gap ⟨"orphanCommit", false⟩)
-    -- “If the surface is effectively synchronized at the commit request, it
-    -- is a SCU, otherwise a DCU.”
-    let next := w.put id (.surface {wl with pendingBuffer := none})
-    return some (.accept (enqueue next id wl.pendingBuffer))
-  | .surface _, .protocol .offset =>
-    -- “The wl_surface.offset request is ignored: clients must use set_position
-    -- instead to move the sub-surface.”
-    if (linkFrom w.data.topology.links id).isSome then return some (.accept w)
-    return none
+    if orphanCommit.test (w, edge) then return some (Decision.ofClause orphanCommit (w, edge))
+    let ctx : ChildCommit := (w, id, wl)
+    let clause := if syncCommit.test ctx then syncCommit else desyncCommit
+    return some (Decision.ofClause clause ctx)
+  | .surface wl, .protocol .offset =>
+    if (linkFrom w.data.topology.links id).isNone then return none
+    if ignoreOffset.test (w, wl) then return some (Decision.ofClause ignoreOffset (w, wl))
+    return some (coreDecision s id obj (.offset 0 0))
   | _, _ => return none
+
+theorem commitModesDisjoint (c : ChildCommit) :
+    ¬ (syncCommit.Enabled c ∧ desyncCommit.Enabled c) := by
+  rcases c with ⟨w, id, wl⟩
+  simp [Clause.Enabled, syncCommit, desyncCommit, Guard.ofBool]
+
+#print axioms commitModesDisjoint
 
 -- A shell may own its root surface commit. After that success, observe it
 -- here to activate its subsurface CUs without replacing the shell's step.

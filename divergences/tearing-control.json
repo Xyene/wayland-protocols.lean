@@ -1,0 +1,52 @@
+[
+  {
+    "key": "tearing-control/undefined-presentation-hint",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Tearing control: undefined presentation hint passes a roundtrip",
+    "severity": "low",
+    "area": [
+      "tearing-control"
+    ],
+    "programs": [
+      "programs-all/01653.wlfz"
+    ],
+    "observed": "On connection c1, the client sends set_presentation_hint(5) at operation 14 and commits the surface at 15. The roundtrip at 16 completes without a protocol error.",
+    "expected": "Define the disposition of hint values other than vsync and async. The recording does not expose any effective presentation hint.",
+    "xml": "This enum provides information for if submitted frames from the client may be presented with tearing.",
+    "xml_ref": "wayland-protocols/staging/tearing-control/tearing-control-v1.xml wp_tearing_control_v1/enum/presentation_hint"
+  },
+  {
+    "key": "tearing-control/setter-on-inert-control",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Tearing control: setter disposition after surface retirement",
+    "severity": "low",
+    "area": [
+      "tearing-control"
+    ],
+    "programs": [],
+    "observed": "A checked model prefix reaches an inert control by destroying its associated wl_surface. An undefined setter value on that control also enables the unknown hint condition. The archive slice supplies no corresponding observed requests.",
+    "expected": "Specify how a live proxy for an inert control treats a setter, including whether it still validates the enum.",
+    "xml": "If the associated wl_surface is destroyed, this object becomes inert and should be destroyed.",
+    "xml_ref": "wayland-protocols/staging/tearing-control/tearing-control-v1.xml wp_tearing_control_v1/description"
+  },
+  {
+    "key": "tearing-control/core-buffer-scale-divisibility",
+    "class": "model-bug",
+    "component": "wlroots",
+    "title": "Core surface: replay omitted buffer-scale divisibility",
+    "severity": "medium",
+    "area": [
+      "tearing-control",
+      "wl_surface"
+    ],
+    "programs": [
+      "programs-all/00555.wlfz"
+    ],
+    "observed": "After a tearing-control association, connection c0 commits a 300 by 199 pixel SHM buffer at scale 100. The archived sway run raises wl_surface.invalid_size (2). The earlier scoped checker reported divergence. The corrected combined checker matches the error and returns consistent.",
+    "expected": "Model the commit-time invalid_size branch for a known buffer size that is not divisible by the applied scale.",
+    "xml": "This means that at commit time the supplied buffer size must be an integer multiple of the buffer_scale. If that's not the case, an invalid_size error is sent.",
+    "xml_ref": "wayland/wayland.xml wl_surface/request/attach"
+  }
+]

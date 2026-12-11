@@ -1,0 +1,54 @@
+[
+  {
+    "key": "output-management/repeated-adaptive-sync",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "Output management: repeated configuration-head settings are accepted",
+    "severity": "low",
+    "area": ["output-management"],
+    "programs": ["programs-all/01728.wlfz", "programs-all/00344.wlfz", "programs-all/01021.wlfz", "programs-all/01414.wlfz"],
+    "observed": "01728 sends identical valid set_adaptive_sync(1) requests at operations 25 and 26 to the same configuration head. The parent configuration receives succeeded for test at operation 28. 00344 records the same outcome after four repeated requests. The c0 connection in 01021 repeats a custom-mode setter and completes sync at operation 23. The c0 connection in 01414 repeats a valid transform at operations 30 and 31 and completes sync at operation 35.",
+    "expected": "The first repeated request raises already_set on the configuration head.",
+    "xml": "It is a protocol error to set the same property twice.",
+    "xml_ref": "wlroots/wlr-output-management-unstable-v1.xml: zwlr_output_configuration_head_v1/description"
+  },
+  {
+    "key": "output-management/foreign-head-mode",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "Output management: a mode advertised by another head survives processing",
+    "severity": "low",
+    "area": ["output-management"],
+    "programs": ["programs-all/04355.wlfz", "programs-all/00582.wlfz"],
+    "observed": "04355 advertises separate mode objects for HEADLESS-2 and HEADLESS-1, then sends the HEADLESS-2 mode to the enabled child for HEADLESS-1 at operation 37. Operation 45 completes a roundtrip on the same connection. 00582 repeats the wrong-head assignment and reaches another confirmed roundtrip.",
+    "expected": "The setter raises invalid_mode on the HEADLESS-1 configuration head.",
+    "xml": "mode doesn't belong to head",
+    "xml_ref": "wlroots/wlr-output-management-unstable-v1.xml: zwlr_output_configuration_head_v1/enum/error/entry/invalid_mode"
+  },
+  {
+    "key": "output-management/stale-serial-with-omitted-head",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Output management: omission checks on an unknown configuration epoch",
+    "severity": "low",
+    "area": ["output-management"],
+    "programs": ["programs-all/03048.wlfz"],
+    "observed": "An empty configuration created with serial 4294967295 receives cancelled.",
+    "expected": "Specify whether to validate head completeness against an advertised snapshot when the given configuration serial is unknown or stale.",
+    "xml": "It is a protocol error to omit a head in a configuration.",
+    "xml_ref": "wlroots/wlr-output-management-unstable-v1.xml: zwlr_output_configuration_v1/description"
+  },
+  {
+    "key": "output-management/repeated-invalid-setter-precedence",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Output management: error choice for a repeat with an invalid value",
+    "severity": "low",
+    "area": ["output-management"],
+    "programs": ["programs-all/01414.wlfz"],
+    "observed": "The client sends a valid adaptive-sync value twice, then an undefined value for the same property. The connection reports invalid_adaptive_sync_state, whose guard overlaps already_set at the final setter.",
+    "expected": "Specify which fatal error identity applies when both checks fail, or allow either.",
+    "xml": "It is a protocol error to set the same property twice.",
+    "xml_ref": "wlroots/wlr-output-management-unstable-v1.xml: zwlr_output_configuration_head_v1/description"
+  }
+]

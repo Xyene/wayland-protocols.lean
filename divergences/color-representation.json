@@ -1,0 +1,28 @@
+[
+  {
+    "key": "color-representation/inert-and-unsupported",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Color representation: specify inert and invalid argument error precedence",
+    "severity": "low",
+    "area": ["color-representation"],
+    "programs": ["programs-all/03351.wlfz", "programs-all/04149.wlfz"],
+    "observed": "The compositor retires the underlying surface and reports surface error 4 for a later setter whose matrix and range are also undefined.",
+    "expected": "The XML should state whether the inert error or the per-request argument error takes precedence, or allow either explicitly.",
+    "xml": "If this protocol object is inert, the protocol error inert is raised.",
+    "xml_ref": "wayland-protocols/staging/color-representation/color-representation-v1.xml: wp_color_representation_surface_v1/request/set_coefficients_and_range"
+  },
+  {
+    "key": "color-representation/chroma-location-with-rgb",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "Color representation: define chroma location compatibility for RGB",
+    "severity": "low",
+    "area": ["color-representation"],
+    "programs": ["programs-all/03910.wlfz"],
+    "observed": "An XRGB8888 surface accepts a commit with a valid chroma location and an advertised identity coefficient pair through roundtrip 28.",
+    "expected": "The XML should define whether a valid location value is ignored for pixel formats without subsampled chroma or makes the commit incompatible.",
+    "xml": "A call to wl_surface.commit verifies that the pixel format and chroma location type in the committed surface contents are compatible, if contents exist. The \"pixel_format\" protocol error is raised otherwise.",
+    "xml_ref": "wayland-protocols/staging/color-representation/color-representation-v1.xml: wp_color_representation_surface_v1/request/set_chroma_location"
+  }
+]
