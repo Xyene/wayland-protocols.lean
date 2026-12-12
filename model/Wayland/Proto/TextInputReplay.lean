@@ -133,6 +133,15 @@ def validateEvent (s : State Data) (m : Message) : Option String := Id.run do
       return some "keyboard grab sent negative repeat rate or delay"
   return none
 
+-- “Requests to enable a text input when another text input is enabled on
+-- the same seat must be ignored by compositor.” Edits from the input method
+-- therefore reach only the enabled text input of the seat.
+def refuteEvent (s : State Data) (m : Message) : Bool :=
+  m.interface == textInput &&
+    ["preedit_string", "commit_string", "delete_surrounding_text"].contains m.name &&
+    (s.world.data.apps.lookup m.object).any fun a =>
+      (s.world.data.enabled a.seat).any (· != m.object)
+
 def surfaceCommit (d : Data) (surface : Id) : Data :=
   {d with apps := d.apps.map fun (id, a) => (id, a.surfaceCommit surface)}
 
@@ -142,6 +151,7 @@ def protocol : Protocol Data Op where
   rules
   decode
   observe
+  refuteEvent
   validateEvent
   afterRequest _ m after :=
     if m.interface == "wl_surface" && m.name == "commit" then
@@ -151,5 +161,22 @@ def protocol : Protocol Data Op where
     if m.interface == textInput && m.name == "set_available_actions" then
       some "available_actions array contents were not decoded"
     else none
+
+private def editEvent (object : Nat) : Message :=
+  ⟨"event", 1, object, textInput, "commit_string", #[Lean.toJson "edit"], none, some 1, .null, none⟩
+
+-- Text inputs 4 and 5 share seat 1, and 4 holds the enable.
+private def competing : State Data :=
+  let state := Wayland.initial ({} : Data)
+  let data := ((({} : Data).putApp 4 {seat := 1, version := 1, focus := some 9}).putApp 5
+    {seat := 1, version := 1, focus := some 9})
+  {state with world := state.world.withData {data with enabled := setOwner data.enabled 1 (some 4)}}
+
+theorem competingEditRefuted :
+    protocol.refuteEvent competing (editEvent 5) = true ∧
+    protocol.refuteEvent competing (editEvent 4) = false := by
+  exact ⟨rfl, rfl⟩
+
+#print axioms competingEditRefuted
 
 end Wayland.TextInput

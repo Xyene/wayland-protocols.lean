@@ -273,6 +273,12 @@ structure SetCursor where
 def SetCursor.conflict (c : SetCursor) : Bool :=
   c.surface.any (fun sid => c.state.roleConflicts sid cursorRole)
 
+-- xdg_wm_base.get_xdg_surface: the surface "may only be assigned a role
+-- extending xdg_surface". This is not "another role", so it is no role error.
+def SetCursor.reserved (c : SetCursor) : Bool :=
+  c.surface.any fun sid => ((c.state.world.surface sid).bind (·.roleReservation)).any
+    (!·.allowed.contains cursorRole)
+
 def SetCursor.validSerial (c : SetCursor) : Bool :=
   c.state.world.data.latestPointerEnters.lookup c.stream.seat == some c.serial
 
@@ -321,7 +327,12 @@ def setCursor (c : SetCursor) : Decision Data :=
   else
     match (Clause.active [cursorRoleClause, cursorSerialClause] .state [] c) with
     | [] => Decision.ofClause cursorAssignClause c
-    | [rule] => Decision.ofClause rule c
+    | [rule] =>
+      -- A stale serial on a surface reserved for xdg roles meets the same
+      -- open precedence as a stale serial on a surface with another role.
+      if rule.id == cursorSerialClause.id && c.reserved then
+        (.gap {name := "seat.cursorRoleAndSerial"} : Decision Data).withClauses [rule.id]
+      else Decision.ofClause rule c
     | rules => (.gap {name := "seat.cursorRoleAndSerial"} : Decision Data).withClauses (rules.map (·.id))
 
 structure SeatBinding where

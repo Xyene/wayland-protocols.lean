@@ -199,7 +199,113 @@ theorem acceptedOutputsHaveLiveRecipients (accepted : step s r = .ok next events
     ∀ e ∈ events, ∀ m ∈ e.messages, next.world.liveRecipient m = true :=
   Wayland.stepRequiresLiveRecipients accepted
 
+/-- `cancelled` is sent only for a source "replaced by another data source", so
+every cancelled source has been used. Each writer of `sources` keeps this. -/
+def CancelledSourcesUsed (w : DWorld) : Prop :=
+  ∀ id source, w.data.sources id = some source → source.cancelled = true → source.used.isSome = true
+
+theorem putSourceKeepsCancelledUsed {w : DWorld} {value : Option Source}
+    (inv : CancelledSourcesUsed w)
+    (fits : ∀ s, value = some s → s.cancelled = true → s.used.isSome = true) :
+    CancelledSourcesUsed (putSource w key value) := by
+  intro id source found cancelled
+  simp only [putSource, World.withData, replace] at found
+  split at found
+  · exact fits source found cancelled
+  · exact inv id source found cancelled
+
+theorem newSourceKeepsCancelledUsed (inv : CancelledSourcesUsed w) :
+    CancelledSourcesUsed (putSource (w.put newId object) newId (some {})) :=
+  putSourceKeepsCancelledUsed (w := w.put newId object) inv (by
+    intro s found cancelled
+    cases found
+    simp at cancelled)
+
+theorem advertiseKeepsCancelledUsed (c : Advertise) (enabled : (advertiseClause family).Enabled c)
+    (inv : CancelledSourcesUsed c.world) :
+    CancelledSourcesUsed (putSource c.world c.id (some {c.source with mimes := c.mime :: c.source.mimes})) := by
+  simp only [Clause.Enabled, advertiseClause, Guard.ofDecidable] at enabled
+  exact putSourceKeepsCancelledUsed inv (by
+    intro s found cancelled
+    cases found
+    simp [enabled.2] at cancelled)
+
+private theorem applySources (c : Selection) :
+    c.apply.1.data.sources = match c.source with
+      | none => c.world.data.sources
+      | some (key, source) => replace c.world.data.sources key (some {source with used := some c.kind}) := by
+  unfold Selection.apply
+  rcases hs : c.source with _ | ⟨key, source⟩ <;>
+    by_cases h : c.kind = .primary <;>
+    simp [h, putSource, withPrimary, World.select, World.withData]
+
+theorem selectionKeepsCancelledUsed (c : Selection) (inv : CancelledSourcesUsed c.world) :
+    CancelledSourcesUsed c.apply.1 := by
+  intro key source found cancelled
+  rw [applySources] at found
+  rcases hs : c.source with _ | ⟨old, prior⟩ <;> simp only [hs] at found
+  · exact inv key source found cancelled
+  · simp only [replace] at found
+    split at found
+    · cases found
+      rfl
+    · exact inv key source found cancelled
+
+theorem cancelKeepsCancelledUsed (used : src.used.isSome = true) (inv : CancelledSourcesUsed w) :
+    CancelledSourcesUsed (cancelSource w key src) := by
+  intro other s found cancelled
+  have kept := putSourceKeepsCancelledUsed (w := w) (key := key)
+    (value := some {src with cancelled := true}) inv (by
+      intro s same _
+      cases same
+      exact used)
+  exact kept other s (by simpa [cancelSource] using found) cancelled
+
+/-- Under the invariant, `dataControl.offerOnInvalidSource` is unreachable:
+one of the three offer clauses applies to every recorded source. -/
+theorem advertisementsTotal (c : Advertise) (inv : CancelledSourcesUsed c.world)
+    (recorded : c.world.data.sources c.id = some c.source) :
+    (advertiseClause family).Enabled c ∨ (invalidOfferClause family).Enabled c ∨
+      (latePrimaryOfferClause family).Enabled c := by
+  simp only [Clause.Enabled, advertiseClause, invalidOfferClause, latePrimaryOfferClause,
+    Guard.ofDecidable, decide_eq_true_eq]
+  cases used : c.source.used with
+  | none =>
+    have fresh : c.source.cancelled = false := by
+      cases h : c.source.cancelled
+      · rfl
+      · simpa [used] using inv c.id c.source recorded h
+    exact Or.inl ⟨rfl, fresh⟩
+  | some kind => cases kind <;> simp
+
+/-- Under the invariant, the unused-but-cancelled source that
+`dataControl.selectionSourceUnproven` needs cannot occur. -/
+theorem unusedSourceNotCancelled (c : Selection) (inv : CancelledSourcesUsed c.world)
+    (entry : c.source = some (key, src)) (unused : src.used = none) :
+    src.cancelled = false := by
+  cases h : src.cancelled
+  · rfl
+  · have found : c.world.data.sources key = some src := by
+      unfold Selection.source at entry
+      cases sid : c.sourceId with
+      | none => simp [sid] at entry
+      | some sid' =>
+        cases look : c.world.data.sources sid' with
+        | none => simp [sid, look] at entry
+        | some s' =>
+          simp [sid, look] at entry
+          obtain ⟨rfl, rfl⟩ := entry
+          exact look
+    simpa [unused] using inv key src found h
+
 #print axioms foreignReceiverFrame
+#print axioms putSourceKeepsCancelledUsed
+#print axioms newSourceKeepsCancelledUsed
+#print axioms advertiseKeepsCancelledUsed
+#print axioms selectionKeepsCancelledUsed
+#print axioms cancelKeepsCancelledUsed
+#print axioms advertisementsTotal
+#print axioms unusedSourceNotCancelled
 #print axioms constructorRecordsSeat
 #print axioms managerRetirementKeepsChildren
 #print axioms sourceRetirementClearsOwnership

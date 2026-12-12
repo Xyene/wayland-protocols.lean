@@ -26,4 +26,10 @@ The model reaches none of these five names for any client session.
   `cancelled` event only for a used source, and nothing else sets
   `cancelled`. The XML matches this: cancellation means the source "has
   been replaced by another data source". The empty-match fallbacks
-  cannot fire.
+  cannot fire. `DataControlInvariants.lean` states this as
+  `CancelledSourcesUsed` (every cancelled source has `used = some _`) and
+  proves that each writer of `sources` keeps it (create, offer,
+  selection, `cancelled`, retirement through `putSource`). Under it,
+  `advertisementsTotal` shows one offer clause always applies, and
+  `unusedSourceNotCancelled` rules out the source the selection
+  fallback needs.

@@ -32,8 +32,10 @@ were recorded.
 
 Both names are only reachable when the indivisible buffer is retained from an earlier commit. Core
 `commitSizeFault` checks only a newly attached buffer. When the commit itself attaches the 3×3 buffer at
-scale 2, `combineConstraints` in `Replay.lean` merges the viewporter site with the core `invalid_size`
-rejection into `core.requestConstraintOverlap`. The attached-buffer controls show that path.
+scale 2, `combineConstraints` in `Replay.lean` used to merge the viewporter site with the core
+`invalid_size` rejection into `core.requestConstraintOverlap`, which hid both names. A required error
+meeting an XML-open site now keeps the open site's name, still requires an error, and keeps both clause
+lists. The attached-buffer controls show that path.
 
 | Gap | Program | Replay | What sway did |
 | --- | --- | --- | --- |
@@ -42,6 +44,6 @@ rejection into `core.requestConstraintOverlap`. The attached-buffer controls sho
 
 Controls that attach in the same commit:
 - [control-attached-buffer-geometry](control-attached-buffer-geometry.wlfz) is divergent. sway sends no `invalid_size` for the newly attached 3×3 buffer at scale 2, which is the deviation `viewporter/indivisible-buffer-no-invalid-size`.
-- [control-attached-uncertain-precedence](control-attached-uncertain-precedence.wlfz) got `bad_size`. Its replay is consistent and shows the merged `core.requestConstraintOverlap`.
+- [control-attached-uncertain-precedence](control-attached-uncertain-precedence.wlfz) got `bad_size`. Its replay is consistent and covers `viewporter.commitUncertainPrecedence` at op 21, with `wl_surface.commit.invalid_size` and `wp_viewport.commit.bad_size` as its clauses.
 
 [Replay](../../runs/phase4/viewporter/s4g/replay.tsv)

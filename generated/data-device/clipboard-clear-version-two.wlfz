@@ -1,34 +1,47 @@
 # wlfz v1
 # Clear a selection sourced by a version-2 client without replacing it.
+# The data device is created after the keyboard enter, so the program does not
+# depend on selection-before-enter ordering (data-device/selection-after-keyboard-enter).
 connect c2
 bind c2 input_seat wl_seat 5
 bind c2 keyboard_manager zwp_virtual_keyboard_manager_v1 1
 req keyboard_manager.create_virtual_keyboard o:input_seat new:vk
+roundtrip c2
 req vk.keymap u:1 h:keymap u:$keymap_size
 roundtrip c2
 connect c0
 bind c0 seat wl_seat 5
 req seat.get_keyboard new:keyboard
+roundtrip c0
 bind c0 dm wl_data_device_manager 2
-req dm.get_data_device new:dev o:seat
 bind c0 comp wl_compositor 6
 bind c0 wm xdg_wm_base 1
 req comp.create_surface new:t
+roundtrip c0
 req wm.get_xdg_surface new:base o:t
+roundtrip c0
 req base.get_toplevel new:top
+roundtrip c0
 req t.commit
 roundtrip c0
 req base.ack_configure u:$ev!:base.configure.0
+roundtrip c0
 bind c0 pixel wp_single_pixel_buffer_manager_v1 1
 req pixel.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+roundtrip c0
 req t.attach o:buf i:0 i:0
+roundtrip c0
 req t.commit
 roundtrip c0
 req vk.key u:1 u:30 u:1
 roundtrip c2
 roundtrip c0
+req dm.get_data_device new:dev o:seat
+roundtrip c0
 req dm.create_data_source new:source
+roundtrip c0
 req source.offer s:text/plain
+roundtrip c0
 req dev.set_selection o:source u:$ev!:keyboard.key.0
 roundtrip c0
 name own_offer o:$ev:dev.selection.0
@@ -44,19 +57,30 @@ req vk.key u:4 u:48 u:0
 roundtrip c2
 roundtrip c0
 req own_offer.destroy
+roundtrip c0
 req source.destroy
+roundtrip c0
 req dev.release
+roundtrip c0
 req keyboard.release
+roundtrip c0
 req top.destroy
+roundtrip c0
 req base.destroy
+roundtrip c0
 req t.destroy
+roundtrip c0
 req buf.destroy
+roundtrip c0
 req pixel.destroy
+roundtrip c0
 req wm.destroy
+roundtrip c0
 req seat.release
 roundtrip c0
 disconnect c0
 req vk.destroy
+roundtrip c2
 req input_seat.release
 roundtrip c2
 disconnect c2

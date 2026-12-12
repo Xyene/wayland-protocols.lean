@@ -1,6 +1,8 @@
 # wlfz v1
 # Clear a clipboard selection so its version-3 source is cancelled, then add a MIME type to the cancelled source; the XML says it is no longer valid but defines no outcome for the request.
 # Target operation: 54
+# The data device is created after the keyboard enter, so the program does not
+# depend on selection-before-enter ordering (data-device/selection-after-keyboard-enter).
 connect c1
 bind c1 input_seat wl_seat 5
 roundtrip c1
@@ -23,7 +25,6 @@ req seat.get_keyboard new:kbd
 roundtrip c0
 bind c0 dm wl_data_device_manager 3
 roundtrip c0
-req dm.get_data_device new:dev o:seat
 roundtrip c0
 req shm.create_pool new:pool h:shm:65536:66 i:65536
 roundtrip c0
@@ -46,6 +47,7 @@ roundtrip c0
 req vk.key u:1 u:30 u:1
 roundtrip c1
 roundtrip c0
+req dm.get_data_device new:dev o:seat
 req dm.create_data_source new:first
 roundtrip c0
 req first.offer s:text/plain

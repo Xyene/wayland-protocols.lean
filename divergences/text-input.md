@@ -90,6 +90,22 @@ delivered batch. This recording establishes clause reachability in the
 checker and the deviation through direct event evidence.
 [Replay](../runs/phase4/text-input/final/replay.tsv)
 
+### Checker status after the recipient check
+
+The model already ignores the second enable: the seat's enabled owner
+stays the first text input. The replay now refutes `preedit_string`,
+`commit_string` and `delete_surrounding_text` delivered to a text input
+that is not the enabled one on its seat. In the single-connection program
+above, the method's own activation events multiply the retained
+explanations and the replay stays at the frontier width bound at widths
+8,192 and 32,768. A variant fenced with a roundtrip after every request,
+not kept, stayed at the bound at 65,536. A second program runs the input method on its own
+connection, so the text-input connection carries only text-input events.
+There the edit reaches the second object (`commit_string("edit")`,
+`done(1)`) and the connection diverges; a prefix ending before the
+method's `commit_string` replays consistent.
+[Program](../generated/text-input/competing-enable-separate-method.wlfz) · [Model](../model/Wayland/Proto/TextInputReplay.lean)
+
 ## Replay and proof audit
 
 The native worker replay checked 1,074 archived inputs, including all six

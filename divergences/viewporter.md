@@ -27,9 +27,9 @@ the buffer_scale. If that's not the case, an invalid_size error is sent.” A
 role-less surface (wl_compositor v6) commits a 3×3 SHM buffer at buffer scale
 2 at op 15. Both following roundtrips complete without an error. With a
 `wp_viewport` integer 1×1 source the same commit at op 21 also completes.
-For that case the model merges viewporter's `bufferGeometry` site with the
-core size rejection into `core.requestConstraintOverlap`, which still
-requires an error, so the replay is divergent at the commit. Earlier
+For that case the model combines viewporter's `bufferGeometry` site with
+the core size rejection; the combined site keeps the `bufferGeometry` name
+and still requires an error, so the replay is divergent at the commit. Earlier
 recordings show sway does send `invalid_size` for role surfaces (see the
 tearing-control and session-lock notes).
 [Control](../generated/core/control-invalid-size-roleless.wlfz) ·

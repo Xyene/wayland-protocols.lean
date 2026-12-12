@@ -88,7 +88,10 @@ private def combineConstraints : Option (Decision σ) → Option (Decision σ) �
     else some (.gap {name := "core.requestConstraintOverlap", requiresError := a.requiresError || b.requiresError})
   | some (.accept ..), second => second
   | first, some (.accept ..) => first
-  | some _, some _ => some (.gap {name := "core.requestConstraintOverlap", requiresError := true})
+  -- A required error meets an XML-open site: an error is still required, and
+  -- the open site names which one, so keep its name and both clause lists.
+  | some (.reject _ ca), some (.gap b cb) => some (.gap {b with requiresError := true} (ca ++ cb))
+  | some (.gap a ca), some (.reject _ cb) => some (.gap {a with requiresError := true} (ca ++ cb))
 
 -- Private requests are routed by the tagged operation. On a shared core
 -- request two owners would be a registration error, regardless of order.

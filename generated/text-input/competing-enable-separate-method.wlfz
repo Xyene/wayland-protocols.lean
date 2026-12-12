@@ -1,0 +1,79 @@
+# wlfz v1
+# A second text input on the seat must leave the current input enabled.
+# The input method runs on its own connection, so the text-input client's
+# trace holds only text-input events. The method's commit_string must reach
+# the first text input, which stays enabled.
+connect c1
+bind c1 mseat wl_seat 8
+bind c1 imgr zwp_input_method_manager_v2 1
+req imgr.get_input_method o:mseat new:im
+roundtrip c1
+connect c0
+bind c0 seat wl_seat 8
+bind c0 tmgr zwp_text_input_manager_v3 1
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+req tmgr.get_text_input new:first o:seat
+roundtrip c0
+req tmgr.get_text_input new:second o:seat
+roundtrip c0
+req pixels.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+roundtrip c0
+req comp.create_surface new:app
+roundtrip c0
+req wm.get_xdg_surface new:base o:app
+roundtrip c0
+req base.get_toplevel new:top
+roundtrip c0
+req app.commit
+roundtrip c0
+req base.ack_configure u:$ev:base.configure.0
+roundtrip c0
+req app.attach o:buf i:0 i:0
+roundtrip c0
+req app.commit
+roundtrip c0
+req first.enable
+roundtrip c0
+req first.commit
+roundtrip c0
+roundtrip c1
+req second.enable
+roundtrip c0
+req second.commit
+roundtrip c0
+roundtrip c1
+req im.commit_string s:edit
+roundtrip c1
+req im.commit u:2
+roundtrip c1
+roundtrip c0
+req second.destroy
+roundtrip c0
+req first.destroy
+roundtrip c0
+req tmgr.destroy
+roundtrip c0
+req top.destroy
+roundtrip c0
+req base.destroy
+roundtrip c0
+req app.destroy
+roundtrip c0
+req buf.destroy
+roundtrip c0
+req pixels.destroy
+roundtrip c0
+req wm.destroy
+roundtrip c0
+req seat.release
+roundtrip c0
+disconnect c0
+req im.destroy
+roundtrip c1
+req imgr.destroy
+roundtrip c1
+req mseat.release
+roundtrip c1
+disconnect c1

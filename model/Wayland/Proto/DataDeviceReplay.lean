@@ -37,6 +37,9 @@ private def updateSource (w : World Data) (id : Id) (f : Source → Source) : Wo
 private def clearDragFor (w : World Data) (sourceId : Id) : World Data :=
   w.withData {w.data with drags := w.data.drags.filter (fun (_, d) => d.sourceId != some sourceId)}
 
+private def withDevices (w : World Data) (f : Id → Device → Device) : World Data :=
+  w.withData {w.data with devices := w.data.devices.map fun (id, d) => (id, f id d)}
+
 def observeMessage (w : World Data) (m : Message) : World Data := Id.run do
   let id := m.object
   let o i := nullable (m.arg i)
@@ -55,7 +58,8 @@ def observeMessage (w : World Data) (m : Message) : World Data := Id.run do
       -- or until the client loses keyboard focus.”
       let w := updateOffer w d.selection (fun p => {p with phase := .expired})
       let w := updateOffer w (o 0) (fun p => {p with phase := .selection})
-      return World.putDevice w id {d with selection := o 0}
+      let replacementOwed := d.replacementOwed && (o 0).isNone
+      return World.putDevice w id {d with selection := o 0, selectionSinceFocus := true, replacementOwed}
     | "enter" =>
       -- This offer “will subsequently be used in ... data_device.enter
       -- ... (for drag-and-drop)”.
@@ -85,8 +89,21 @@ def observeMessage (w : World Data) (m : Message) : World Data := Id.run do
     return updateSource w id (fun src => {src with action := n 0})
   | "wl_data_source", "cancelled" =>
     -- “This data source is no longer valid.”
+    let owed := (w.data.sources.lookup id).any fun src => src.version < 3 && src.used != some .drag
     let w := clearDragFor (updateSource w id (fun src => {src with cancelled := true})) id
+    -- “For objects of version 2 or older, wl_data_source.cancelled will
+    -- only be emitted if the data source was replaced by another data
+    -- source.” A focused client sees the replacing selection.
+    let w := if owed then withDevices w (fun _ d => {d with replacementOwed := true}) else w
     return {w with selections := fun key => (w.selections key).filter (· != id)}
+  | "wl_keyboard", "enter" | "wl_keyboard", "leave" =>
+    -- Keyboard focus changes start a new selection obligation. Without
+    -- focus, the client is not sent a replacing selection.
+    let w := withDevices w fun _ d =>
+      if m.seat == some d.seat then {d with selectionSinceFocus := false, replacementOwed := false} else d
+    let some seat := m.seat | return w
+    let others := w.data.keyboardSeats.filter (· != seat)
+    return w.withData {w.data with keyboardSeats := if m.name == "enter" then seat :: others else others}
   | "wl_data_source", "dnd_drop_performed" =>
     -- “The user performed the drop action. This event does not indicate acceptance.”
     return clearDragFor (updateSource w id (fun src => {src with dropPerformed := true})) id
@@ -113,11 +130,21 @@ private def eventInfo (iface : String) : List Wire.MessageInfo :=
   | _ => []
 
 private def refuteEvent (s : DState) (m : Message) : Bool :=
-  m.interface == offer && m.name == "action" &&
+  (m.interface == offer && m.name == "action" &&
     (s.world.data.offers.lookup m.object).any fun p =>
       -- “This event will no longer be emitted after wl_data_device.drop
       -- happened on the drag-and-drop destination.”
-      p.phase == .dropped || p.phase == .finished
+      p.phase == .dropped || p.phase == .finished) ||
+  -- “The selection event is sent to a client immediately before receiving
+  -- keyboard focus”. A device created before this enter was processed
+  -- must have seen a selection since the previous focus change.
+  (m.interface == "wl_keyboard" && m.name == "enter" &&
+    s.world.data.devices.any fun (_, d) => m.seat == some d.seat && !d.selectionSinceFocus) ||
+  -- A cancelled version-2 selection source owes a replacement. Clearing
+  -- the selection instead is not a replacement.
+  (m.interface == device && m.name == "selection" && (nullable (m.arg 0)).isNone &&
+    (s.world.data.devices.lookup m.object).any fun d =>
+      d.replacementOwed && s.world.data.keyboardSeats.contains d.seat)
 
 private def validateEvent (s : DState) (m : Message) : Option String := do
   if (eventInfo m.interface).any (fun info =>
@@ -188,5 +215,39 @@ theorem destinationActionStopsAtDrop :
   exact ⟨rfl, rfl, rfl⟩
 
 #print axioms destinationActionStopsAtDrop
+
+private def keyboardEvent (name : String) : Message :=
+  ⟨"event", 1, 2, "wl_keyboard", name, #[toJson (1 : Nat), toJson (7 : Nat)], some 1, some 5, .null, none⟩
+
+private def selectionEvent (offerId : Option Nat) : Message :=
+  ⟨"event", 2, 3, device, "selection", #[toJson offerId], none, some 2, .null, none⟩
+
+private def cancelledEvent : Message :=
+  ⟨"event", 3, 6, source, "cancelled", #[], none, some 2, .null, none⟩
+
+-- A device on seat 1, and a version-2 source 6 that was the clipboard selection.
+private def clipboard : DState :=
+  let state := Wayland.initial ({} : Data)
+  let world := World.putDevice state.world 3 {version := 2, seat := 1}
+  {state with world := world.withData {world.data with
+    sources := [(6, {version := 2, used := some .selection})]}}
+
+private def afterEvents (s : DState) (events : List Message) : DState :=
+  events.foldl (fun s m => {s with world := protocol.observe s.world m}) s
+
+-- “The selection event is sent to a client immediately before receiving
+-- keyboard focus.” A version-2 source is cancelled only on replacement, so
+-- a focused client must not then see the selection cleared.
+theorem selectionOrderingRefuted :
+    protocol.refuteEvent clipboard (keyboardEvent "enter") = true ∧
+    protocol.refuteEvent (afterEvents clipboard [selectionEvent none]) (keyboardEvent "enter") = false ∧
+    protocol.refuteEvent (afterEvents clipboard [selectionEvent none, keyboardEvent "enter", cancelledEvent])
+      (selectionEvent none) = true ∧
+    protocol.refuteEvent (afterEvents clipboard [selectionEvent none, keyboardEvent "enter", cancelledEvent])
+      (selectionEvent (some 9)) = false ∧
+    protocol.refuteEvent (afterEvents clipboard [cancelledEvent]) (selectionEvent none) = false := by
+  exact ⟨rfl, rfl, rfl, rfl, rfl⟩
+
+#print axioms selectionOrderingRefuted
 
 end Wayland.DataDevice

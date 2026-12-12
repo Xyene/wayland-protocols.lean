@@ -154,6 +154,49 @@ these controlled sessions, while the connection-local model allows
 unobserved changes initiated by other clients.
 [Combined replay](../runs/phase4/data-device/replay.tsv)
 
+### Checker status after the ordering checks
+
+Both deviations are now checker divergences. The data-device projection
+keeps, per device, whether a selection arrived since the seat's last
+keyboard enter or leave, and refutes a `wl_keyboard.enter` on a seat whose
+existing device has not seen one. In the standalone program the
+destination's own first enter after mapping already diverges; a prefix
+ending before the map replays consistent. Other connections cannot make
+this enter legal, because the XML requires the selection immediately
+before it.
+
+A cancelled selection source of version 2 or older (not a drag source)
+now owes a replacement: until the seat's next keyboard enter or leave, a
+`selection(NULL)` to the client while it holds keyboard focus is refuted,
+and a non-null selection discharges it. A replacement by another client
+while this client is focused would arrive as a non-null selection, so
+only a clear is refuted. The program was fenced with a roundtrip after
+every request (the unfenced version stayed at the frontier width bound)
+and now creates its data device after keyboard focus, so the keyboard
+enter check does not fire first. It diverges, and a prefix ending before
+the clear replays consistent. `wl_data_device.set_selection.unset`
+already expected no `cancelled` for a version-2 source. One ordering is
+not covered: if a replacing selection reached the client before the
+cancellation, a later legitimate clear would be refuted. The recorded
+compositor sends the cancellation first.
+
+The keyboard-enter check makes every program that creates a data device
+before its client gains focus diverge at that enter. Seven generated
+programs whose targets are other clauses (the four used/expired/cancelled/
+unoffered gap programs, the direct reuse control, the drag-source
+selection and the version-2 clear) now create their device after focus;
+they reach the same named gaps as before. The same-client focus program
+exercises this ordering on purpose and diverges at its first enter, which
+masks its later gap. The focus-transfer program stops at the frontier
+width bound, also at width 32,768.
+
+The check also demands a fresh selection before an enter that follows a
+leave within the same client. The same-client focus gap treats that case
+as open in the XML, so this is stricter than intended. No recorded
+verdict depends on it, because every affected trace already fails at its
+first enter.
+[Model](../model/Wayland/Proto/DataDeviceReplay.lean) · [Program](../generated/data-device/clipboard-clear-version-two.wlfz) · [Replay](../runs/phase4/s5/generated-s5.tsv)
+
 ## Selection publications within a client
 
 **Gap.** A second surface of the same client gains keyboard focus on

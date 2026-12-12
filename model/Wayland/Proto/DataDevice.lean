@@ -49,6 +49,11 @@ structure Device where
   dragFocused : Bool := false
   dragDropped : Bool := false
   dragOffer : Option Id := none
+  -- A selection event arrived since the seat's last keyboard enter or leave.
+  selectionSinceFocus : Bool := false
+  -- A selection source of version 2 or older was cancelled, so another
+  -- source must have replaced the selection.
+  replacementOwed : Bool := false
   deriving Repr
 
 structure Drag where
@@ -64,6 +69,8 @@ structure Data where
   sources : List (Id × Source) := []
   offers : List (Id × Offer) := []
   drags : List (Id × Drag) := []
+  -- Seats whose wl_keyboard enter this client has seen without a later leave.
+  keyboardSeats : List Id := []
   deriving Repr
 
 abbrev DState := State Data
@@ -360,7 +367,11 @@ def selectionRule (w : World Data) (seat : Id) (sourceId : Option Id)
   if let some fault := activeCheck selectionUsesActions src then return fault
   if src.used.isSome then return gap "usedSource"
   if src.cancelled then return gap "cancelledSource"
-  return if applied then Decision.ofClause selectionEffect c else .accept w
+  -- “The given source may not be used in any further set_selection or
+  -- start_drag requests.” This holds whether or not the compositor applied
+  -- the request, so an ignored request still uses the source.
+  return if applied then Decision.ofClause selectionEffect c
+    else .accept (World.useSource w sourceId .selection)
 
 theorem clipboardSelectionResolved
     (applied : selectionRule w seat sourceId true = .accept next events role clauses) :

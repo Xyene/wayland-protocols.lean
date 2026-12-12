@@ -71,8 +71,8 @@
     "title": "text input: a second enable takes over the active seat",
     "severity": "low",
     "area": ["text-input"],
-    "programs": ["generated/text-input/zwp_text_input_v3.enable.already_enabled.wlfz"],
-    "observed": "Both objects enter the same surface and the first enables input. The second object's empty commit does not activate the method. Its enable and subsequent commit activate the method again, and a matched-serial edit goes to the second object while the first remains enabled. Checker status: the replay is consistent, because the model does not yet ignore a second enable on the seat. The finding rests on the recording.",
+    "programs": ["generated/text-input/zwp_text_input_v3.enable.already_enabled.wlfz", "generated/text-input/competing-enable-separate-method.wlfz"],
+    "observed": "Both objects enter the same surface and the first enables input. The second object's empty commit does not activate the method. Its enable and subsequent commit activate the method again, and a matched-serial edit goes to the second object while the first remains enabled. Checker status: the model ignores the second enable and refutes input-method edits (preedit_string, commit_string, delete_surrounding_text) delivered to a text input that is not the enabled one on its seat. With the input method on its own connection, the text-input connection diverges at the commit_string; a prefix ending before it replays consistent. The single-connection program stays at the frontier width bound at widths 8,192 and 32,768.",
     "expected": "Ignore the second enable and keep the first text input as the edit recipient.",
     "xml": "Requests to enable a text input when another text input is enabled on the same seat must be ignored by compositor.",
     "xml_ref": "wayland-protocols/unstable/text-input/text-input-unstable-v3.xml (zwp_text_input_v3.enable)"

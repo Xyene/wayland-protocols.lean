@@ -130,13 +130,17 @@ bound at 1024. They name their gap at `--width 8192`
 
 `gap-used-source` clears the selection before reusing the source. The
 direct reuse in [gap-used-source-direct](gap-used-source-direct.wlfz)
-sets the source, then sets it again at op 52. It is kept as evidence,
-not as a gap test. The compositor sends nothing at op 52, but the replay
-is `consistent` and covers `set_selection.select` only at op 52, not at
-op 49. The adapter keeps the branch where the first `set_selection` was
-not applied, because the client's own `selection` offer is not
-attributed to its source. With the NULL clear, both branches end in a
-gap at the target. The overlapping
+sets the source, then sets it again at op 52. The compositor sends
+nothing at op 52. The adapter keeps the branch where the first
+`set_selection` was not applied, because the client's own `selection`
+offer is not attributed to its source. That branch used to leave the
+source unused, so the replay was `consistent`. The XML's reuse sentence
+("The given source may not be used in any further set_selection or
+start_drag requests") does not depend on whether the compositor applied
+the request, so an ignored `set_selection` now uses the source too
+(`ignoredSelectionUsesSource`), and the replay stops at
+`dataDevice.usedSource` at op 52. With the NULL clear, both branches end
+in that gap at the target as before. The overlapping
 drag sends both `start_drag` requests in one batch, with the virtual
 pointer on its own connection. With a fenced second `start_drag`, the
 drag's own `wl_pointer.leave` is observed first, and the branch stops at

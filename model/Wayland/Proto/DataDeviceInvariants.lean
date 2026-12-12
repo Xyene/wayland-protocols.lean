@@ -75,6 +75,13 @@ theorem sourceUseCannotBeRepeated {srcId : Id} (present : w.data.sources.lookup 
   simp [selectionRule, present, used, Id.run, pure, activeCheck, Clause.test,
     selectionUsesActions, Guard.ofBool, noActions]
 
+theorem ignoredSelectionUsesSource {srcId : Id} (present : w.data.sources.lookup srcId = some src)
+    (unused : src.used.isSome = false) (noActions : src.actions.isSome = false)
+    (live : src.cancelled = false) :
+    selectionRule w seat (some srcId) false = .accept (World.useSource w (some srcId) .selection) := by
+  simp [selectionRule, present, unused, live, Id.run, pure, activeCheck, Clause.test,
+    selectionUsesActions, Guard.ofBool, noActions]
+
 theorem touchGrab_hasObservedContact
     (valid : activeTouchGrab input seat origin serial = true) :
     ∃ contact, ((seat, contact), origin) ∈ input.contacts ∧
@@ -206,6 +213,7 @@ theorem selectionAndAskDisjoint (selection : actionsSelection.Enabled c) :
 #print axioms invalidatedTouchCannotGrab
 #print axioms repeatSourceActionsRequiresError
 #print axioms sourceUseCannotBeRepeated
+#print axioms ignoredSelectionUsesSource
 #print axioms actionConfiguredCannotBecomeSelection
 #print axioms touchGrab_hasObservedContact
 #print axioms sourceFaultOverlapReachable

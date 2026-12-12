@@ -20,7 +20,12 @@ private def decodeChoices (s : ShmState) (m : Message) : List Op :=
         !layout.boundsBad pool && !layout.overlappingRows && layout.extentUnresolved pool then
       possible ++ [.createBuffer (n 0) layout true false]
     else possible
-  | "wl_shm_pool", "resize" => [.resize (i 0) true, .resize (i 0) false]
+  | "wl_shm_pool", "resize" =>
+    -- A failed remap needs a size the pool's mapping does not already cover:
+    -- "It is the client's responsibility to ensure that the file is at least
+    -- as big as the new pool size." A non-growing size is decided as mappable.
+    let growing := (s.world.data.pools.lookup m.object).all fun pool => i 0 > (pool.size : Int)
+    if growing then [.resize (i 0) true, .resize (i 0) false] else [.resize (i 0) true]
   | _, _ => []
 
 private def committedShmBuffer (before : ShmState) (m : Message) (after : ShmState) :
