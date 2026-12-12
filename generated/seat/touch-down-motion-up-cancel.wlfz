@@ -1,0 +1,49 @@
+# wlfz v1
+# A touch device over a focused layer surface: one contact goes down, moves
+# and lifts, a second contact goes down and is cancelled, and the touch
+# proxy is released. Targets the wl_touch down, motion, up, frame, cancel
+# and release clauses.
+connect c0
+bind c0 seat wl_seat 9
+roundtrip c0
+ctl "synth add touch"
+roundtrip c0
+req seat.get_touch new:touch
+bind c0 compositor wl_compositor 6
+bind c0 layers zwlr_layer_shell_v1 5
+bind c0 shm wl_shm 1
+roundtrip c0
+req compositor.create_surface new:surface
+req layers.get_layer_surface new:layer o:surface o:null u:2 s:touch-probe
+req layer.set_size u:100 u:100
+req layer.set_anchor u:5
+req surface.commit
+roundtrip c0
+req layer.ack_configure u:$ev:layer.configure.0
+req shm.create_pool new:pool h:shm:40000:66 i:40000
+req pool.create_buffer new:buffer i:0 i:100 i:100 i:400 u:1
+req pool.destroy
+req surface.attach o:buffer i:0 i:0
+req surface.commit
+roundtrip c0
+ctl "synth touch down 0 20 20"
+roundtrip c0
+ctl "synth touch motion 0 30 25"
+roundtrip c0
+ctl "synth touch up 0"
+roundtrip c0
+ctl "synth touch down 1 40 40"
+roundtrip c0
+ctl "synth touch cancel 1"
+roundtrip c0
+req touch.release
+roundtrip c0
+req layer.destroy
+req surface.destroy
+req buffer.destroy
+req layers.destroy
+ctl "synth remove touch"
+roundtrip c0
+req seat.release
+roundtrip c0
+disconnect c0

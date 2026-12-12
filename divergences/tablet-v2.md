@@ -87,3 +87,59 @@ when the child incarnation was already allocated. The adapter uses the
 same clause execution for state updates and coverage. The fresh headless
 recordings supply no tablet event evidence.
 [Tablet XML](../../../protocols/wayland-protocols/stable/tablet/tablet-v2.xml#L1052) · [Fixture and fix](../model/Wayland/Proto/TabletV2Replay.lean) · [Build](../runs/phase4/tablet-v2/build.log) · [Valid event replay](../runs/phase4/tablet-v2/dial-v2.tsv) · [Version-1 replay](../runs/phase4/tablet-v2/dial-v1.tsv) · [Duplicate replay](../runs/phase4/tablet-v2/dial-duplicate.tsv)
+
+## Recordings with synthetic input devices
+
+The probes above ran against a build without the test-only `synth` command, so
+no tablet, tool or pad ever appeared. They were re-recorded against a build
+of the same sway and wlroots commits with `tools/synth-input.patch`
+(`builds/master-synth`, recorder `replay-work/run-program-synth.sh`), where
+`ctl "synth …"` creates real input devices. Three program fixes were needed:
+
+- The cursor probes attached a 300×200 buffer but aimed the pen at the
+  centre of the tiled 1276×773 content area, outside the surface, so the
+  tool never entered. They now commit the buffer for the second configure
+  and aim at layout point (100, 100), inside the buffer.
+- The eraser has no hardware serial, so each proximity-out removes it. The
+  serial-role and sharing probes now name the second eraser before using it.
+- Each `wl_shm` bind is followed by a roundtrip. Its format burst used to
+  interleave with pending requests and kept every tablet probe at the
+  frontier width bound.
+
+Four new programs drive the remaining event clauses: pen proximity, motion,
+contact, button and the pressure, distance and tilt axes
+([tool-contact-axes](../generated/tablet-v2/tool-contact-axes.wlfz)); airbrush
+slider and wheel and lens rotation
+([tool-axes-airbrush-lens](../generated/tablet-v2/tool-axes-airbrush-lens.wlfz));
+cursor replacement, attach offset, commit and an inactive request
+([tool-cursor-hotspot](../generated/tablet-v2/tool-cursor-hotspot.wlfz)); and
+pad focus, button, ring and strip frames and feedback with the current and a
+stale mode serial
+([pad-focus-axes-mode](../generated/tablet-v2/pad-focus-axes-mode.wlfz)). A
+synthetic pad pairs with its tablet when a tool enters proximity, and it
+enters a surface on the next keyboard focus change, so that program maps a
+second toplevel after a pen visit. A pad leave for a surface the client has
+already destroyed reaches the client as a null object, which the model cannot
+match to the focused surface; the program removes the pad before destroying
+the last toplevel.
+
+Every accepted event now contributes its clause. Tablet-v2 coverage rose from
+4 to 68 of 78 clause IDs. The ten left: six dial clauses and
+`zwp_tablet_v2.event/bustype` need manager version 2, and the registry offers
+version 1; `set_cursor.serial_source` and `set_cursor.shared_cursor` reach
+their named gaps (`tabletV2.cursorSerial`, `tabletV2.cursorSharing`,
+`tabletV2.cursorSerialAndRole`); `set_cursor.role` diverges.
+[Recordings](../runs/phase4/s5/final/generated/tablet-v2/) · [Replay](../runs/phase4/s5/generated-merged.tsv)
+
+### Cursor role error on the wrong interface (deviation)
+
+With the pen in proximity, `set_cursor` with its current serial and the
+toplevel's own surface is answered with `wl_display.error` on the
+`wl_surface`, code 0 ("Cannot assign role wp_tablet_tool-cursor to
+wl_surface@9, already has role xdg_surface"). The XML defines the error on the
+tool: “If the surface already has another role or has previously been used as
+cursor surface for a different tool, a protocol error is raised”, with
+`zwp_tablet_tool_v2.error.role`. The replay diverges at op 31. This is the
+same shape as `data-device/drag-icon-role-error-interface`.
+Key: `tablet-v2/cursor-role-error-interface`.
+[Program](../generated/tablet-v2/zwp_tablet_tool_v2.set_cursor.role.wlfz) · [Recording](../runs/phase4/s5/final/generated/tablet-v2/zwp_tablet_tool_v2.set_cursor.role/result.json)

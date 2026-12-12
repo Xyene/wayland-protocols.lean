@@ -30,6 +30,8 @@ def main():
     cli.add_argument("--program-list", type=Path, help="restrict the suite to listed program paths")
     cli.add_argument("--width", type=int, help="override the native checker frontier width")
     cli.add_argument("--coverage", action="store_true", help="emit clause and error evidence during replay")
+    cli.add_argument("--recorder", default="../../tools/run-program.sh",
+                     help="recording script (replay-work/run-program-synth.sh has the synth input command)")
     args = cli.parse_args()
     if args.coverage and args.mode != "replay":
         cli.error("--coverage requires replay")
@@ -75,7 +77,7 @@ def main():
             summary = summary_path.read_text().strip()
             if summary:
                 return p, summary, "", 0, "CACHED"
-        report = subprocess.run(["../../tools/run-program.sh", str(p), str(directory)],
+        report = subprocess.run([args.recorder, str(p), str(directory)],
                                 check=False, capture_output=True, text=True)
         summary = report.stdout.strip()
         if report.returncode == 0:

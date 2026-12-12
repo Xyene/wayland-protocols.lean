@@ -8,6 +8,7 @@ roundtrip c0
 bind c0 compositor wl_compositor 6
 bind c0 wm xdg_wm_base 5
 bind c0 shm wl_shm 2
+roundtrip c0
 req compositor.create_surface new:window
 req wm.get_xdg_surface new:base o:window
 req base.get_toplevel new:top
@@ -20,10 +21,13 @@ req window.attach o:buffer i:0 i:0
 req window.commit
 roundtrip c0
 req base.ack_configure u:$ev!:base.configure.0
+req window.attach o:buffer i:0 i:0
+req window.commit
+roundtrip c0
 ctl "synth add tablet"
 roundtrip c0
 name tablet o:$ev:tablets.tablet_added.0
-ctl "synth tablet pen in @view:0:content"
+ctl "synth tablet pen in 100 100"
 roundtrip c0
 name pen o:$ev:tablets.tool_added.0
 req pen.set_cursor u:$ev:pen.proximity_in.0 o:window i:0 i:0

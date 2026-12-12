@@ -73,5 +73,22 @@
     "expected": "A successfully processed dial announcement contributes its XML-backed clause ID. Unsupported or rejected events contribute no evidence.",
     "xml": "This event is sent in the initial burst of events before the zwp_tablet_pad_group_v2.done event.",
     "xml_ref": "tablet-v2.xml (zwp_tablet_pad_group_v2.dial)"
+  },
+  {
+    "key": "tablet-v2/cursor-role-error-interface",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "tablet-v2: a cursor role conflict is reported on wl_surface instead of zwp_tablet_tool_v2",
+    "severity": "low",
+    "area": [
+      "tablet-v2"
+    ],
+    "programs": [
+      "generated/tablet-v2/zwp_tablet_tool_v2.set_cursor.role.wlfz"
+    ],
+    "observed": "A pen in proximity of a mapped xdg_toplevel passes its proximity_in serial and the toplevel's own wl_surface to set_cursor at op 31. The compositor answers with wl_display.error on the wl_surface object, code 0 (\"Cannot assign role wp_tablet_tool-cursor to wl_surface@9, already has role xdg_surface\"). Checker status: the replay diverges at op 31.",
+    "expected": "Raise zwp_tablet_tool_v2.error.role on the tool object.",
+    "xml": "If the surface already has another role or has previously been used as cursor surface for a different tool, a protocol error is raised.",
+    "xml_ref": "wayland-protocols/stable/tablet/tablet-v2.xml (zwp_tablet_tool_v2.set_cursor; zwp_tablet_tool_v2.error.role)"
   }
 ]

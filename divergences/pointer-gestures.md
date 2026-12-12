@@ -55,3 +55,16 @@ clauses for hold. The headless virtual-pointer protocol supplies motion,
 button and axis requests. The new recordings exercise its pointer focus
 path, while the gesture event targets remain beyond the available input
 controls. [Gesture XML](../../../protocols/wayland-protocols/unstable/pointer-gestures/pointer-gestures-unstable-v1.xml) · [Virtual pointer XML](../../../protocols/wlroots/wlr-virtual-pointer-unstable-v1.xml)
+
+## Recordings with synthetic input devices
+
+The gesture probes were re-recorded against `builds/master-synth`, which has
+the test-only `synth` command (see the tablet-v2 triage). A new program,
+[gestures-swipe-pinch-hold](../generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz),
+runs a complete swipe, pinch and hold and a cancelled hold over a focused
+layer surface and replays consistent. All 16 pointer-gesture clause IDs now
+have full evidence. The pointer-release probe now reaches its named gap
+(`pointerGestures.releasedPointerDelivery`, op 37). The cross-subscription
+probe stays a control: `synth` refuses a second gesture on a device while one
+is in progress, so its `pinch begin` and `pinch end cancel` are `ctl_failed`.
+[Replay](../runs/phase4/s5/generated-merged.tsv)

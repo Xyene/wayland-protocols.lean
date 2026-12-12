@@ -8,6 +8,7 @@ roundtrip c0
 bind c0 compositor wl_compositor 6
 bind c0 wm xdg_wm_base 5
 bind c0 shm wl_shm 2
+roundtrip c0
 req compositor.create_surface new:window
 req wm.get_xdg_surface new:base o:window
 req base.get_toplevel new:top

@@ -1,7 +1,7 @@
 # Recorded protocol coverage
 
-The sweep replayed 5,000 inputs. It found 6,534
-consistent, 98 divergent and 10,832
+The sweep replayed 5,006 inputs. It found 6,526
+consistent, 99 divergent and 10,837
 inconclusive connection prefixes.
 
 A covered row has a processed request in at least one retained explanation
@@ -16,7 +16,7 @@ bounds and unsupported semantics can hide coverage.
 
 ## XML-backed clauses
 
-628 of 877 registered clause IDs have full evidence.
+706 of 877 registered clause IDs have full evidence.
 10 IDs have a partial observation in at least one additional program.
 53 clause IDs have a matched mandatory error with open identity.
 A zero means no retained explanation with the required evidence. It can
@@ -247,44 +247,44 @@ can expose identities that lack evidence even in those legacy rules.
 | `wl_pointer.axis_relative_direction.expect_axis` | 1 | 0 | 0 · [programs-all/03826.wlfz](programs-all/03826.wlfz) |
 | `wl_pointer.axis_source.one_per_frame` | 6 | 0 | 0 · [generated/seat/wl_pointer.axis_discrete.one_per_axis.wlfz](generated/seat/wl_pointer.axis_discrete.one_per_axis.wlfz) |
 | `wl_pointer.axis_value120.nonzero` | 2 | 0 | 0 · [generated/seat/wl_pointer.axis_discrete.version.wlfz](generated/seat/wl_pointer.axis_discrete.version.wlfz) |
-| `wl_pointer.enter.assign_focus` | 181 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
-| `wl_pointer.frame.close_axes` | 181 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `wl_pointer.enter.assign_focus` | 182 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `wl_pointer.frame.close_axes` | 182 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `wl_pointer.leave.clear_focus` | 111 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz) |
-| `wl_pointer.release.destroy` | 44 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wl_pointer.release.destroy` | 45 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wl_pointer.set_cursor.assign` | 32 | 0 | 0 · [generated/seat/cursor-fresh-role-control.wlfz](generated/seat/cursor-fresh-role-control.wlfz) |
 | `wl_pointer.set_cursor.ignore_serial` | 19 | 0 | 0 · [programs-all/00481.wlfz](programs-all/00481.wlfz) |
 | `wl_pointer.set_cursor.role` | 0 | 0 | 0 |
-| `wl_pointer.warp.exclude_enter_or_motion` | 181 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `wl_pointer.warp.exclude_enter_or_motion` | 182 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `wl_pointer.warp.mark_frame` | 0 | 0 | 0 |
-| `wl_registry.bind.seat` | 1307 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
-| `wl_registry.global.transient_seat_advertisement` | 4261 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_registry.bind.seat` | 1313 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wl_registry.global.transient_seat_advertisement` | 4267 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_registry.global_remove.fixes_acknowledgment` | 0 | 0 | 0 |
 | `wl_registry.global_remove.output_incarnations` | 26 | 0 | 0 · [generated/export-dmabuf/gap-permanent-source-identity.wlfz](generated/export-dmabuf/gap-permanent-source-identity.wlfz) |
 | `wl_registry.global_remove.transient_seat_advertisement` | 97 | 0 | 0 · [generated/data-control/control-wlr-device-finished.wlfz](generated/data-control/control-wlr-device-finished.wlfz) |
 | `wl_registry.global_remove.transient_seat_inert` | 61 | 0 | 0 · [generated/data-control/control-wlr-device-finished.wlfz](generated/data-control/control-wlr-device-finished.wlfz) |
-| `wl_seat.capabilities.replace` | 1375 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wl_seat.capabilities.replace` | 1381 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wl_seat.get_device.removed_global` | 0 | 0 | 0 |
 | `wl_seat.get_keyboard.initialize` | 266 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
 | `wl_seat.get_keyboard.missing_capability` | 211 | 0 | 0 · [programs-all/00001.wlfz](programs-all/00001.wlfz) |
-| `wl_seat.get_pointer.initialize` | 307 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wl_seat.get_pointer.initialize` | 308 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wl_seat.get_pointer.missing_capability` | 313 | 0 | 1 · [programs-all/00001.wlfz](programs-all/00001.wlfz) |
-| `wl_seat.get_touch.initialize` | 1 | 0 | 0 · [programs-all/00548.wlfz](programs-all/00548.wlfz) |
+| `wl_seat.get_touch.initialize` | 2 | 0 | 0 · [generated/seat/touch-down-motion-up-cancel.wlfz](generated/seat/touch-down-motion-up-cancel.wlfz) |
 | `wl_seat.get_touch.missing_capability` | 123 | 0 | 0 · [programs-all/00009.wlfz](programs-all/00009.wlfz) |
-| `wl_seat.name.global_identity` | 1362 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
-| `wl_seat.name.once` | 1362 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wl_seat.name.global_identity` | 1368 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wl_seat.name.once` | 1368 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wl_seat.release.destroy` | 117 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
-| `wl_shm.bind.resource` | 2125 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
-| `wl_shm.create_pool.create` | 1972 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_shm.bind.resource` | 2131 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_shm.create_pool.create` | 1978 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_shm.create_pool.invalid_fd` | 8 | 31 | 0 · [programs-all/01386.wlfz](programs-all/01386.wlfz) |
 | `wl_shm.create_pool.invalid_size` | 30 | 31 | 0 · [programs-all/00005.wlfz](programs-all/00005.wlfz) |
-| `wl_shm.format.advertise` | 2200 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_shm.format.advertise` | 2206 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_shm.release.retire` | 17 | 0 | 0 · [generated/color-representation/control-advertised-formats.wlfz](generated/color-representation/control-advertised-formats.wlfz) |
-| `wl_shm_pool.create_buffer.create` | 1954 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_shm_pool.create_buffer.create` | 1960 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_shm_pool.create_buffer.extent_unresolved` | 0 | 39 | 0 |
 | `wl_shm_pool.create_buffer.invalid_bounds` | 0 | 97 | 0 |
 | `wl_shm_pool.create_buffer.overlapping_rows` | 0 | 0 | 0 |
 | `wl_shm_pool.create_buffer.unadvertised_format` | 0 | 97 | 0 |
-| `wl_shm_pool.destroy.retire` | 80 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_shm_pool.destroy.retire` | 81 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_shm_pool.resize.grow` | 17 | 0 | 0 · [generated/shm-buffer/control-v1-packed-padded-stride.wlfz](generated/shm-buffer/control-v1-packed-padded-stride.wlfz) |
 | `wl_shm_pool.resize.non_growing` | 0 | 0 | 0 |
 | `wl_shm_pool.resize.unmapped_extent` | 0 | 0 | 0 |
@@ -311,19 +311,19 @@ can expose identities that lack evidence even in those legacy rules.
 | `wl_surface.attach.invalid_offset` | 20 | 6 | 0 · [generated/core/attach-invalid-offset.wlfz](generated/core/attach-invalid-offset.wlfz) |
 | `wl_surface.commit.destroyed_pending_buffer` | 0 | 0 | 0 |
 | `wl_surface.commit.invalid_size` | 5 | 1 | 0 · [programs-all/00555.wlfz](programs-all/00555.wlfz) |
-| `wl_surface.commit.shm_buffer_use` | 1740 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_surface.commit.shm_buffer_use` | 1746 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_surface.destroy.defunct_role_object` | 0 | 0 | 9 |
 | `wl_surface.set_buffer_scale.invalid_scale` | 87 | 0 | 1 · [generated/core/scale-invalid.wlfz](generated/core/scale-invalid.wlfz) |
 | `wl_surface.set_buffer_scale.pending` | 822 | 0 | 0 · [generated/core/control-invalid-size-roleless.wlfz](generated/core/control-invalid-size-roleless.wlfz) |
 | `wl_surface.set_buffer_transform.invalid_transform` | 5 | 0 | 0 · [generated/core/transform-invalid.wlfz](generated/core/transform-invalid.wlfz) |
-| `wl_touch.cancel.release_contacts` | 0 | 0 | 0 |
-| `wl_touch.down.allocate_contact` | 0 | 0 | 0 |
-| `wl_touch.frame.nonempty` | 0 | 0 | 0 |
-| `wl_touch.motion.require_contact` | 0 | 0 | 0 |
+| `wl_touch.cancel.release_contacts` | 1 | 0 | 0 · [generated/seat/touch-down-motion-up-cancel.wlfz](generated/seat/touch-down-motion-up-cancel.wlfz) |
+| `wl_touch.down.allocate_contact` | 1 | 0 | 0 · [generated/seat/touch-down-motion-up-cancel.wlfz](generated/seat/touch-down-motion-up-cancel.wlfz) |
+| `wl_touch.frame.nonempty` | 1 | 0 | 0 · [generated/seat/touch-down-motion-up-cancel.wlfz](generated/seat/touch-down-motion-up-cancel.wlfz) |
+| `wl_touch.motion.require_contact` | 1 | 0 | 0 · [generated/seat/touch-down-motion-up-cancel.wlfz](generated/seat/touch-down-motion-up-cancel.wlfz) |
 | `wl_touch.orientation.require_contact` | 0 | 0 | 0 |
-| `wl_touch.release.destroy` | 0 | 0 | 0 |
+| `wl_touch.release.destroy` | 1 | 0 | 0 · [generated/seat/touch-down-motion-up-cancel.wlfz](generated/seat/touch-down-motion-up-cancel.wlfz) |
 | `wl_touch.shape.require_contact` | 0 | 0 | 0 |
-| `wl_touch.up.release_contact` | 0 | 0 | 0 |
+| `wl_touch.up.release_contact` | 1 | 0 | 0 · [generated/seat/touch-down-motion-up-cancel.wlfz](generated/seat/touch-down-motion-up-cancel.wlfz) |
 | `wp_alpha_modifier_surface_v1.destroy.reset_pending` | 16 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wp_alpha_modifier_surface_v1.request.no_surface` | 2 | 0 | 0 · [programs-all/00790.wlfz](programs-all/00790.wlfz) |
 | `wp_alpha_modifier_surface_v1.set_multiplier.pending` | 26 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
@@ -452,17 +452,17 @@ can expose identities that lack evidence even in those legacy rules.
 | `xdg_positioner.set_constraint_adjustment.undefined_bits` | 0 | 0 | 0 |
 | `xdg_positioner.set_gravity.invalid_input` | 5 | 0 | 0 · [programs-all/00817.wlfz](programs-all/00817.wlfz) |
 | `xdg_positioner.set_size.invalid_input` | 6 | 0 | 1 · [generated/xdg-shell/positioner-zero-height.wlfz](generated/xdg-shell/positioner-zero-height.wlfz) |
-| `xdg_surface.ack_configure.consume_serials` | 1703 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `xdg_surface.ack_configure.consume_serials` | 1707 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `xdg_surface.ack_configure.invalid_serial` | 0 | 0 | 0 |
 | `xdg_surface.attach.unconfigured_buffer` | 10 | 4 | 0 · [programs-all/01056.wlfz](programs-all/01056.wlfz) |
-| `xdg_surface.commit.initial_configure` | 2195 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `xdg_surface.commit.initial_configure` | 2199 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `xdg_surface.destroy.defunct_role_object` | 0 | 0 | 4 |
 | `xdg_surface.get_popup.already_constructed` | 0 | 2 | 0 |
 | `xdg_surface.get_popup.assign_role` | 104 | 0 | 0 · [generated/layer-shell/zwlr_layer_surface_v1.get_popup.invalid_parent.wlfz](generated/layer-shell/zwlr_layer_surface_v1.get_popup.invalid_parent.wlfz) |
 | `xdg_surface.get_popup.invalid_positioner` | 8 | 2 | 0 · [generated/xdg-shell/popup-incomplete-positioner.wlfz](generated/xdg-shell/popup-incomplete-positioner.wlfz) |
 | `xdg_surface.get_popup.role` | 2 | 2 | 0 · [generated/xdg-shell/popup-incompatible-role.wlfz](generated/xdg-shell/popup-incompatible-role.wlfz) |
 | `xdg_surface.get_toplevel.already_constructed` | 0 | 1 | 0 |
-| `xdg_surface.get_toplevel.assign_role` | 2249 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `xdg_surface.get_toplevel.assign_role` | 2253 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `xdg_surface.get_toplevel.role` | 1 | 1 | 0 · [generated/xdg-shell/xdg_surface.get_toplevel.role.wlfz](generated/xdg-shell/xdg_surface.get_toplevel.role.wlfz) |
 | `xdg_surface.set_window_geometry.invalid_size` | 7 | 0 | 1 · [generated/xdg-shell/xdg-invalid-geometry.wlfz](generated/xdg-shell/xdg-invalid-geometry.wlfz) |
 | `xdg_toplevel_tag_manager_v1.bind.manager` | 38 | 0 | 0 · [generated/toplevel-tag/gap-duplicate-tags.wlfz](generated/toplevel-tag/gap-duplicate-tags.wlfz) |
@@ -521,34 +521,34 @@ can expose identities that lack evidence even in those legacy rules.
 | `zwlr_gamma_control_v1.set_gamma.inactive` | 0 | 0 | 0 |
 | `zwlr_gamma_control_v1.set_gamma.invalid_gamma` | 9 | 0 | 0 · [programs-all/01346.wlfz](programs-all/01346.wlfz) |
 | `zwlr_gamma_control_v1.set_gamma.submit` | 19 | 0 | 0 · [generated/gamma-control/control-ramp-sized-descriptor.wlfz](generated/gamma-control/control-ramp-sized-descriptor.wlfz) |
-| `zwlr_layer_shell_v1.destroy.release_manager` | 35 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz) |
+| `zwlr_layer_shell_v1.destroy.release_manager` | 36 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz) |
 | `zwlr_layer_shell_v1.destroy.since` | 0 | 0 | 0 |
 | `zwlr_layer_shell_v1.get_layer_surface.already_constructed` | 0 | 3 | 0 |
-| `zwlr_layer_shell_v1.get_layer_surface.assign_role` | 204 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `zwlr_layer_shell_v1.get_layer_surface.assign_role` | 206 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `zwlr_layer_shell_v1.get_layer_surface.duplicate` | 0 | 5 | 0 |
 | `zwlr_layer_shell_v1.get_layer_surface.invalid_layer` | 4 | 6 | 0 · [programs-all/01708.wlfz](programs-all/01708.wlfz) |
 | `zwlr_layer_shell_v1.get_layer_surface.role` | 1 | 2 | 0 · [programs-all/00525.wlfz](programs-all/00525.wlfz) |
 | `zwlr_layer_surface_v1.ack_configure.duplicate_serial` | 0 | 0 | 0 |
-| `zwlr_layer_surface_v1.ack_configure.respond` | 142 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `zwlr_layer_surface_v1.ack_configure.respond` | 144 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `zwlr_layer_surface_v1.ack_configure.unknown_serial` | 0 | 0 | 0 |
 | `zwlr_layer_surface_v1.attach.before_ack` | 0 | 1 | 0 |
 | `zwlr_layer_surface_v1.attach.before_configure` | 0 | 3 | 0 |
 | `zwlr_layer_surface_v1.closed.ignore_changes` | 8 | 0 | 0 · [programs-all/00514.wlfz](programs-all/00514.wlfz) |
 | `zwlr_layer_surface_v1.closed.malformed_change` | 0 | 0 | 0 |
 | `zwlr_layer_surface_v1.closed.unmap` | 26 | 0 | 0 · [generated/layer-shell/gap-closed-malformed-interactivity.wlfz](generated/layer-shell/gap-closed-malformed-interactivity.wlfz) |
-| `zwlr_layer_surface_v1.commit.apply_settings` | 142 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `zwlr_layer_surface_v1.commit.apply_settings` | 144 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `zwlr_layer_surface_v1.commit.buffer_before_ack` | 0 | 0 | 0 |
-| `zwlr_layer_surface_v1.commit.initial_configure` | 186 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `zwlr_layer_surface_v1.commit.initial_configure` | 188 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `zwlr_layer_surface_v1.commit.invalid_exclusive_edge` | 3 | 1 | 0 · [programs-all/01355.wlfz](programs-all/01355.wlfz) |
 | `zwlr_layer_surface_v1.commit.invalid_size` | 9 | 1 | 0 · [programs-all/01361.wlfz](programs-all/01361.wlfz) |
 | `zwlr_layer_surface_v1.commit.unmap` | 9 | 0 | 0 · [generated/idle-inhibit/zwp_idle_inhibitor_v1.effect.hidden_surface.wlfz](generated/idle-inhibit/zwp_idle_inhibitor_v1.effect.hidden_surface.wlfz) |
-| `zwlr_layer_surface_v1.configure.remember_serial` | 189 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
-| `zwlr_layer_surface_v1.destroy.release_role_object` | 39 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz) |
+| `zwlr_layer_surface_v1.configure.remember_serial` | 191 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `zwlr_layer_surface_v1.destroy.release_role_object` | 40 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz) |
 | `zwlr_layer_surface_v1.get_popup.assign_parent` | 4 | 0 | 0 · [generated/layer-shell/zwlr_layer_surface_v1.get_popup.invalid_parent.wlfz](generated/layer-shell/zwlr_layer_surface_v1.get_popup.invalid_parent.wlfz) |
 | `zwlr_layer_surface_v1.get_popup.invalid_parent` | 0 | 0 | 0 |
 | `zwlr_layer_surface_v1.set_anchor.invalid_anchor` | 3 | 0 | 0 · [programs-all/01374.wlfz](programs-all/01374.wlfz) |
 | `zwlr_layer_surface_v1.set_anchor.invalid_while_closed` | 0 | 0 | 0 |
-| `zwlr_layer_surface_v1.set_anchor.pending` | 138 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `zwlr_layer_surface_v1.set_anchor.pending` | 140 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `zwlr_layer_surface_v1.set_exclusive_edge.automatic` | 0 | 0 | 0 |
 | `zwlr_layer_surface_v1.set_exclusive_edge.bitfield` | 0 | 0 | 0 |
 | `zwlr_layer_surface_v1.set_exclusive_edge.pending` | 15 | 0 | 0 · [programs-all/00631.wlfz](programs-all/00631.wlfz) |
@@ -561,7 +561,7 @@ can expose identities that lack evidence even in those legacy rules.
 | `zwlr_layer_surface_v1.set_layer.pending` | 12 | 0 | 0 · [programs-all/00631.wlfz](programs-all/00631.wlfz) |
 | `zwlr_layer_surface_v1.set_layer.since` | 0 | 0 | 0 |
 | `zwlr_layer_surface_v1.set_margin.pending` | 15 | 0 | 0 · [programs-all/00861.wlfz](programs-all/00861.wlfz) |
-| `zwlr_layer_surface_v1.set_size.pending` | 191 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
+| `zwlr_layer_surface_v1.set_size.pending` | 193 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `zwlr_output_configuration_head_v1.set.already_set` | 0 | 4 | 0 |
 | `zwlr_output_configuration_head_v1.set_adaptive_sync` | 4 | 0 | 0 · [generated/output-management/control-adaptive-sync-support.wlfz](generated/output-management/control-adaptive-sync-support.wlfz) |
 | `zwlr_output_configuration_head_v1.set_adaptive_sync.invalid_adaptive_sync_state` | 1 | 1 | 0 · [generated/output-management/zwlr_output_configuration_head_v1.set_adaptive_sync.invalid_adaptive_sync_state.wlfz](generated/output-management/zwlr_output_configuration_head_v1.set_adaptive_sync.invalid_adaptive_sync_state.wlfz) |
@@ -634,7 +634,7 @@ can expose identities that lack evidence even in those legacy rules.
 | `zwlr_virtual_pointer_manager_v1.create_virtual_pointer.suggest_seat` | 390 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `zwlr_virtual_pointer_manager_v1.create_virtual_pointer_with_output.since_version_2` | 0 | 0 | 0 |
 | `zwlr_virtual_pointer_manager_v1.create_virtual_pointer_with_output.suggest_mapping` | 21 | 0 | 0 · [generated/virtual-pointer/gap-requested-output-routing.wlfz](generated/virtual-pointer/gap-requested-output-routing.wlfz) |
-| `zwlr_virtual_pointer_manager_v1.destroy.retire_manager` | 55 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `zwlr_virtual_pointer_manager_v1.destroy.retire_manager` | 54 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `zwlr_virtual_pointer_v1.axis.invalid_enum` | 9 | 0 | 0 · [programs-all/00684.wlfz](programs-all/00684.wlfz) |
 | `zwlr_virtual_pointer_v1.axis.scroll` | 3 | 0 | 0 · [programs-all/00684.wlfz](programs-all/00684.wlfz) |
 | `zwlr_virtual_pointer_v1.axis_discrete.record` | 8 | 0 | 0 · [generated/seat/wl_pointer.axis_discrete.one_per_axis.wlfz](generated/seat/wl_pointer.axis_discrete.one_per_axis.wlfz) |
@@ -642,7 +642,7 @@ can expose identities that lack evidence even in those legacy rules.
 | `zwlr_virtual_pointer_v1.axis_source.record` | 9 | 0 | 0 · [generated/seat/wl_pointer.axis_discrete.one_per_axis.wlfz](generated/seat/wl_pointer.axis_discrete.one_per_axis.wlfz) |
 | `zwlr_virtual_pointer_v1.axis_stop.record` | 9 | 0 | 0 · [programs-all/00092.wlfz](programs-all/00092.wlfz) |
 | `zwlr_virtual_pointer_v1.button.press_or_release` | 101 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
-| `zwlr_virtual_pointer_v1.destroy.retire_pointer` | 56 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `zwlr_virtual_pointer_v1.destroy.retire_pointer` | 55 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `zwlr_virtual_pointer_v1.frame.close_group` | 199 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `zwlr_virtual_pointer_v1.motion.relative` | 106 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
 | `zwlr_virtual_pointer_v1.motion_absolute.in_range` | 193 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
@@ -699,21 +699,21 @@ can expose identities that lack evidence even in those legacy rules.
 | `zwp_pointer_constraints_v1.lock_pointer.request` | 22 | 0 | 0 · [generated/pointer-constraints/control-constraint-after-pointer-capability-loss.wlfz](generated/pointer-constraints/control-constraint-after-pointer-capability-loss.wlfz) |
 | `zwp_pointer_constraints_v1.surface_commit.apply_pending` | 5 | 0 | 0 · [generated/pointer-constraints/control-manager-destroy-keeps-child.wlfz](generated/pointer-constraints/control-manager-destroy-keeps-child.wlfz) |
 | `zwp_pointer_constraints_v1.update.ended_constraint` | 0 | 0 | 0 |
-| `zwp_pointer_gesture_hold_v1.begin.start` | 0 | 0 | 0 |
-| `zwp_pointer_gesture_hold_v1.destroy.retire` | 3 | 0 | 0 · [generated/pointer-gestures/zwp_pointer_gesture_hold_v1.destroy.retire.wlfz](generated/pointer-gestures/zwp_pointer_gesture_hold_v1.destroy.retire.wlfz) |
-| `zwp_pointer_gesture_hold_v1.end.finish` | 0 | 0 | 0 |
-| `zwp_pointer_gesture_pinch_v1.begin.start` | 0 | 0 | 0 |
-| `zwp_pointer_gesture_pinch_v1.destroy.retire` | 4 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
-| `zwp_pointer_gesture_pinch_v1.end.finish` | 0 | 0 | 0 |
-| `zwp_pointer_gesture_pinch_v1.update.active` | 0 | 0 | 0 |
-| `zwp_pointer_gesture_swipe_v1.begin.start` | 0 | 0 | 0 |
+| `zwp_pointer_gesture_hold_v1.begin.start` | 1 | 0 | 0 · [generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz](generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz) |
+| `zwp_pointer_gesture_hold_v1.destroy.retire` | 4 | 0 | 0 · [generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz](generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz) |
+| `zwp_pointer_gesture_hold_v1.end.finish` | 1 | 0 | 0 · [generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz](generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz) |
+| `zwp_pointer_gesture_pinch_v1.begin.start` | 2 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
+| `zwp_pointer_gesture_pinch_v1.destroy.retire` | 5 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
+| `zwp_pointer_gesture_pinch_v1.end.finish` | 2 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
+| `zwp_pointer_gesture_pinch_v1.update.active` | 2 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
+| `zwp_pointer_gesture_swipe_v1.begin.start` | 4 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
 | `zwp_pointer_gesture_swipe_v1.destroy.retire` | 6 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
-| `zwp_pointer_gesture_swipe_v1.end.finish` | 0 | 0 | 0 |
-| `zwp_pointer_gesture_swipe_v1.update.active` | 0 | 0 | 0 |
-| `zwp_pointer_gestures_v1.bind.manager` | 32 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
-| `zwp_pointer_gestures_v1.get_hold_gesture.create` | 3 | 0 | 0 · [generated/pointer-gestures/zwp_pointer_gesture_hold_v1.destroy.retire.wlfz](generated/pointer-gestures/zwp_pointer_gesture_hold_v1.destroy.retire.wlfz) |
-| `zwp_pointer_gestures_v1.get_pinch_gesture.create` | 5 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
-| `zwp_pointer_gestures_v1.get_swipe_gesture.create` | 6 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
+| `zwp_pointer_gesture_swipe_v1.end.finish` | 3 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
+| `zwp_pointer_gesture_swipe_v1.update.active` | 1 | 0 | 0 · [generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz](generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz) |
+| `zwp_pointer_gestures_v1.bind.manager` | 33 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
+| `zwp_pointer_gestures_v1.get_hold_gesture.create` | 4 | 0 | 0 · [generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz](generated/pointer-gestures/gestures-swipe-pinch-hold.wlfz) |
+| `zwp_pointer_gestures_v1.get_pinch_gesture.create` | 6 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
+| `zwp_pointer_gestures_v1.get_swipe_gesture.create` | 7 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
 | `zwp_pointer_gestures_v1.release.retain_children` | 9 | 0 | 0 · [generated/pointer-gestures/control-new-kind-after-end.wlfz](generated/pointer-gestures/control-new-kind-after-end.wlfz) |
 | `zwp_primary_selection_device_manager_v1.bind.manager` | 70 | 0 | 0 · [generated/primary-selection/gap-cancelled-source.wlfz](generated/primary-selection/gap-cancelled-source.wlfz) |
 | `zwp_primary_selection_device_manager_v1.create_source.create` | 28 | 0 | 0 · [generated/primary-selection/gap-cancelled-source.wlfz](generated/primary-selection/gap-cancelled-source.wlfz) |
@@ -743,84 +743,84 @@ can expose identities that lack evidence even in those legacy rules.
 | `zwp_relative_pointer_manager_v1.get_relative_pointer.create` | 5 | 0 | 0 · [generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz](generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz) |
 | `zwp_relative_pointer_v1.destroy.retire` | 5 | 0 | 0 · [generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz](generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz) |
 | `zwp_relative_pointer_v1.relative_motion.seat_focus` | 3 | 0 | 0 · [generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz](generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz) |
-| `zwp_tablet_manager_v2.bind` | 257 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
-| `zwp_tablet_manager_v2.destroy.retire` | 17 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
-| `zwp_tablet_manager_v2.get_tablet_seat.create` | 223 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_manager_v2.bind` | 261 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_manager_v2.destroy.retire` | 16 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_manager_v2.get_tablet_seat.create` | 227 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
 | `zwp_tablet_pad_dial_v2.destroy.retire` | 0 | 0 | 0 |
 | `zwp_tablet_pad_dial_v2.event/delta.record_value` | 0 | 0 | 0 |
 | `zwp_tablet_pad_dial_v2.event/frame.close_frame` | 0 | 0 | 0 |
 | `zwp_tablet_pad_dial_v2.set_feedback.current` | 0 | 0 | 0 |
 | `zwp_tablet_pad_dial_v2.set_feedback.stale` | 0 | 0 | 0 |
-| `zwp_tablet_pad_group_v2.destroy.retire` | 0 | 0 | 0 |
-| `zwp_tablet_pad_group_v2.event/buttons.advertise_membership` | 0 | 0 | 0 |
+| `zwp_tablet_pad_group_v2.destroy.retire` | 2 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_group_v2.event/buttons.advertise_membership` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
 | `zwp_tablet_pad_group_v2.event/dial.initial_axis` | 0 | 0 | 0 |
-| `zwp_tablet_pad_group_v2.event/done.complete` | 0 | 0 | 0 |
-| `zwp_tablet_pad_group_v2.event/mode_switch.activate` | 0 | 0 | 0 |
-| `zwp_tablet_pad_group_v2.event/modes.initial_count` | 0 | 0 | 0 |
-| `zwp_tablet_pad_group_v2.event/ring.initial_axis` | 0 | 0 | 0 |
-| `zwp_tablet_pad_group_v2.event/strip.initial_axis` | 0 | 0 | 0 |
-| `zwp_tablet_pad_ring_v2.destroy.retire` | 0 | 0 | 0 |
-| `zwp_tablet_pad_ring_v2.event/angle.record_value` | 0 | 0 | 0 |
-| `zwp_tablet_pad_ring_v2.event/source.close_frame` | 0 | 0 | 0 |
-| `zwp_tablet_pad_ring_v2.event/source.start_frame` | 0 | 0 | 0 |
-| `zwp_tablet_pad_ring_v2.event/stop.end_interaction` | 0 | 0 | 0 |
-| `zwp_tablet_pad_ring_v2.set_feedback.current` | 0 | 0 | 0 |
-| `zwp_tablet_pad_ring_v2.set_feedback.stale` | 0 | 0 | 0 |
-| `zwp_tablet_pad_strip_v2.destroy.retire` | 0 | 0 | 0 |
-| `zwp_tablet_pad_strip_v2.event/position.record_value` | 0 | 0 | 0 |
-| `zwp_tablet_pad_strip_v2.event/source.close_frame` | 0 | 0 | 0 |
-| `zwp_tablet_pad_strip_v2.event/source.start_frame` | 0 | 0 | 0 |
-| `zwp_tablet_pad_strip_v2.event/stop.end_interaction` | 0 | 0 | 0 |
-| `zwp_tablet_pad_strip_v2.set_feedback.current` | 0 | 0 | 0 |
-| `zwp_tablet_pad_strip_v2.set_feedback.stale` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.description.complete` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.destroy.retire` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.event/button.state` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.event/buttons.initial_count` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.event/enter.focus` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.event/group.initial_group` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.event/leave.unfocus` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.event/path.initial_path` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.event/removed.retire_device` | 0 | 0 | 0 |
-| `zwp_tablet_pad_v2.set_feedback.optional_display` | 0 | 0 | 0 |
-| `zwp_tablet_seat_v2.destroy.retire` | 20 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
-| `zwp_tablet_seat_v2.event/pad_added.allocate` | 0 | 0 | 0 |
-| `zwp_tablet_seat_v2.event/tablet_added.allocate` | 0 | 0 | 0 |
-| `zwp_tablet_seat_v2.event/tool_added.allocate` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.description.frame` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.destroy.retire` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/button.record_state` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/capability.one_per_capability` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/capability.use_distance` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/capability.use_pressure` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/capability.use_rotation` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/capability.use_slider` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/capability.use_tilt` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/capability.use_wheel` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/done.complete` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/down.contact` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/hardware_id_wacom.hardware_id` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/hardware_serial.hardware_serial` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/motion.coordinates` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/proximity_in.focus` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/proximity_out.unfocus` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/removed.proximity_out_first` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/type.tool_type` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.event/up.end_contact` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.set_cursor.inactive` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.set_cursor.replace` | 0 | 0 | 0 |
+| `zwp_tablet_pad_group_v2.event/done.complete` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_group_v2.event/mode_switch.activate` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_group_v2.event/modes.initial_count` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_group_v2.event/ring.initial_axis` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_group_v2.event/strip.initial_axis` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_ring_v2.destroy.retire` | 2 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_ring_v2.event/angle.record_value` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_ring_v2.event/source.close_frame` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_ring_v2.event/source.start_frame` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_ring_v2.event/stop.end_interaction` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_ring_v2.set_feedback.current` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_ring_v2.set_feedback.stale` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_strip_v2.destroy.retire` | 2 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_strip_v2.event/position.record_value` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_strip_v2.event/source.close_frame` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_strip_v2.event/source.start_frame` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_strip_v2.event/stop.end_interaction` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_strip_v2.set_feedback.current` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_strip_v2.set_feedback.stale` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_v2.description.complete` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_v2.destroy.retire` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_v2.event/button.state` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_v2.event/buttons.initial_count` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_v2.event/enter.focus` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_v2.event/group.initial_group` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_v2.event/leave.unfocus` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_pad_v2.event/path.initial_path` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_v2.event/removed.retire_device` | 2 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_pad_v2.set_feedback.optional_display` | 1 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_seat_v2.destroy.retire` | 19 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_seat_v2.event/pad_added.allocate` | 3 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
+| `zwp_tablet_seat_v2.event/tablet_added.allocate` | 13 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_seat_v2.event/tool_added.allocate` | 10 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.description.frame` | 9 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.destroy.retire` | 5 | 0 | 0 · [generated/tablet-v2/pad-focus-axes-mode.wlfz](generated/tablet-v2/pad-focus-axes-mode.wlfz) |
+| `zwp_tablet_tool_v2.event/button.record_state` | 1 | 0 | 0 · [generated/tablet-v2/tool-contact-axes.wlfz](generated/tablet-v2/tool-contact-axes.wlfz) |
+| `zwp_tablet_tool_v2.event/capability.one_per_capability` | 10 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/capability.use_distance` | 1 | 0 | 0 · [generated/tablet-v2/tool-contact-axes.wlfz](generated/tablet-v2/tool-contact-axes.wlfz) |
+| `zwp_tablet_tool_v2.event/capability.use_pressure` | 1 | 0 | 0 · [generated/tablet-v2/tool-contact-axes.wlfz](generated/tablet-v2/tool-contact-axes.wlfz) |
+| `zwp_tablet_tool_v2.event/capability.use_rotation` | 1 | 0 | 0 · [generated/tablet-v2/tool-axes-airbrush-lens.wlfz](generated/tablet-v2/tool-axes-airbrush-lens.wlfz) |
+| `zwp_tablet_tool_v2.event/capability.use_slider` | 1 | 0 | 0 · [generated/tablet-v2/tool-axes-airbrush-lens.wlfz](generated/tablet-v2/tool-axes-airbrush-lens.wlfz) |
+| `zwp_tablet_tool_v2.event/capability.use_tilt` | 1 | 0 | 0 · [generated/tablet-v2/tool-contact-axes.wlfz](generated/tablet-v2/tool-contact-axes.wlfz) |
+| `zwp_tablet_tool_v2.event/capability.use_wheel` | 1 | 0 | 0 · [generated/tablet-v2/tool-axes-airbrush-lens.wlfz](generated/tablet-v2/tool-axes-airbrush-lens.wlfz) |
+| `zwp_tablet_tool_v2.event/done.complete` | 10 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/down.contact` | 1 | 0 | 0 · [generated/tablet-v2/tool-contact-axes.wlfz](generated/tablet-v2/tool-contact-axes.wlfz) |
+| `zwp_tablet_tool_v2.event/hardware_id_wacom.hardware_id` | 10 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/hardware_serial.hardware_serial` | 10 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/motion.coordinates` | 9 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/proximity_in.focus` | 9 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/proximity_out.unfocus` | 7 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/removed.proximity_out_first` | 3 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/type.tool_type` | 10 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_tool_v2.event/up.end_contact` | 1 | 0 | 0 · [generated/tablet-v2/tool-contact-axes.wlfz](generated/tablet-v2/tool-contact-axes.wlfz) |
+| `zwp_tablet_tool_v2.set_cursor.inactive` | 1 | 0 | 0 · [generated/tablet-v2/tool-cursor-hotspot.wlfz](generated/tablet-v2/tool-cursor-hotspot.wlfz) |
+| `zwp_tablet_tool_v2.set_cursor.replace` | 4 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
 | `zwp_tablet_tool_v2.set_cursor.role` | 0 | 0 | 0 |
 | `zwp_tablet_tool_v2.set_cursor.serial_source` | 0 | 0 | 0 |
 | `zwp_tablet_tool_v2.set_cursor.shared_cursor` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.wl_surface.attach.defer_hotspot` | 0 | 0 | 0 |
-| `zwp_tablet_tool_v2.wl_surface.commit.apply_hotspot` | 0 | 0 | 0 |
-| `zwp_tablet_v2.destroy.retire` | 0 | 0 | 0 |
+| `zwp_tablet_tool_v2.wl_surface.attach.defer_hotspot` | 1 | 0 | 0 · [generated/tablet-v2/tool-cursor-hotspot.wlfz](generated/tablet-v2/tool-cursor-hotspot.wlfz) |
+| `zwp_tablet_tool_v2.wl_surface.commit.apply_hotspot` | 1 | 0 | 0 · [generated/tablet-v2/tool-cursor-hotspot.wlfz](generated/tablet-v2/tool-cursor-hotspot.wlfz) |
+| `zwp_tablet_v2.destroy.retire` | 8 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
 | `zwp_tablet_v2.event/bustype.initial_description` | 0 | 0 | 0 |
-| `zwp_tablet_v2.event/done.complete` | 0 | 0 | 0 |
-| `zwp_tablet_v2.event/id.initial_description` | 0 | 0 | 0 |
-| `zwp_tablet_v2.event/name.initial_description` | 0 | 0 | 0 |
-| `zwp_tablet_v2.event/path.initial_description` | 0 | 0 | 0 |
-| `zwp_tablet_v2.event/removed.retire_device` | 0 | 0 | 0 |
+| `zwp_tablet_v2.event/done.complete` | 13 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_v2.event/id.initial_description` | 13 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_v2.event/name.initial_description` | 13 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_v2.event/path.initial_description` | 13 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_v2.event/removed.retire_device` | 8 | 0 | 0 · [generated/tablet-v2/gap-pad-removal-dials.wlfz](generated/tablet-v2/gap-pad-removal-dials.wlfz) |
 | `zwp_text_input_manager_v3.destroy.retire_manager` | 3 | 0 | 0 · [generated/text-input/focus-edit-disable.wlfz](generated/text-input/focus-edit-disable.wlfz) |
 | `zwp_text_input_manager_v3.get_text_input.construct` | 133 | 0 | 0 · [generated/text-input/focus-edit-disable.wlfz](generated/text-input/focus-edit-disable.wlfz) |
 | `zwp_text_input_v3.commit.apply_state` | 90 | 0 | 0 · [generated/text-input/focus-edit-disable.wlfz](generated/text-input/focus-edit-disable.wlfz) |

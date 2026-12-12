@@ -5,7 +5,7 @@ The seat inventory rose from 29 of 44 clauses with full evidence to 32 of
 checker returned six consistent connections. It reached and corroborated
 the targeted clauses through checked request or event transitions. The
 controls release their owned resources, complete a sync and disconnect.
-The touch environment command failed before a touch device could be created.
+The touch programs were first recorded against a build without the test-only `synth` command, where the touch device was never created; they are now recorded against `builds/master-synth`, which has it.
 [Recording summaries](../../runs/phase4/seat/record.tsv) ·
 [Combined replay](../../runs/phase4/seat/replay.tsv)
 
@@ -16,7 +16,8 @@ The touch environment command failed before a touch device could be created.
 | [`wl_pointer.release.destroy`](wl_pointer.release.destroy.wlfz) | A virtual pointer established seat capability. The client released the pointer proxy at op 7 and completed a sync at op 8. [Recording](../../runs/phase4/seat/generated/seat/wl_pointer.release.destroy/repro.log) |
 | [Fresh cursor role control](cursor-fresh-role-control.wlfz) | `set_cursor` used the latest observed enter serial on a fresh surface at op 26 and completed a sync at op 27. A later request cleared the cursor before surface destruction. [Recording](../../runs/phase4/seat/generated/seat/cursor-fresh-role-control/repro.log) |
 | [Retained seat release](gap-seat-release-after-removal.wlfz) | The transient seat's global removal arrived at op 7. Release of its retained seat binding completed through the op 10 sync. This also covers `wl_registry.global_remove.transient_seat_inert`. [Recording](../../runs/phase4/seat/generated/seat/gap-seat-release-after-removal/repro.log) |
-| [Touch environment](environment-touch.wlfz) | The initial capability mask was 0, and the recorder marked `synth add touch` at op 3 as failed. [Recording](../../runs/phase4/seat/generated/seat/environment-touch/result.json) |
+| [Touch environment](environment-touch.wlfz) | Recorded against `builds/master-synth`: `synth add touch` at op 3 adds touch to the capability mask (4). [Recording](../../runs/phase4/s5/final/generated/seat/environment-touch/result.json) |
+| [Touch contacts](touch-down-motion-up-cancel.wlfz) | Over a focused layer surface, contact 0 goes down, moves and lifts, each in its own frame; contact 1 goes down and is cancelled; the touch proxy is released. [Recording](../../runs/phase4/s5/final/generated/seat/touch-down-motion-up-cancel/result.json) |
 
 ## Remaining clauses
 
@@ -24,7 +25,7 @@ The touch environment command failed before a touch device could be created.
 | --- | --- |
 | `wl_keyboard.key.repeat` | The runtime advertises `wl_seat` version 9. The repeated keyboard state first appears at version 10. [Registry](../../runs/phase3-registry.tsv) · [XML](../../../../protocols/wayland/wayland.xml#L2658) |
 | `wl_pointer.warp.mark_frame` | The warp event first appears at version 11. [XML](../../../../protocols/wayland/wayland.xml#L2557) |
-| `wl_touch.cancel.release_contacts`, `wl_touch.down.allocate_contact`, `wl_touch.frame.nonempty`, `wl_touch.motion.require_contact`, `wl_touch.orientation.require_contact`, `wl_touch.release.destroy`, `wl_touch.shape.require_contact`, `wl_touch.up.release_contact` | A touch-capable seat is needed to allocate the touch stream. The attempted touch setup failed, and the archive's touch-drag control also failed to establish touch capability. Shape and orientation further depend on the input source producing their metadata. [Archive](../../runs/data-device-review/targeted/data-device/touch-drag/result.json) · [XML](../../../../protocols/wayland/wayland.xml#L2076) |
+| `wl_touch.orientation.require_contact`, `wl_touch.shape.require_contact` | The synthetic touch device sends no shape or orientation, so these events never arrive. The other six `wl_touch` clauses are covered by the touch contacts program. [XML](../../../../protocols/wayland/wayland.xml#L2076) |
 | `wl_pointer.set_cursor.role` | The new cursor program exercises ordinary role assignment. The role rejection and the competing stale-serial interpretation remain outside these positive controls. The recorded overlap and its reachable model path are already documented. [Gap](../../gaps/seat.md#cursor-role-and-enter-serial) |
 | `wl_seat.get_device.removed_global` | A retained binding supports release after removal. The model leaves the constructor's new ID disposition open. The new run covers release; the typed constructor witness reaches the named gap. [Gap](../../gaps/seat.md#constructor-after-a-seat-global-is-removed) |
 

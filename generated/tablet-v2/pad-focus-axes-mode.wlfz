@@ -1,0 +1,139 @@
+# wlfz v1
+# A pad pairs with a tablet when a pen enters proximity, then a second toplevel
+# takes keyboard focus: focus,
+# a button, ring and strip interaction frames, a mode switch, feedback with
+# the current and a stale serial, and leave when the second toplevel goes away. The pad is removed before
+# the first toplevel is destroyed: a leave naming a surface the client has
+# already destroyed reaches the client as a null object.
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_tablet_manager_v2 1
+req manager.get_tablet_seat new:tablets o:seat
+roundtrip c0
+bind c0 compositor wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 2
+roundtrip c0
+ctl "synth add tablet"
+roundtrip c0
+name tablet o:$ev:tablets.tablet_added.0
+ctl "synth add pad"
+roundtrip c0
+name pad o:$ev:tablets.pad_added.0
+name group o:$ev:pad.group.0
+name ring o:$ev:group.ring.0
+name strip o:$ev:group.strip.0
+req compositor.create_surface new:window
+roundtrip c0
+req wm.get_xdg_surface new:base o:window
+roundtrip c0
+req base.get_toplevel new:top
+roundtrip c0
+req window.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+roundtrip c0
+req shm.create_pool new:pool h:shm:240000:80 i:240000
+roundtrip c0
+req pool.create_buffer new:buffer i:0 i:300 i:200 i:1200 u:1
+roundtrip c0
+req window.attach o:buffer i:0 i:0
+roundtrip c0
+req window.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+roundtrip c0
+req window.attach o:buffer i:0 i:0
+roundtrip c0
+req window.commit
+roundtrip c0
+ctl "synth tablet pen in 100 100"
+roundtrip c0
+name pen o:$ev:tablets.tool_added.0
+ctl "synth tablet pen out"
+roundtrip c0
+req compositor.create_surface new:window2
+roundtrip c0
+req wm.get_xdg_surface new:base2 o:window2
+roundtrip c0
+req base2.get_toplevel new:top2
+roundtrip c0
+req window2.commit
+roundtrip c0
+req base2.ack_configure u:$ev!:base2.configure.0
+roundtrip c0
+req window2.attach o:buffer i:0 i:0
+roundtrip c0
+req window2.commit
+roundtrip c0
+req base2.ack_configure u:$ev!:base2.configure.0
+roundtrip c0
+req window2.attach o:buffer i:0 i:0
+roundtrip c0
+req window2.commit
+roundtrip c0
+ctl "synth pad button 3 press"
+roundtrip c0
+ctl "synth pad button 3 release"
+roundtrip c0
+ctl "synth pad ring 0 90"
+roundtrip c0
+ctl "synth pad ring 0 -1"
+roundtrip c0
+ctl "synth pad strip 0 0.5"
+roundtrip c0
+ctl "synth pad strip 0 -1"
+roundtrip c0
+ctl "synth pad mode 1"
+roundtrip c0
+req ring.set_feedback s:zoom u:$ev:group.mode_switch.1
+roundtrip c0
+req strip.set_feedback s:scroll u:$ev:group.mode_switch.1
+roundtrip c0
+req pad.set_feedback u:3 s:undo u:$ev:group.mode_switch.1
+roundtrip c0
+req ring.set_feedback s:stale u:0
+roundtrip c0
+req strip.set_feedback s:stale u:0
+roundtrip c0
+req top2.destroy
+roundtrip c0
+req base2.destroy
+roundtrip c0
+req window2.destroy
+roundtrip c0
+req pen.destroy
+roundtrip c0
+req ring.destroy
+roundtrip c0
+req strip.destroy
+roundtrip c0
+req group.destroy
+roundtrip c0
+req pad.destroy
+roundtrip c0
+ctl "synth remove pad"
+roundtrip c0
+ctl "synth remove tablet"
+roundtrip c0
+req top.destroy
+roundtrip c0
+req base.destroy
+roundtrip c0
+req window.destroy
+roundtrip c0
+req tablet.destroy
+roundtrip c0
+req buffer.destroy
+roundtrip c0
+req pool.destroy
+roundtrip c0
+req wm.destroy
+roundtrip c0
+req tablets.destroy
+roundtrip c0
+req manager.destroy
+roundtrip c0
+req seat.release
+roundtrip c0
+disconnect c0

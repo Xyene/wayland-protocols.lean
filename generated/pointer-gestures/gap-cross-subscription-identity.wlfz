@@ -9,6 +9,7 @@ req seat.get_pointer new:pointer
 bind c0 compositor wl_compositor 6
 bind c0 layers zwlr_layer_shell_v1 5
 bind c0 shm wl_shm 1
+roundtrip c0
 req compositor.create_surface new:surface
 req layers.get_layer_surface new:layer o:surface o:null u:2 s:gesture-probe
 req layer.set_size u:100 u:100
