@@ -62,3 +62,7 @@ operations, protocol errors, or new divergences.
 
 - `shm.resizeExtentUnknown`: `ShmBufferReplay` decodes every resize as both `canMap` true and false. For a growing resize the true branch accepts, so the gap is named only when sway rejects a growth. [wl_shm_pool.resize.unmapped_extent](wl_shm_pool.resize.unmapped_extent.wlfz) grows a 4096-byte file's pool to 65536, sway accepts it, and the replay is consistent. The program format's fd kinds are `shm`, `keymap`, `pipe_w`, `pipe_w_slow`, `listen_sock` and `closed`. None maps at create and then fails on growth.
 - `shm.resizeFaultPrecedence`: shadowed. For a non-growing size the `canMap = true` branch yields `shm.nonGrowingResize`, and the verdict names that partial. [wl_shm_pool.resize.non_growing](wl_shm_pool.resize.non_growing.wlfz) reaches this op: sway sends `wl_shm_pool` error 1 and replay reports `shm.nonGrowingResize`.
+- `shm.destroyedPendingBuffer` (clause `wl_surface.commit.destroyed_pending_buffer`): no
+  program. The XML leaves the commit of a destroyed pending buffer unspecified, so a test
+  could only reach the gap. Such a program would also make the session depend on
+  compositor-chosen behaviour for every later commit.

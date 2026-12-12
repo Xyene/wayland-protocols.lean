@@ -245,3 +245,16 @@ existing gap entries:
   An enter serial is sent with the toplevel as icon. The compositor
   raises `wl_surface` error 0 at op 70. The replay names
   `dataDevice.dragRoleAndGrab`.
+
+### Implicit grab cleared on leave (model)
+
+The replay's input projection ended a seat's pointer grab on `wl_pointer.leave`.
+A successful `start_drag` sends that leave to the origin in the same roundtrip,
+so a schedule that delivers it before `start_drag` is processed left no active
+grab. Every drag program then stopped at `dataDevice.invalidGrab` on the
+`start_drag`. A leave releases no button, so the grab now persists until the
+next pointer enter. After the fix
+`wl_data_offer.set_actions.ask_outside_source_mask` diverges at its target
+(`data-device/ask-resolution-outside-source-actions`), and a prefix ending
+before op 82 replays consistent. Key: `data-device/model-grab-cleared-on-leave`.
+[Projection](../model/Wayland/Replay.lean)

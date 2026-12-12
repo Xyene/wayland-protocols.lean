@@ -18,3 +18,10 @@ That is the deviation `viewporter/indivisible-buffer-no-invalid-size`.
   `toplevelRoleMismatch`. The others are Seat cursor and DataDevice drag icon (both
   `roleConflicts`), TextInput and SessionLock (`roles … isSome`) and Core `foreignRole`.
   `acceptedDecision_guards` states the invariant.
+- `core.eventWithoutLiveRecipient`: a framework backstop in `Core.checkDecision`. It fires
+  only when a protocol rule accepts a request and emits an event to an object that is
+  no longer live. No client session can cause it unless some rule is wrong, and no
+  replay has reached it.
+- `core.sharedRuleOwnershipOverlap`: a composition backstop in `Replay.lean`. It fires
+  only when two composed protocols both claim the same core request. The composed rule
+  sets partition core requests, so no client session reaches it.

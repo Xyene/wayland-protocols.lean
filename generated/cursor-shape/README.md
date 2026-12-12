@@ -42,7 +42,7 @@ Recordings and replay: `runs/phase4/cursor-shape/s4g/`.
 | --- | --- | --- | --- |
 | [gap-inactive-constructor-source.wlfz](gap-inactive-constructor-source.wlfz) | `cursorShape.inactiveConstructorSource` | 13 | `get_pointer` for a `wl_pointer` after the seat dropped to `capabilities(0)` (the only virtual pointer was destroyed). Accepted; a later `set_shape` on the device is accepted silently. |
 | [gap-invalid-and-stale.wlfz](gap-invalid-and-stale.wlfz) | `cursorShape.invalidAndStale` | 44 | `set_shape` with a serial that is not the latest `wl_pointer.enter` serial and shape 9999. Device error `invalid_shape` (1, "Invalid shape 9999"): shape validation precedes the serial check. |
-| [gap-latest-serial-unobserved.wlfz](gap-latest-serial-unobserved.wlfz) | `cursorShape.latestSerialUnobserved` | 14 | A virtual pointer on c1 gives the seat a pointer; c0's `wl_pointer` never got `enter`; `set_shape(1, default)`. Ignored silently (no error, no event). |
+| [gap-latest-serial-unobserved.wlfz](gap-latest-serial-unobserved.wlfz) | `cursorShape.latestSerialUnobserved` | 14 | A virtual pointer on c1 gives the seat a pointer; c0's `wl_pointer` never got `enter`; `set_shape(1, default)`. Ignored silently (no error, no event). The model now credits `set_shape.ignore_serial` here, so the replay is consistent. |
 | [gap-source-activity-unknown.wlfz](gap-source-activity-unknown.wlfz) | `cursorShape.sourceActivityUnknown` | 16 | The client releases its `wl_pointer`, then calls `set_shape(1, default)` on the device made for it. Accepted silently (no error). |
 
 

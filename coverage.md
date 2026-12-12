@@ -1,7 +1,7 @@
 # Recorded protocol coverage
 
-The sweep replayed 5,000 inputs. It found 6,531
-consistent, 97 divergent and 10,836
+The sweep replayed 5,000 inputs. It found 6,534
+consistent, 98 divergent and 10,832
 inconclusive connection prefixes.
 
 A covered row has a processed request in at least one retained explanation
@@ -193,26 +193,26 @@ can expose identities that lack evidence even in those legacy rules.
 | `wl_data_device.set_selection.unset` | 10 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
 | `wl_data_device.start_drag.invalid_grab` | 0 | 0 | 0 |
 | `wl_data_device.start_drag.role` | 0 | 0 | 0 |
-| `wl_data_device.start_drag.start` | 10 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
-| `wl_data_device_manager.create_data_source.create` | 51 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
+| `wl_data_device.start_drag.start` | 14 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
+| `wl_data_device_manager.create_data_source.create` | 55 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
 | `wl_data_device_manager.get_data_device.create` | 79 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
 | `wl_data_device_manager.release.destroy` | 0 | 0 | 0 |
-| `wl_data_offer.accept.record` | 6 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
-| `wl_data_offer.destroy.destroy` | 10 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
-| `wl_data_offer.finish.complete` | 2 | 0 | 0 · [generated/data-device/wl_data_offer.finish.complete.wlfz](generated/data-device/wl_data_offer.finish.complete.wlfz) |
+| `wl_data_offer.accept.record` | 9 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
+| `wl_data_offer.destroy.destroy` | 11 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
+| `wl_data_offer.finish.complete` | 4 | 0 | 0 · [generated/data-device/wl_data_offer.finish.complete.wlfz](generated/data-device/wl_data_offer.finish.complete.wlfz) |
 | `wl_data_offer.finish.invalid_finish` | 1 | 0 | 0 · [targeted/data-device/selection-finish.wlfz](targeted/data-device/selection-finish.wlfz) |
 | `wl_data_offer.finish.requests_after_finish` | 0 | 0 | 0 |
 | `wl_data_offer.finish.untimely` | 0 | 0 | 0 |
-| `wl_data_offer.receive.transfer` | 4 | 0 | 0 · [generated/data-device/clipboard-focus-and-transfer.wlfz](generated/data-device/clipboard-focus-and-transfer.wlfz) |
+| `wl_data_offer.receive.transfer` | 5 | 0 | 0 · [generated/data-device/clipboard-focus-and-transfer.wlfz](generated/data-device/clipboard-focus-and-transfer.wlfz) |
 | `wl_data_offer.set_actions.ask_outside_source_mask` | 0 | 0 | 0 |
 | `wl_data_offer.set_actions.invalid_action` | 1 | 1 | 0 · [generated/data-device/wl_data_offer.set_actions.invalid_action.wlfz](generated/data-device/wl_data_offer.set_actions.invalid_action.wlfz) |
 | `wl_data_offer.set_actions.invalid_action_mask` | 1 | 1 | 0 · [generated/data-device/wl_data_offer.set_actions.invalid_action_mask.wlfz](generated/data-device/wl_data_offer.set_actions.invalid_action_mask.wlfz) |
 | `wl_data_offer.set_actions.invalid_offer` | 1 | 2 | 0 · [targeted/data-device/selection-set-actions.wlfz](targeted/data-device/selection-set-actions.wlfz) |
-| `wl_data_offer.set_actions.negotiate` | 6 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
-| `wl_data_source.destroy.cancel` | 11 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
-| `wl_data_source.offer.advertise` | 48 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
+| `wl_data_offer.set_actions.negotiate` | 9 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
+| `wl_data_source.destroy.cancel` | 12 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
+| `wl_data_source.offer.advertise` | 52 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
 | `wl_data_source.set_actions.invalid_action_mask` | 5 | 0 | 0 · [programs-all/02449.wlfz](programs-all/02449.wlfz) |
-| `wl_data_source.set_actions.record` | 18 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
+| `wl_data_source.set_actions.record` | 22 | 0 | 0 · [generated/data-device/ask-finish-preferred-action.wlfz](generated/data-device/ask-finish-preferred-action.wlfz) |
 | `wl_data_source.set_actions.timing` | 0 | 3 | 0 |
 | `wl_display.get_registry.create` | 22 | 0 | 0 · [generated/fixes/control-registry-id-reuse.wlfz](generated/fixes/control-registry-id-reuse.wlfz) |
 | `wl_fixes.ack_global_remove.acknowledge` | 0 | 0 | 0 |
@@ -231,7 +231,7 @@ can expose identities that lack evidence even in those legacy rules.
 | `wl_keyboard.key.repeat_info_precedes_press` | 58 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
 | `wl_keyboard.key.require_focus` | 58 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
 | `wl_keyboard.leave.clear_focus` | 62 | 0 | 0 · [generated/data-device/clipboard-focus-and-transfer.wlfz](generated/data-device/clipboard-focus-and-transfer.wlfz) |
-| `wl_keyboard.release.destroy` | 28 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
+| `wl_keyboard.release.destroy` | 29 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
 | `wl_keyboard.repeat_info.nonnegative` | 250 | 0 | 0 · [generated/data-device/clipboard-clear-version-two.wlfz](generated/data-device/clipboard-clear-version-two.wlfz) |
 | `wl_output.bind.create` | 492 | 0 | 0 · [generated/export-dmabuf/control-cancel-after-manager-destroy.wlfz](generated/export-dmabuf/control-cancel-after-manager-destroy.wlfz) |
 | `wl_output.description.stage` | 430 | 0 | 0 · [generated/export-dmabuf/control-cancel-after-manager-destroy.wlfz](generated/export-dmabuf/control-cancel-after-manager-destroy.wlfz) |
@@ -250,7 +250,7 @@ can expose identities that lack evidence even in those legacy rules.
 | `wl_pointer.enter.assign_focus` | 181 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `wl_pointer.frame.close_axes` | 181 | 0 | 0 · [generated/cursor-shape/gap-invalid-and-stale.wlfz](generated/cursor-shape/gap-invalid-and-stale.wlfz) |
 | `wl_pointer.leave.clear_focus` | 111 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz) |
-| `wl_pointer.release.destroy` | 43 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wl_pointer.release.destroy` | 44 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wl_pointer.set_cursor.assign` | 32 | 0 | 0 · [generated/seat/cursor-fresh-role-control.wlfz](generated/seat/cursor-fresh-role-control.wlfz) |
 | `wl_pointer.set_cursor.ignore_serial` | 19 | 0 | 0 · [programs-all/00481.wlfz](programs-all/00481.wlfz) |
 | `wl_pointer.set_cursor.role` | 0 | 0 | 0 |
@@ -273,11 +273,11 @@ can expose identities that lack evidence even in those legacy rules.
 | `wl_seat.name.global_identity` | 1362 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wl_seat.name.once` | 1362 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wl_seat.release.destroy` | 117 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
-| `wl_shm.bind.resource` | 2122 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_shm.bind.resource` | 2125 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_shm.create_pool.create` | 1972 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_shm.create_pool.invalid_fd` | 8 | 31 | 0 · [programs-all/01386.wlfz](programs-all/01386.wlfz) |
 | `wl_shm.create_pool.invalid_size` | 30 | 31 | 0 · [programs-all/00005.wlfz](programs-all/00005.wlfz) |
-| `wl_shm.format.advertise` | 2197 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
+| `wl_shm.format.advertise` | 2200 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_shm.release.retire` | 17 | 0 | 0 · [generated/color-representation/control-advertised-formats.wlfz](generated/color-representation/control-advertised-formats.wlfz) |
 | `wl_shm_pool.create_buffer.create` | 1954 | 0 | 0 · [generated/alpha-modifier/control-opacity-on-xrgb.wlfz](generated/alpha-modifier/control-opacity-on-xrgb.wlfz) |
 | `wl_shm_pool.create_buffer.extent_unresolved` | 0 | 39 | 0 |
@@ -358,16 +358,16 @@ can expose identities that lack evidence even in those legacy rules.
 | `wp_content_type_v1.set_content_type.inert` | 1 | 0 | 0 · [generated/content-type/wp_content_type_v1.set_content_type.inert.wlfz](generated/content-type/wp_content_type_v1.set_content_type.inert.wlfz) |
 | `wp_content_type_v1.set_content_type.pending` | 16 | 0 | 0 · [generated/content-type/control-synchronized-content-hints.wlfz](generated/content-type/control-synchronized-content-hints.wlfz) |
 | `wp_content_type_v1.set_content_type.unlisted_type` | 0 | 0 | 0 |
-| `wp_cursor_shape_device_v1.destroy.retire` | 5 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
-| `wp_cursor_shape_device_v1.pointer_capability_removed.inert` | 3 | 0 | 0 · [programs-all/01691.wlfz](programs-all/01691.wlfz) |
-| `wp_cursor_shape_device_v1.set_shape.ignore_serial` | 1 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz) |
+| `wp_cursor_shape_device_v1.destroy.retire` | 8 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wp_cursor_shape_device_v1.pointer_capability_removed.inert` | 4 | 0 | 0 · [programs-all/01691.wlfz](programs-all/01691.wlfz) |
+| `wp_cursor_shape_device_v1.set_shape.ignore_serial` | 7 | 0 | 0 · [generated/cursor-shape/gap-latest-serial-unobserved.wlfz](generated/cursor-shape/gap-latest-serial-unobserved.wlfz) |
 | `wp_cursor_shape_device_v1.set_shape.inert` | 2 | 0 | 0 · [programs-all/01691.wlfz](programs-all/01691.wlfz) |
 | `wp_cursor_shape_device_v1.set_shape.invalid_shape` | 3 | 0 | 0 · [programs-all/01653.wlfz](programs-all/01653.wlfz) |
 | `wp_cursor_shape_device_v1.set_shape.replace` | 7 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.ignore_serial.wlfz) |
 | `wp_cursor_shape_device_v1.set_shape.unfocused` | 1 | 0 | 0 · [generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.unfocused.wlfz](generated/cursor-shape/wp_cursor_shape_device_v1.set_shape.unfocused.wlfz) |
 | `wp_cursor_shape_device_v1.tablet_removed.inert` | 0 | 0 | 0 |
 | `wp_cursor_shape_manager_v1.bind.manager` | 231 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
-| `wp_cursor_shape_manager_v1.destroy.retire` | 5 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
+| `wp_cursor_shape_manager_v1.destroy.retire` | 8 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wp_cursor_shape_manager_v1.get_pointer.create` | 24 | 0 | 0 · [generated/cursor-shape/control-source-proxy-teardown.wlfz](generated/cursor-shape/control-source-proxy-teardown.wlfz) |
 | `wp_cursor_shape_manager_v1.get_tablet_tool_v2.create` | 0 | 0 | 0 |
 | `wp_fractional_scale_manager_v1.destroy.keep_children` | 6 | 0 | 0 · [generated/fractional-scale/gap-orphan-event-lifetime.wlfz](generated/fractional-scale/gap-orphan-event-lifetime.wlfz) |
@@ -472,8 +472,8 @@ can expose identities that lack evidence even in those legacy rules.
 | `xdg_toplevel_tag_manager_v1.set_toplevel_tag.set` | 15 | 0 | 0 · [generated/toplevel-tag/gap-duplicate-tags.wlfz](generated/toplevel-tag/gap-duplicate-tags.wlfz) |
 | `xdg_wm_base.create_positioner.create` | 226 | 0 | 0 · [generated/layer-shell/zwlr_layer_surface_v1.get_popup.invalid_parent.wlfz](generated/layer-shell/zwlr_layer_surface_v1.get_popup.invalid_parent.wlfz) |
 | `xdg_wm_base.destroy.defunct_surfaces` | 0 | 0 | 2 |
-| `xdg_wm_base.get_xdg_surface.buffered_surface` | 17 | 4 | 0 · [programs-all/00416.wlfz](programs-all/00416.wlfz) |
-| `xdg_wm_base.get_xdg_surface.role` | 36 | 0 | 0 · [programs-all/00141.wlfz](programs-all/00141.wlfz) |
+| `xdg_wm_base.get_xdg_surface.buffered_surface` | 18 | 4 | 0 · [programs-all/00416.wlfz](programs-all/00416.wlfz) |
+| `xdg_wm_base.get_xdg_surface.role` | 37 | 0 | 0 · [programs-all/00141.wlfz](programs-all/00141.wlfz) |
 | `zwlr_export_dmabuf_frame_v1.cancel.before_ready` | 22 | 0 | 0 · [generated/export-dmabuf/control-cancel-after-manager-destroy.wlfz](generated/export-dmabuf/control-cancel-after-manager-destroy.wlfz) |
 | `zwlr_export_dmabuf_frame_v1.cancel.remember_permanent_failure` | 4 | 0 | 0 · [generated/export-dmabuf/gap-permanent-source-identity.wlfz](generated/export-dmabuf/gap-permanent-source-identity.wlfz) |
 | `zwlr_export_dmabuf_frame_v1.destroy.retire_frame` | 23 | 0 | 0 · [generated/export-dmabuf/control-cancel-after-manager-destroy.wlfz](generated/export-dmabuf/control-cancel-after-manager-destroy.wlfz) |
@@ -744,7 +744,7 @@ can expose identities that lack evidence even in those legacy rules.
 | `zwp_relative_pointer_v1.destroy.retire` | 5 | 0 | 0 · [generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz](generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz) |
 | `zwp_relative_pointer_v1.relative_motion.seat_focus` | 3 | 0 | 0 · [generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz](generated/pointer-constraints/zwp_locked_pointer_v1.locked.blocks_motion.wlfz) |
 | `zwp_tablet_manager_v2.bind` | 257 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
-| `zwp_tablet_manager_v2.destroy.retire` | 15 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_manager_v2.destroy.retire` | 17 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
 | `zwp_tablet_manager_v2.get_tablet_seat.create` | 223 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
 | `zwp_tablet_pad_dial_v2.destroy.retire` | 0 | 0 | 0 |
 | `zwp_tablet_pad_dial_v2.event/delta.record_value` | 0 | 0 | 0 |
@@ -783,7 +783,7 @@ can expose identities that lack evidence even in those legacy rules.
 | `zwp_tablet_pad_v2.event/path.initial_path` | 0 | 0 | 0 |
 | `zwp_tablet_pad_v2.event/removed.retire_device` | 0 | 0 | 0 |
 | `zwp_tablet_pad_v2.set_feedback.optional_display` | 0 | 0 | 0 |
-| `zwp_tablet_seat_v2.destroy.retire` | 18 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
+| `zwp_tablet_seat_v2.destroy.retire` | 20 | 0 | 0 · [generated/tablet-v2/gap-cursor-serial-role.wlfz](generated/tablet-v2/gap-cursor-serial-role.wlfz) |
 | `zwp_tablet_seat_v2.event/pad_added.allocate` | 0 | 0 | 0 |
 | `zwp_tablet_seat_v2.event/tablet_added.allocate` | 0 | 0 | 0 |
 | `zwp_tablet_seat_v2.event/tool_added.allocate` | 0 | 0 | 0 |
@@ -995,7 +995,7 @@ can produce it.
 | `xdg_toplevel:0` | 0 | 0 |
 | `xdg_toplevel:1` | 0 | 0 |
 | `xdg_toplevel:2` | 0 | 0 |
-| `xdg_wm_base:0` | 39 | 0 · [generated/xdg-shell/popup-incompatible-role.wlfz](generated/xdg-shell/popup-incompatible-role.wlfz) |
+| `xdg_wm_base:0` | 40 | 0 · [generated/xdg-shell/popup-incompatible-role.wlfz](generated/xdg-shell/popup-incompatible-role.wlfz) |
 | `xdg_wm_base:1` | 0 | 2 |
 | `xdg_wm_base:2` | 1 | 0 · [targeted/nested-order.wlfz](targeted/nested-order.wlfz) |
 | `xdg_wm_base:3` | 0 | 0 |
@@ -1104,7 +1104,7 @@ request and event interpretations.
 | `cursorShape.inactiveConstructorSource` | 0 | 1 |
 | `cursorShape.invalidAndStale` | 0 | 1 |
 | `cursorShape.invalidConstructorArguments` | 0 | 0 |
-| `cursorShape.latestSerialUnobserved` | 0 | 1 |
+| `cursorShape.latestSerialUnobserved` | 0 | 0 |
 | `cursorShape.sourceActivityUnknown` | 0 | 1 |
 | `cursorShape.unsupportedBindVersion` | 0 | 1 |
 | `dataControl.inactiveOffer` | 0 | 1 |
@@ -1120,8 +1120,8 @@ request and event interpretations.
 | `dataDevice.askActionMismatch` | 0 | 0 |
 | `dataDevice.cancelledSource` | 0 | 1 |
 | `dataDevice.dragRoleAndGrab` | 0 | 1 |
-| `dataDevice.expiredOffer` | 0 | 1 |
-| `dataDevice.invalidGrab` | 0 | 3 |
+| `dataDevice.expiredOffer` | 0 | 2 |
+| `dataDevice.invalidGrab` | 0 | 0 |
 | `dataDevice.offerActionOverlap` | 2 | 0 |
 | `dataDevice.offerPurpose` | 0 | 0 |
 | `dataDevice.overlappingDrag` | 0 | 1 |

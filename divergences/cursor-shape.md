@@ -52,3 +52,13 @@ enum and stale serial. Lean reaches it through a valid construction and
 pointer-enter prefix. The source-lifecycle gaps cover new construction
 from an inactive source and the behaviour of an existing shape device
 after source-proxy retirement. [Gap analysis](../gaps/cursor-shape.md) · [Machine-readable findings](cursor-shape.json)
+
+### Set shape before any enter (model)
+
+The serial rule says “The serial parameter must match the latest
+wl_pointer.enter or zwp_tablet_tool_v2.proximity_in serial number sent to the
+client. Otherwise the request will be ignored.” With no enter on the seat, the
+model left `set_shape` open as `cursorShape.latestSerialUnobserved`. No serial
+can match, so the model now credits `set_shape.ignore_serial`, and
+[gap-latest-serial-unobserved](../generated/cursor-shape/gap-latest-serial-unobserved.wlfz)
+replays consistent. Key: `cursor-shape/model-unentered-serial-gap`.

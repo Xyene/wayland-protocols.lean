@@ -37,5 +37,18 @@
     "expected": "Specify whether the shape device can still act after the source proxy is released or destroyed independently of logical device removal.",
     "xml": "When the zwp_tablet_tool_v2 is removed, the wp_cursor_shape_device_v1 object becomes inert.",
     "xml_ref": "wayland-protocols/staging/cursor-shape/cursor-shape-v1.xml wp_cursor_shape_manager_v1 request/get_pointer and request/get_tablet_tool_v2"
+  },
+  {
+    "key": "cursor-shape/model-unentered-serial-gap",
+    "class": "model-bug",
+    "component": "model",
+    "title": "cursor-shape: set_shape before any pointer enter was left open",
+    "severity": "low",
+    "area": ["cursor-shape"],
+    "programs": ["generated/cursor-shape/gap-latest-serial-unobserved.wlfz"],
+    "observed": "With no wl_pointer.enter ever sent on the seat, set_shape (op 14) stopped at cursorShape.latestSerialUnobserved. Sway ignores the request.",
+    "expected": "No enter serial exists to match, so the request is ignored under the serial rule. The model now reports a mismatch for a pointer seat with no enter, credits wp_cursor_shape_device_v1.set_shape.ignore_serial, and the program replays consistent. The gap remains for an unknown tablet tool.",
+    "xml": "The serial parameter must match the latest wl_pointer.enter or zwp_tablet_tool_v2.proximity_in serial number sent to the client. Otherwise the request will be ignored.",
+    "xml_ref": "wayland-protocols/staging/cursor-shape/cursor-shape-v1.xml (wp_cursor_shape_device_v1 request set_shape)"
   }
 ]

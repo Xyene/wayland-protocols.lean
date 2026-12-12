@@ -253,10 +253,13 @@ private def inputFocus (s : InputState) (m : Message) : InputState := Id.run do
   let key := (seat, kind)
   if m.name == "enter" then
     let some surface := nullable (m.arg 1) | return s
-    return {s with focus := (key, surface) :: s.focus.filter (·.1 != key)}
-  if m.name == "leave" then
+    -- A new pointer enter follows the end of any earlier implicit grab.
     let pointerGrabs := if kind == .pointer then s.pointerGrabs.filter (·.1 != seat) else s.pointerGrabs
-    return {s with focus := s.focus.filter (·.1 != key), pointerGrabs}
+    return {s with focus := (key, surface) :: s.focus.filter (·.1 != key), pointerGrabs}
+  if m.name == "leave" then
+    -- A leave releases no button, so an implicit grab survives it. A drag
+    -- started from the grab produces this leave.
+    return {s with focus := s.focus.filter (·.1 != key)}
   -- wl_data_device.start_drag refers to an active implicit grab on its
   -- origin, so retain the first visible press until all held buttons end.
   if m.name == "button" || m.name == "key" then

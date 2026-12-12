@@ -246,7 +246,12 @@ structure SetShape where
 def SetShape.available (c : SetShape) : Bool := !c.device.inert && sourceAvailable c.state c.device.source
 
 def SetShape.matchingSerial (c : SetShape) : Option Bool :=
-  c.device.source.target.bind fun target => (latestSerial c.state target).map (· == c.serial)
+  c.device.source.target.bind fun target =>
+    match target, latestSerial c.state target with
+    | _, some serial => some (serial == c.serial)
+    -- No enter was sent on this seat, so no serial can match the latest one.
+    | .pointer _, none => some false
+    | .tablet _, none => none
 
 def SetShape.focus (c : SetShape) : Option Bool :=
   c.device.source.target.bind (observedFocus c.state)

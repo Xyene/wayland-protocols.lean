@@ -77,11 +77,11 @@ default-width run is kept for comparison
 | [set_selection.drag_source](wl_data_device.set_selection.drag_source.wlfz) | 51 | divergence: a new selection offer, no error ([selection-with-actions](../../divergences/data-device.md#drag-actions-source-set-as-selection)) |
 | [start_drag.invalid_grab](wl_data_device.start_drag.invalid_grab.wlfz) | 75 | gap-inconclusive `dataDevice.unobservedGrab`; the source is cancelled after release ([drag admission gap](../../divergences/data-device.md#drag-admission-and-role-fault-overlap)) |
 | [start_drag.role](wl_data_device.start_drag.role.wlfz) | 70 | divergence: `wl_surface:0` instead of `wl_data_device.role` ([finding](../../divergences/data-device.md#icon-role-conflict-reported-on-the-surface)) |
-| [finish.untimely](wl_data_offer.finish.untimely.wlfz) | 77 | no error, drag completes; replay inconclusive (`dataDevice.invalidGrab` branch at op 70) ([finding](../../divergences/data-device.md#finish-before-the-drop)) |
-| [finish.requests_after_finish](wl_data_offer.finish.requests_after_finish.wlfz) | 86 | no error; replay inconclusive, same branch ([finding](../../divergences/data-device.md#requests-after-finish)) |
+| [finish.untimely](wl_data_offer.finish.untimely.wlfz) | 77 | no error, drag completes; replay inconclusive at op 77 (`dataDevice.expiredOffer`, width 32768) since the grab fix ([finding](../../divergences/data-device.md#finish-before-the-drop)) |
+| [finish.requests_after_finish](wl_data_offer.finish.requests_after_finish.wlfz) | 86 | no error; replay at the frontier bound even at width 131072 since the grab fix ([finding](../../divergences/data-device.md#requests-after-finish)) |
 | [set_actions.invalid_action](wl_data_offer.set_actions.invalid_action.wlfz) | 73 | covered: `clause-error` `wl_data_offer:2` |
 | [set_actions.invalid_action_mask](wl_data_offer.set_actions.invalid_action_mask.wlfz) | 73 | covered: `clause-error` `wl_data_offer:1` |
-| [set_actions.ask_outside_source_mask](wl_data_offer.set_actions.ask_outside_source_mask.wlfz) | 82 | no error, `action(0)`; replay inconclusive, same branch ([finding](../../divergences/data-device.md#ask-resolved-outside-the-source-actions)) |
+| [set_actions.ask_outside_source_mask](wl_data_offer.set_actions.ask_outside_source_mask.wlfz) | 82 | no error, `action(0)`; divergence at the target (width 32768) since the grab fix ([finding](../../divergences/data-device.md#ask-resolved-outside-the-source-actions)) |
 | [wl_data_source.set_actions.timing](wl_data_source.set_actions.timing.wlfz) | 70 | covered: `clause-gap` with error `wl_data_source:0` ([timing gap](../../divergences/data-device.md#timing-violation-error-identity)) |
 
 The three masked drag programs show their deviations in the recordings,
@@ -94,6 +94,14 @@ so `dataDevice.invalidGrab` stops that branch at op 70. The role program,
 which gets no leave, diverges cleanly. One attempt to confirm this
 (releasing `wl_pointer` before `start_drag`) only moved the program to
 the frontier bound at widths up to 4096, so it was not adopted.
+
+The suspected cause was right: the replay ended the grab on that leave. It now
+keeps the grab until the next pointer enter
+(`data-device/model-grab-cleared-on-leave`). At width 32768 the
+ask-resolution program diverges at its target, and a recorded prefix ending
+before op 82 replays consistent. `finish.untimely` names `dataDevice.expiredOffer`
+at op 77. `finish.requests_after_finish` still stops at the frontier bound,
+even at width 131072.
 
 ### Remaining clauses
 
@@ -152,4 +160,13 @@ the grab check.
   [set_actions.ask_outside_source_mask](wl_data_offer.set_actions.ask_outside_source_mask.wlfz).
   Both are masked by `dataDevice.invalidGrab` at the `start_drag`. Both
   gaps require an error and the compositor sends none, so an unmasked
-  replay would report a divergence (already triaged), not the gap.
+  replay would report a divergence (already triaged), not the gap. Since the
+  grab fix the ask-resolution program diverges at its target, as predicted;
+  the after-finish program is still at the frontier bound.
+- `dataDevice.invalidGrab`: no program stops here since the grab fix. Before
+  it, the gap was reached only through the leave schedule that the fix removed.
+  A `start_drag` whose serial names a seen press but no live grab still reaches
+  it. The release-first program
+  [start_drag.invalid_grab](wl_data_device.start_drag.invalid_grab.wlfz) stops
+  at `dataDevice.unobservedGrab` instead: the replay matches its serial to no
+  press it saw.

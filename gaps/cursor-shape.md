@@ -65,8 +65,9 @@ The stale serial and invalid enum pair above is the only pair of
 
 The shared input model provides the latest observed pointer enter serial
 and active focus by logical seat. Tablet serial and focus evidence comes
-from the accepted tool's proximity events. Missing provenance leaves
-`cursorShape.latestSerialUnobserved` or `cursorShape.focusUnobserved`.
+from the accepted tool's proximity events. A pointer seat with no enter has no latest serial to match, so `set_shape` is
+ignored. An unknown tablet tool leaves `cursorShape.latestSerialUnobserved`,
+and missing focus evidence leaves `cursorShape.focusUnobserved`.
 No archived test observes the actual selected cursor image, including
 the result of mixing surface and shape requests. The private image state
 records the latest effective request justified by the current
@@ -77,5 +78,5 @@ serial history without inspecting output pixels. [Replay adapter](../model/Wayla
 
 - `cursorShape.inactiveConstructorSource`: [generated/cursor-shape/gap-inactive-constructor-source.wlfz](../generated/cursor-shape/gap-inactive-constructor-source.wlfz) op 13. `get_pointer` for a `wl_pointer` after the seat dropped to `capabilities(0)` (the only virtual pointer was destroyed). Accepted; a later `set_shape` on the device is accepted silently. Recording: `runs/phase4/cursor-shape/s4g/generated/cursor-shape/gap-inactive-constructor-source/repro.log`.
 - `cursorShape.invalidAndStale`: [generated/cursor-shape/gap-invalid-and-stale.wlfz](../generated/cursor-shape/gap-invalid-and-stale.wlfz) op 44. `set_shape` with a serial that is not the latest `wl_pointer.enter` serial and shape 9999. Device error `invalid_shape` (1, "Invalid shape 9999"): shape validation precedes the serial check. Recording: `runs/phase4/cursor-shape/s4g/generated/cursor-shape/gap-invalid-and-stale/repro.log`.
-- `cursorShape.latestSerialUnobserved`: [generated/cursor-shape/gap-latest-serial-unobserved.wlfz](../generated/cursor-shape/gap-latest-serial-unobserved.wlfz) op 14. No `wl_pointer.enter` was ever sent to the client; `set_shape` with serial 1 is ignored silently. The XML ("must match the latest wl_pointer.enter ... serial number sent to the client. Otherwise the request will be ignored") arguably decides this case.
+- `cursorShape.latestSerialUnobserved`: [generated/cursor-shape/gap-latest-serial-unobserved.wlfz](../generated/cursor-shape/gap-latest-serial-unobserved.wlfz) op 14. No `wl_pointer.enter` was ever sent to the client; `set_shape` with serial 1 is ignored silently. The XML ("must match the latest wl_pointer.enter ... serial number sent to the client. Otherwise the request will be ignored") decides this case, so the model now treats a pointer device with no enter on its seat as a serial mismatch: the request is ignored by `wp_cursor_shape_device_v1.set_shape.ignore_serial`, and the program replays consistent. The gap name remains only for a tablet tool the replay never saw.
 - `cursorShape.sourceActivityUnknown`: [generated/cursor-shape/gap-source-activity-unknown.wlfz](../generated/cursor-shape/gap-source-activity-unknown.wlfz) op 16. `set_shape` after the client released its `wl_pointer` is accepted silently. The XML only makes the device inert on capability removal.
