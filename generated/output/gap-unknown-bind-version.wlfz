@@ -1,0 +1,6 @@
+# wlfz v1
+# Bind wl_output at version 5 while the registry advertises version 4; wl_registry.bind's error for a too-high version is libwayland-defined, the model leaves the output bind outcome open.
+# Target operation: 1
+connect c0
+bind! c0 out wl_output 5
+roundtrip c0

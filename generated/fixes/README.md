@@ -25,3 +25,8 @@ above-advertisement bind provides mandatory-error evidence with the identity
 left open by the XML. The controls expose registry retirement and wire ID
 reuse. Residual per-client server allocation remains outside the observation
 contract. [Gap audit](../../gaps/fixes.md) · [Findings](../../divergences/fixes.md)
+
+## Named gaps without programs
+
+- `ackBeforeObservedRemoval`: needs `wl_fixes.ack_global_remove` (wl_fixes version 2); the registry advertises `wl_fixes` version 1.
+

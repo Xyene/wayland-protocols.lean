@@ -51,7 +51,8 @@ inductive Op where
   | setAppId (appId : String)
   | setSurface (surface : Id)
   | commit
-  | rejectLate
+  -- The already_used reading of a setter or commit sent after commit.
+  | rejectLate (request : String)
   deriving Repr
 
 def putToken (w : AWorld) (id : Id) (value : Option Token) : AWorld :=
@@ -200,7 +201,10 @@ def rules : Rules Data Op := fun s id obj action =>
       return Decision.ofClause setSurface ⟨c, surface⟩
     | .protocol .commit =>
       return if commitToken.test c then Decision.ofClause commitToken c else Decision.ofClause repeatCommit c
-    | .protocol .rejectLate => return if alreadyUsed.test c then Decision.ofClause alreadyUsed c else badMethod
+    | .protocol (.rejectLate request) =>
+      if !alreadyUsed.test c then return badMethod
+      let late := if request == "commit" then repeatCommit.id else (lateSetter request).id
+      return (Decision.ofClause alreadyUsed c).withClauses [late]
     | .core .destroy => return Decision.ofClause tokenDestroy (w, id)
     | _ => none
   else none

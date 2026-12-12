@@ -73,3 +73,11 @@ remains open for non-null offers lacking a complete focus history.
 The expired offer remains tracked for cleanup, whose wire deadline
 the XML leaves open. The same-source reassignment and use of one source
 across multiple seats lack archived examples. [Offer order and validity](../../../protocols/wayland-protocols/unstable/primary-selection/primary-selection-unstable-v1.xml#L123) · [Transfer semantics](../../../protocols/wayland-protocols/unstable/primary-selection/primary-selection-unstable-v1.xml#L154) · [Replay adapter](../model/Wayland/Proto/PrimarySelectionReplay.lean)
+
+## Named-gap recordings (phase 4, s4g)
+
+After a NULL clear, `offer` on the cancelled source is dropped silently
+(`cancelledSource`). `receive("image/png")` on the cleared text/plain
+offer (`inactiveAndUnadvertised`) is also dropped silently: no `send`
+reaches the source. This contrasts with an active offer, where an unlisted
+type is forwarded. [Programs](../generated/primary-selection/README.md#named-model-gaps-phase-4-s4g)

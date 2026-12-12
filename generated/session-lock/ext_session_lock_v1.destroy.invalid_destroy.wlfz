@@ -1,0 +1,21 @@
+# wlfz v1
+# Lock the session, present a lock surface, then destroy the lock after locked; the XML requires invalid_destroy.
+# Target operation: 16
+connect c0
+bind c0 mgr ext_session_lock_manager_v1 1
+bind c0 comp wl_compositor 6
+bind c0 out wl_output 3
+roundtrip c0
+req mgr.lock new:lock
+req comp.create_surface new:s
+req lock.get_lock_surface new:role o:s o:out
+roundtrip c0
+bind c0 shm wl_shm 2
+req shm.create_pool new:pool h:shm:4096000:33 i:4096000
+req pool.create_buffer new:buf i:0 i:1280 i:800 i:5120 u:1
+req role.ack_configure u:$ev!:role.configure.0
+req s.attach o:buf i:0 i:0
+req s.commit
+roundtrip c0
+req lock.destroy
+roundtrip c0

@@ -5,8 +5,13 @@
     "component": "wlroots",
     "title": "XDG activation leaves the disposition of a second commit open",
     "severity": "low",
-    "area": ["xdg-activation"],
-    "programs": ["programs-all/02809.wlfz"],
+    "area": [
+      "xdg-activation"
+    ],
+    "programs": [
+      "programs-all/02809.wlfz",
+      "generated/xdg-activation/xdg_activation_token_v1.commit.after_commit.wlfz"
+    ],
     "observed": "The first and second commits were sent at operations 3 and 4. The next dispatch observed done and error code 0 on token incarnation 4. No activation request on that connection precedes the error.",
     "expected": "Specify whether a committed token object can be committed again and which response applies before the exported token has been used.",
     "xml": "The token has already been used previously",
@@ -18,8 +23,17 @@
     "component": "wlroots",
     "title": "XDG activation leaves the error for a post-commit setter open",
     "severity": "low",
-    "area": ["xdg-activation"],
-    "programs": ["programs-all/00938.wlfz", "programs-all/01086.wlfz", "programs-all/00210.wlfz"],
+    "area": [
+      "xdg-activation"
+    ],
+    "programs": [
+      "programs-all/00938.wlfz",
+      "programs-all/01086.wlfz",
+      "programs-all/00210.wlfz",
+      "generated/xdg-activation/xdg_activation_token_v1.set_serial.after_commit.wlfz",
+      "generated/xdg-activation/xdg_activation_token_v1.set_app_id.after_commit.wlfz",
+      "generated/xdg-activation/xdg_activation_token_v1.set_surface.after_commit.wlfz"
+    ],
     "observed": "Each recording reports error code 0 on the token incarnation that had a post-commit setter. The three inputs exercise set_serial, set_surface and set_app_id respectively.",
     "expected": "Specify whether a post-commit setter must signal already_used and whether the first committed request can still produce done.",
     "xml": "Must be sent before commit.",
@@ -31,11 +45,36 @@
     "component": "wlroots",
     "title": "XDG activation leaves pre-commit serial replacement open",
     "severity": "low",
-    "area": ["xdg-activation"],
-    "programs": ["programs-all/03343.wlfz"],
+    "area": [
+      "xdg-activation"
+    ],
+    "programs": [
+      "programs-all/03343.wlfz"
+    ],
     "observed": "The client sends three set_serial requests on token incarnation 9 at operations 15, 19 and 21 with arguments 2, 255 and 2. A subsequent roundtrip completes on the connection, with done events for other tokens.",
     "expected": "Specify whether the last set_serial replaces earlier claims or whether a client may set the field only once.",
     "xml": "Provides information about the seat and serial event that requested the token.",
     "xml_ref": "xdg-activation-v1.xml (xdg_activation_token_v1.request set_serial)"
+  },
+  {
+    "key": "xdg-activation/late-request-attribution",
+    "class": "model-bug",
+    "component": "model",
+    "title": "xdg-activation: already_used answers did not credit the late request's clause",
+    "severity": "low",
+    "area": [
+      "xdg-activation",
+      "coverage"
+    ],
+    "programs": [
+      "generated/xdg-activation/xdg_activation_token_v1.commit.after_commit.wlfz",
+      "generated/xdg-activation/xdg_activation_token_v1.set_app_id.after_commit.wlfz",
+      "generated/xdg-activation/xdg_activation_token_v1.set_serial.after_commit.wlfz",
+      "generated/xdg-activation/xdg_activation_token_v1.set_surface.after_commit.wlfz"
+    ],
+    "observed": "Each program sends a setter or a second commit after commit and the compositor raises already_used. Replay chose the already_used reading, which credited only xdg_activation_token_v1.error.already_used, so the four after_commit clauses stayed at zero although the request that reached them was processed.",
+    "expected": "The already_used reading of a late request carries the after_commit clause of that request as well as the error clause. The replay op now records which request it answers.",
+    "xml": "The token has already been used previously",
+    "xml_ref": "staging/xdg-activation/xdg-activation-v1.xml (xdg_activation_token_v1 enum error entry already_used)"
   }
 ]

@@ -1,0 +1,18 @@
+# wlfz v1
+# Set content type 7, which is not in the type enum, on a live surface and commit; the XML lists the available types and gives no disposition for other values.
+# Target operation: 6
+connect c0
+bind c0 compositor wl_compositor 6
+bind c0 manager wp_content_type_manager_v1 1
+req compositor.create_surface new:surface
+req manager.get_surface_content_type new:content o:surface
+roundtrip c0
+req content.set_content_type u:7
+roundtrip c0
+req surface.commit
+roundtrip c0
+req content.destroy
+req manager.destroy
+req surface.destroy
+roundtrip c0
+disconnect c0

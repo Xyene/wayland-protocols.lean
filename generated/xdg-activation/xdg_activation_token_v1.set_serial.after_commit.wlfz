@@ -1,0 +1,11 @@
+# wlfz v1
+# Commit a token, receive done, then send set_serial with a bound seat; the XML says it "Must be sent before commit" and leaves the response open (already_used permitted).
+# Target operation: 6
+connect c0
+bind c0 seat wl_seat 8
+bind c0 act xdg_activation_v1 1
+req act.get_activation_token new:token
+req token.commit
+roundtrip c0
+req token.set_serial u:0 o:seat
+roundtrip c0

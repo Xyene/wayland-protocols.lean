@@ -33,3 +33,19 @@ check the distinction between the pending reset and current metadata.
 [Staged reset](control-stage-commit-reset.wlfz) ·
 [Axiom audit](../../runs/phase4/color-representation/proof.log) ·
 [Gap analysis](../../divergences/color-representation.md#phase-4-capability-and-commit-controls)
+
+## Named gap programs (s4g)
+
+Recordings and replay: `runs/phase4/color-representation/s4g/`.
+
+| Program | Gap | Target op | Compositor behaviour |
+| --- | --- | --- | --- |
+| [gap-subsurface-commit-state.wlfz](gap-subsurface-commit-state.wlfz) | `colorRepresentation.subsurfaceCommitState` | 14 | Identity/full coefficients staged on a synchronized subsurface with a single-pixel RGB buffer, then the subsurface and the parent commit. Accepted silently. |
+
+
+## Named gaps without programs
+
+- `pixelFormatEvidence`: evidence fallback: the committed buffer has no known pixel format family.
+- `pixelFormatRecipient`: needs a YCbCr buffer (or a non-identity matrix on RGB) committed after the color object is gone; the compositor advertises only identity/full coefficients and RGB shm formats (no NV12 shm, no dmabuf), so an incompatible matrix cannot be staged.
+- `unobservedCapabilities`: evidence fallback: the manager supported-* events were not observed.
+

@@ -34,3 +34,7 @@ The `stopped` event says the client should destroy the session, and `create_fram
 | `ext_image_copy_capture_frame_v1` | `attach_buffer.already_captured`, `damage_buffer.already_captured` |
 
 The archive shows one `attach_buffer` after capture error in `01561`, beyond this slice's foreign-toplevel boundary. The output-removal timing clause produces an inconclusive prefix in `03134`, and the coverage report counts attributed successes and observed fatal errors. No archived run in the slice reports `invalid_option`, a dma-buf constraint event, a matched late malformed-damage error pair, or a frame request attributable to a stopped session with no live frame. [Attach recording](../runs/pilot/programs-all/01561/repro.log) · [Audit](../runs/phase3-image-copy-capture-worker/final-audit.log)
+
+## Recorded named gaps (s4g)
+
+- `imageCopyCapture.frameAfterStop`: [generated/image-copy-capture/gap-frame-after-stop.wlfz](../generated/image-copy-capture/gap-frame-after-stop.wlfz) op 12. Output capture session gets `stopped` when the output is unplugged; `create_frame` on the stopped session. The frame immediately gets `failed(2)` (`stopped`) without a `capture` request. (Destroying a captured toplevel instead sent only the handle `closed`, no session `stopped`; the XML says stopping "can happen" there, so not a deviation.) Recording: `runs/phase4/image-copy-capture/s4g/generated/image-copy-capture/gap-frame-after-stop/repro.log`.

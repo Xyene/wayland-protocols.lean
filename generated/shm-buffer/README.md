@@ -31,3 +31,34 @@ mapping extents backed and pending buffers live.
 Each program ran through `tools/run-program.sh` and the combined
 `replay --coverage` executable. There were no skipped or degraded
 operations, protocol errors, or new divergences.
+
+## Error and layout clauses (phase 4, session 4)
+
+[Record](../../runs/phase4/shm-buffer/s4/record.tsv) ·
+[Replay](../../runs/phase4/shm-buffer/s4/replay.tsv) ·
+[Triage](../../divergences/shm-buffer.md#phase-4-session-4-programs)
+
+| Program | Target op | Outcome |
+| --- | ---: | --- |
+| [create_buffer.invalid_bounds](wl_shm_pool.create_buffer.invalid_bounds.wlfz) | 5 | covered (`clause-gap`, open identity via `shm.legacyPoolError`); `wl_shm_pool:1` |
+| [create_buffer.unadvertised_format](wl_shm_pool.create_buffer.unadvertised_format.wlfz) | 5 | covered (`clause-gap`, open identity via `shm.legacyPoolError`); `wl_shm_pool:0` |
+| [create_buffer.extent_unresolved](wl_shm_pool.create_buffer.extent_unresolved.wlfz) | 5 | covered (`clause-gap` `shm.bufferExtentUnresolved`); `wl_shm_pool:1` |
+| [create_buffer.overlapping_rows](wl_shm_pool.create_buffer.overlapping_rows.wlfz) | 5 | gap-inconclusive `shm.overlappingRows`; `wl_shm_pool:1` |
+| [resize.non_growing](wl_shm_pool.resize.non_growing.wlfz) | 5 | gap-inconclusive `shm.nonGrowingResize`; `wl_shm_pool:1` |
+| [resize.unmapped_extent](wl_shm_pool.resize.unmapped_extent.wlfz) | 5 | not reached: the compositor maps the larger extent (`resize.grow` covered) |
+
+### Remaining clauses
+
+- `create_buffer.invalid_bounds` and `create_buffer.unadvertised_format`
+  can't reach full identity: the pool error enum is `since="3"` and the
+  registry advertises `wl_shm` version 2, so the model keeps the
+  reporter open (`shm.legacyPoolError`).
+- `resize.unmapped_extent` needs a resize whose remap fails. Growing past
+  the file's size is accepted, because the remap succeeds and the client
+  only learns of the short file when the memory is read. The harness has
+  no fd kind that makes a valid pool's remap fail.
+
+## Named gaps without programs (gap round)
+
+- `shm.resizeExtentUnknown`: `ShmBufferReplay` decodes every resize as both `canMap` true and false. For a growing resize the true branch accepts, so the gap is named only when sway rejects a growth. [wl_shm_pool.resize.unmapped_extent](wl_shm_pool.resize.unmapped_extent.wlfz) grows a 4096-byte file's pool to 65536, sway accepts it, and the replay is consistent. The program format's fd kinds are `shm`, `keymap`, `pipe_w`, `pipe_w_slow`, `listen_sock` and `closed`. None maps at create and then fails on growth.
+- `shm.resizeFaultPrecedence`: shadowed. For a non-growing size the `canMap = true` branch yields `shm.nonGrowingResize`, and the verdict names that partial. [wl_shm_pool.resize.non_growing](wl_shm_pool.resize.non_growing.wlfz) reaches this op: sway sends `wl_shm_pool` error 1 and replay reports `shm.nonGrowingResize`.

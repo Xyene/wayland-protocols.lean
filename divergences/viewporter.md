@@ -18,3 +18,21 @@ The native first-batch product plus viewporter replayed 1,327 matching corpus pr
 The target recordings are in [the surface-timing archive](../runs/surface-timing/targeted/surface-timing/). The native clause evidence includes a fully attributed `bad_value` from an invalid source setter in [program 00598](../programs-all/00598.wlfz) at op 5, observed at op 6. [Recording](../runs/pilot/programs-all/00598/result.json)
 
 The machine-readable entries track the two error-identity gaps from checked model prefixes. The archived controls demonstrate the single-fault cases. [Proofs](../model/Wayland/Proto/ViewporterInvariants.lean) · [Findings](viewporter.json)
+
+### Indivisible buffer committed without `invalid_size`
+
+`viewporter/indivisible-buffer-no-invalid-size` (deviation). `wl_surface.attach`
+says “at commit time the supplied buffer size must be an integer multiple of
+the buffer_scale. If that's not the case, an invalid_size error is sent.” A
+role-less surface (wl_compositor v6) commits a 3×3 SHM buffer at buffer scale
+2 at op 15. Both following roundtrips complete without an error. With a
+`wp_viewport` integer 1×1 source the same commit at op 21 also completes.
+For that case the model merges viewporter's `bufferGeometry` site with the
+core size rejection into `core.requestConstraintOverlap`, which still
+requires an error, so the replay is divergent at the commit. Earlier
+recordings show sway does send `invalid_size` for role surfaces (see the
+tearing-control and session-lock notes).
+[Control](../generated/core/control-invalid-size-roleless.wlfz) ·
+[Recording](../runs/phase4/core/s4g/generated/core/control-invalid-size-roleless/repro.log) ·
+[Viewport program](../generated/viewporter/control-attached-buffer-geometry.wlfz) ·
+[Recording](../runs/phase4/viewporter/s4g/generated/viewporter/control-attached-buffer-geometry/repro.log)

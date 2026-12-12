@@ -1,0 +1,13 @@
+# wlfz v1
+# Acknowledge a serial no configure carried; the XML says ack_configure passes along the serial of a configure event but names no error.
+# Target operation: 8
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 5
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+req l.set_size u:128 u:128
+req s.commit
+roundtrip c0
+req l.ack_configure u:4294967295
+roundtrip c0

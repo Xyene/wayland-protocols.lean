@@ -27,3 +27,21 @@ observation for the null-buffer child.
 Each program ran through `tools/run-program.sh` and the combined
 `replay --coverage` executable. No new divergences or abnormal summaries
 were recorded.
+
+## Named gaps (gap round)
+
+Both names are only reachable when the indivisible buffer is retained from an earlier commit. Core
+`commitSizeFault` checks only a newly attached buffer. When the commit itself attaches the 3×3 buffer at
+scale 2, `combineConstraints` in `Replay.lean` merges the viewporter site with the core `invalid_size`
+rejection into `core.requestConstraintOverlap`. The attached-buffer controls show that path.
+
+| Gap | Program | Replay | What sway did |
+| --- | --- | --- | --- |
+| `viewporter.bufferGeometry` | [gap-buffer-geometry](gap-buffer-geometry.wlfz) | inconclusive, op 23 | A 3×3 buffer is committed at scale 1, then scale 2 and a 1×1 source are committed without a new attach. That commit completes with no error. |
+| `viewporter.commitUncertainPrecedence` | [gap-commit-uncertain-precedence](gap-commit-uncertain-precedence.wlfz) | consistent, with `COVERED … gap viewporter.commitUncertainPrecedence 23 24` | The same sequence with a 1.5×1 source and no destination got `wp_viewport` error 1 (`bad_size`). |
+
+Controls that attach in the same commit:
+- [control-attached-buffer-geometry](control-attached-buffer-geometry.wlfz) is divergent. sway sends no `invalid_size` for the newly attached 3×3 buffer at scale 2, which is the deviation `viewporter/indivisible-buffer-no-invalid-size`.
+- [control-attached-uncertain-precedence](control-attached-uncertain-precedence.wlfz) got `bad_size`. Its replay is consistent and shows the merged `core.requestConstraintOverlap`.
+
+[Replay](../../runs/phase4/viewporter/s4g/replay.tsv)

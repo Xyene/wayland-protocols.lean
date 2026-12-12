@@ -708,6 +708,9 @@ class Replay:
                           **effect)
             if any(origin is not None for origin in origins):
                 fields["argument_sources"] = origins
+            if (iface, name) == ("zwp_virtual_keyboard_v1", "keymap") and tokens[3:5] == ["h:keymap", "u:$keymap_size"]:
+                # The harness's own xkbcommon keymap with its exact size (see program-format.md).
+                fields["keymap"] = "harness"
             if (iface, name) == ("wl_fixes", "destroy_registry") and isinstance(values[0], Object):
                 registry = values[0]
                 if registry.iface == "wl_registry" and (registry.wire_observed or not c.uncertain):

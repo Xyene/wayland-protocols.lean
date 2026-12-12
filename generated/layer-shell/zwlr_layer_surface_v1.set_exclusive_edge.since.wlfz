@@ -1,0 +1,12 @@
+# wlfz v1
+# Bind the manager at version 4 and put the version-5 set_exclusive_edge opcode on the wire; the XML marks the request since="5".
+# Target operation: 7
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 4
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+req l.set_anchor u:1
+roundtrip c0
+rawreq l 9 u:1
+roundtrip c0

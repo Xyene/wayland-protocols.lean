@@ -78,3 +78,18 @@ the accepted transition after retirement of an ordinary frame.
 [Gap and overlap inventory](../../gaps/image-copy-capture.md) ·
 [Capture XML](../../../../protocols/wayland-protocols/staging/ext-image-copy-capture/ext-image-copy-capture-v1.xml) ·
 [Source XML](../../../../protocols/wayland-protocols/staging/ext-image-capture-source/ext-image-capture-source-v1.xml)
+
+## Named gap programs (s4g)
+
+Recordings and replay: `runs/phase4/image-copy-capture/s4g/`.
+
+| Program | Gap | Target op | Compositor behaviour |
+| --- | --- | --- | --- |
+| [gap-frame-after-stop.wlfz](gap-frame-after-stop.wlfz) | `imageCopyCapture.frameAfterStop` | 12 | Output capture session gets `stopped` when the output is unplugged; `create_frame` on the stopped session. The frame immediately gets `failed(2)` (`stopped`) without a `capture` request. (Destroying a captured toplevel instead sent only the handle `closed`, no session `stopped`; the XML says stopping "can happen" there, so not a deviation.) |
+
+
+## Named gaps without programs
+
+- `unknownPointer`: evidence fallback: `get_pointer_cursor_session` with a pointer argument the checker does not know as a `wl_pointer`.
+- `unknownToplevel`: evidence fallback. `targetExists` only checks that the handle object is live with the right interface. A probe called `create_source` on a handle whose toplevel was destroyed (handle `closed`, proxy still live) and replayed consistent, so the gap needs a handle id the checker has no record of.
+

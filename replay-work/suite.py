@@ -1,11 +1,13 @@
 #!/usr/bin/python3
 """Run the job's corpus from its root. Capture artifacts under runs/ only."""
 import argparse
+import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -97,8 +99,12 @@ def main():
         print(f"ELAPSED\t{time.monotonic() - start:.2f}s\tfailures={failures}")
         return bool(failures)
 
-    replay_bin = str(args.replay_bin.resolve()) if args.replay_bin else ".lake/build/bin/replay"
-    cmd = ["../../tools/lean.sh", "jobs/lean-xdg/model", replay_bin]
+    # lean.sh maps host paths into the container, so name the model by its
+    # absolute host path and the binary relative to the model directory.
+    model = Path(__file__).resolve().parents[1] / "model"
+    replay_bin = (os.path.relpath(args.replay_bin.resolve(), model) if args.replay_bin
+                  else ".lake/build/bin/replay")
+    cmd = [str(model.parents[2] / "tools/lean.sh"), str(model), replay_bin]
     capabilities = subprocess.run(cmd + ["--interfaces"], check=False, capture_output=True, text=True)
     if args.width is not None:
         cmd.extend(["--width", str(args.width)])
@@ -139,8 +145,14 @@ def main():
                     stale.append(f"{directory}: {exc}")
                     continue
                 return p, subprocess.CompletedProcess(cmd, 1, "", f"{directory}: {exc}\n"), None
-            return p, subprocess.run(cmd + ["--normalized", "-"], input=trace,
-                                     check=False, capture_output=True, text=True), None
+            # `docker exec` without -i drops stdin, so pass the trace as a file.
+            traces = model.parent / "runs" / ".traces"
+            traces.mkdir(parents=True, exist_ok=True)
+            with tempfile.NamedTemporaryFile("w", dir=traces, suffix=".trace") as stream:
+                stream.write(trace)
+                stream.flush()
+                return p, subprocess.run(cmd + ["--normalized", os.path.relpath(stream.name, model)],
+                                         check=False, capture_output=True, text=True), None
         if stale:
             return p, None, "STALE_RECORDING\t" + " | ".join(stale)
         return p, None, "ABNORMAL"

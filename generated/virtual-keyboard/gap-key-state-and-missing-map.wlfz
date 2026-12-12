@@ -1,0 +1,14 @@
+# wlfz v1
+# key with state 3 (outside wl_keyboard.key_state) before any keymap: the no_keymap error overlaps the undefined key-state disposition.
+# Target operation: 5
+connect c0
+bind c0 seat wl_seat 9
+bind c0 manager zwp_virtual_keyboard_manager_v1 1
+req manager.create_virtual_keyboard o:seat new:virtual
+roundtrip c0
+req virtual.key u:100 u:30 u:3
+roundtrip c0
+req virtual.destroy
+req seat.release
+roundtrip c0
+disconnect c0

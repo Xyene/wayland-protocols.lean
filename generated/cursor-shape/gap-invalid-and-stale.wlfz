@@ -1,0 +1,61 @@
+# wlfz v1
+# set_shape with a stale serial (not the latest wl_pointer.enter serial) and shape 9999: invalid_shape error vs. stale-serial ignore overlap (XML fixes no precedence).
+# Target operation: 44
+connect c0
+bind c0 seat wl_seat 7
+roundtrip c0
+bind c0 pointer_manager zwlr_virtual_pointer_manager_v1 1
+roundtrip c0
+req pointer_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req seat.get_pointer new:pointer
+roundtrip c0
+bind c0 shape_manager wp_cursor_shape_manager_v1 2
+roundtrip c0
+req shape_manager.get_pointer new:device o:pointer
+roundtrip c0
+bind c0 layers zwlr_layer_shell_v1 5
+roundtrip c0
+bind c0 compositor wl_compositor 6
+roundtrip c0
+req compositor.create_surface new:surface
+roundtrip c0
+req layers.get_layer_surface new:layer o:surface o:null u:2 s:phase4-cursor-shape
+roundtrip c0
+req layer.set_size u:0 u:40
+roundtrip c0
+req layer.set_anchor u:13
+roundtrip c0
+req surface.commit
+roundtrip c0
+req layer.ack_configure u:$ev:layer.configure.0
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+req shm.create_pool new:pool h:shm:204800:66 i:204800
+roundtrip c0
+req pool.create_buffer new:buffer i:0 i:1280 i:40 i:5120 u:1
+roundtrip c0
+req pool.destroy
+roundtrip c0
+req surface.attach o:buffer i:0 i:0
+roundtrip c0
+req surface.commit
+roundtrip c0
+req source.motion_absolute u:0 u:100 u:20 u:1280 u:800
+req source.frame
+roundtrip c0
+req device.set_shape u:4000000000 u:9999
+roundtrip c0
+req device.destroy
+req shape_manager.destroy
+req pointer.release
+req source.destroy
+req pointer_manager.destroy
+req layer.destroy
+req surface.destroy
+req buffer.destroy
+req layers.destroy
+req seat.release
+roundtrip c0
+disconnect c0

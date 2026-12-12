@@ -14,7 +14,8 @@
       "programs-all/01463.wlfz",
       "programs-all/01693.wlfz",
       "programs-all/03107.wlfz",
-      "programs-all/03708.wlfz"
+      "programs-all/03708.wlfz",
+      "generated/virtual-pointer/zwlr_virtual_pointer_v1.motion_absolute.out_of_range.wlfz"
     ],
     "observed": "Eight prefixes reach an out-of-range absolute motion request. In 00539 the first request sends x=100 with x_extent=0 and y=256 with y_extent=255. The archive contains no virtual-pointer error.",
     "expected": "Specify how a compositor handles out-of-range coordinates and how zero extents affect absolute movement.",

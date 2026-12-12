@@ -33,3 +33,21 @@ not add a tablet and recorded no tool announcements.
 Each program ran through `tools/run-program.sh` and the combined
 `replay --coverage` executable. The results contain zero new divergences,
 skipped operations, degraded operations, or abnormal summaries.
+
+## Named gap programs (s4g)
+
+Recordings and replay: `runs/phase4/cursor-shape/s4g/`.
+
+| Program | Gap | Target op | Compositor behaviour |
+| --- | --- | --- | --- |
+| [gap-inactive-constructor-source.wlfz](gap-inactive-constructor-source.wlfz) | `cursorShape.inactiveConstructorSource` | 13 | `get_pointer` for a `wl_pointer` after the seat dropped to `capabilities(0)` (the only virtual pointer was destroyed). Accepted; a later `set_shape` on the device is accepted silently. |
+| [gap-invalid-and-stale.wlfz](gap-invalid-and-stale.wlfz) | `cursorShape.invalidAndStale` | 44 | `set_shape` with a serial that is not the latest `wl_pointer.enter` serial and shape 9999. Device error `invalid_shape` (1, "Invalid shape 9999"): shape validation precedes the serial check. |
+| [gap-latest-serial-unobserved.wlfz](gap-latest-serial-unobserved.wlfz) | `cursorShape.latestSerialUnobserved` | 14 | A virtual pointer on c1 gives the seat a pointer; c0's `wl_pointer` never got `enter`; `set_shape(1, default)`. Ignored silently (no error, no event). |
+| [gap-source-activity-unknown.wlfz](gap-source-activity-unknown.wlfz) | `cursorShape.sourceActivityUnknown` | 16 | The client releases its `wl_pointer`, then calls `set_shape(1, default)` on the device made for it. Accepted silently (no error). |
+
+
+## Named gaps without programs
+
+- `focusUnobserved`: evidence fallback: needs a latest-enter serial with neither a current focus nor a later `leave`. A probe that destroyed the entered surface got `wl_pointer.leave` with a null surface, and replay stopped at that leave (`wl_pointer.leave.clear_focus`) before `set_shape`, so the probe was dropped.
+- `invalidConstructorArguments`: needs a non-fresh new_id or a dead `wl_pointer`/tablet tool argument, i.e. a malformed `rawreq`; not an ordinary session.
+

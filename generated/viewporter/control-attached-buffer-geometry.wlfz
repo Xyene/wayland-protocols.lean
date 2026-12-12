@@ -1,0 +1,38 @@
+# wlfz v1
+# Control: Commit a 3x3 buffer at buffer scale 2 with an integer 1x1 source crop; the buffer has no integer surface size, so the XML fixes neither the crop bounds nor which error applies.
+# Target operation: 21
+connect c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 vp wp_viewporter 1
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+req comp.create_surface new:s
+roundtrip c0
+req vp.get_viewport new:v o:s
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096:66 i:4096
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:3 i:3 i:12 u:1
+roundtrip c0
+req s.set_buffer_scale i:2
+roundtrip c0
+req v.set_source f:0 f:0 f:1 f:1
+roundtrip c0
+req s.attach o:buf i:0 i:0
+roundtrip c0
+req s.commit
+roundtrip c0
+req v.destroy
+roundtrip c0
+req s.destroy
+roundtrip c0
+req buf.destroy
+roundtrip c0
+req pool.destroy
+roundtrip c0
+req vp.destroy
+roundtrip c0
+roundtrip c0
+disconnect c0

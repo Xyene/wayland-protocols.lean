@@ -1,0 +1,11 @@
+# wlfz v1
+# Change a layer surface to layer value 4, outside the manager's layer enum; the XML defines invalid_layer only on the manager and gives set_layer no error.
+# Target operation: 6
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 5
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+roundtrip c0
+req l.set_layer u:4
+roundtrip c0

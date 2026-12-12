@@ -1,0 +1,10 @@
+# wlfz v1
+# Create an xrgb8888 buffer whose rows (64 x 256 bytes) exceed the 4096-byte pool; the XML defines invalid_stride for it (the pool enum is since version 3, the registry advertises wl_shm 2).
+# Target operation: 5
+connect c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096:66 i:4096
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:64 i:64 i:256 u:1
+roundtrip c0

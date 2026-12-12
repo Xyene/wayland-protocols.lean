@@ -51,3 +51,20 @@ These recordings resolve local behavior for the existing grouping,
 wheel-tilt and routing gap keys. No new compositor divergence or model
 bug was observed. [Combined replay](../runs/phase4/virtual-pointer/replay.tsv) ·
 [Gap and overlap audit](../gaps/virtual-pointer.md)
+
+## Phase 4 session 4 programs
+
+- [Out-of-range absolute motion](../generated/virtual-pointer/zwlr_virtual_pointer_v1.motion_absolute.out_of_range.wlfz)
+  adds a minimal witness for the absolute-range gap (`virtual-pointer/absolute-range-disposition`).
+  x=1500 with `x_extent` 1280 at op 5 is accepted with no error through
+  the frame and teardown. The replay stops at the target with
+  `virtualPointer.absoluteOutOfRange`.
+- [Version-2 constructor on a version-1 manager](../generated/virtual-pointer/zwlr_virtual_pointer_manager_v1.create_virtual_pointer_with_output.since_version_2.wlfz)
+  sends `create_virtual_pointer_with_output` with `rawreq` (a typed request
+  is `skip:since`). sway posts `wl_display.invalid_method`, “invalid
+  version for zwlr_virtual_pointer_manager_v1#5.create_virtual_pointer_with_output
+  (1, need at least 2)”. That matches the model's `badMethod`, but the
+  decoder makes every `rawreq` opaque (`op=6: rawreq bypasses typed
+  protocol checks`).
+
+[Record](../runs/phase4/virtual-pointer/s4/record.tsv) · [Replay](../runs/phase4/virtual-pointer/s4/replay.tsv)

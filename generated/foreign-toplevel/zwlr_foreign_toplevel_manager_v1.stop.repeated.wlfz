@@ -1,0 +1,11 @@
+# wlfz v1
+# Send stop twice back to back on the wlr toplevel manager; the XML says the client must not send any more requests after stop.
+# Target operation: 4
+connect c0
+bind c0 manager zwlr_foreign_toplevel_manager_v1 3
+roundtrip c0
+req manager.stop
+req manager.stop
+roundtrip c0
+roundtrip c0
+disconnect c0

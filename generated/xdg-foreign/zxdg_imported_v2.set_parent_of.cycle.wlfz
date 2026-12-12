@@ -1,0 +1,38 @@
+# wlfz v1
+# Make toplevel a the imported parent of b, then b the imported parent of a; the XML gives set_parent semantics and leaves the cycle response open.
+# Target operation: 18
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 exp zxdg_exporter_v2 1
+bind c0 imp zxdg_importer_v2 1
+req comp.create_surface new:a
+req wm.get_xdg_surface new:a_base o:a
+req a_base.get_toplevel new:a_top
+req comp.create_surface new:b
+req wm.get_xdg_surface new:b_base o:b
+req b_base.get_toplevel new:b_top
+req exp.export_toplevel new:a_export o:a
+req exp.export_toplevel new:b_export o:b
+roundtrip c0
+req imp.import_toplevel new:a_import s:$ev:a_export.handle.0
+req imp.import_toplevel new:b_import s:$ev:b_export.handle.0
+req a_import.set_parent_of o:b
+roundtrip c0
+req b_import.set_parent_of o:a
+roundtrip c0
+req a_import.destroy
+req b_import.destroy
+req a_export.destroy
+req b_export.destroy
+req a_top.destroy
+req a_base.destroy
+req a.destroy
+req b_top.destroy
+req b_base.destroy
+req b.destroy
+req imp.destroy
+req exp.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

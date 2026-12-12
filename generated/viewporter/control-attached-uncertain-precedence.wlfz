@@ -1,0 +1,27 @@
+# wlfz v1
+# Control: Commit a 3x3 buffer at buffer scale 2 with a fractional 1.5x1 source and no destination; wl_surface invalid_size and wp_viewport bad_size both apply and the XML fixes no precedence.
+# Target operation: 21
+connect c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 vp wp_viewporter 1
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+req comp.create_surface new:s
+roundtrip c0
+req vp.get_viewport new:v o:s
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096:66 i:4096
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:3 i:3 i:12 u:1
+roundtrip c0
+req s.set_buffer_scale i:2
+roundtrip c0
+req v.set_source f:0 f:0 f:1.5 f:1
+roundtrip c0
+req s.attach o:buf i:0 i:0
+roundtrip c0
+req s.commit
+roundtrip c0
+roundtrip c0

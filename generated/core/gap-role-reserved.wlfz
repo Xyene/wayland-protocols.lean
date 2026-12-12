@@ -1,0 +1,32 @@
+# wlfz v1
+# Create an xdg_surface for wl_surface S without a role, then make S a subsurface; the xdg_surface text reserves S for xdg_surface-based roles but names no error.
+# Target operation: 13
+connect c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 sub wl_subcompositor 1
+roundtrip c0
+bind c0 wm xdg_wm_base 5
+roundtrip c0
+req comp.create_surface new:parent
+roundtrip c0
+req comp.create_surface new:s
+roundtrip c0
+req wm.get_xdg_surface new:x o:s
+roundtrip c0
+req sub.get_subsurface new:ss o:s o:parent
+roundtrip c0
+req ss.destroy
+roundtrip c0
+req x.destroy
+roundtrip c0
+req s.destroy
+roundtrip c0
+req parent.destroy
+roundtrip c0
+req wm.destroy
+roundtrip c0
+req sub.destroy
+roundtrip c0
+roundtrip c0
+disconnect c0

@@ -63,3 +63,45 @@ The composed generator verified the four targets and their c0 teardown
 against the recorded prerequisite groups. Those groups supply keyboard
 input and focus events from c1. The full checker independently accepts both
 connections through their last syncs. [Generator inputs](../runs/phase4/primary-selection/generator-inputs.jsonl) · [Verified targets](../runs/phase4/primary-selection/generator-results.jsonl)
+
+## Phase 4 session 4 programs
+
+All three programs publish the client's own primary selection while a
+virtual keyboard on a second connection holds a key on the client's
+toplevel. Every request is followed by a roundtrip.
+[Record](../runs/phase4/primary-selection/s4/record.tsv) ·
+[Replay, width 1024](../runs/phase4/primary-selection/s4/replay-w1024.tsv)
+
+- [Unadvertised receive](../generated/primary-selection/zwp_primary_selection_offer_v1.receive.unadvertised.wlfz)
+  reproduces [Receive for an unadvertised type](#receive-for-an-unadvertised-type):
+  `receive("image/png")` at op 53 on a `text/plain` offer is forwarded as
+  `send("image/png")` to the source. The replay stops at the target with
+  the gap `primarySelection.unadvertisedMime` (width 1024; the default
+  width hits the frontier bound).
+- **Gap.** [Receive on a replaced offer](../generated/primary-selection/zwp_primary_selection_offer_v1.receive.inactive.wlfz):
+  after a second source replaces the first (the first is cancelled and a
+  new offer arrives), `receive` on the old offer at op 60 produces no
+  `send` and no error. The XML says, “The data_offer is valid until a new
+  offer or NULL is received.” It defines no consequence.
+- **Gap.** [Setting a cancelled source](../generated/primary-selection/zwp_primary_selection_source_v1.cancelled.invalid.wlfz):
+  `set_selection` at op 60 with the source cancelled at op 58 cancels the
+  current source and sends `selection(NULL)`, as for a NULL source. The
+  XML only says, “This primary selection source is no longer valid.”
+
+The last two replays end at the frontier bound at the default width and
+at widths 1024 and 4096 ([4096 replay](../runs/phase4/primary-selection/s4/replay-w4096.tsv)),
+so the target verdict is masked. The receive program's prefix is explained
+through the replacement at op 58. The cancelled-source program's prefix
+is explained through the events at op 61, but the target request gets no
+row. The bound comes from the replacement `set_selection` or from the key
+events of the virtual keyboard; the cause was not isolated. Taking the
+serial from `wl_keyboard.enter` instead of a key press did not help.
+
+## Named-gap programs (phase 4, s4g)
+
+[gap-inactive-and-unadvertised](../generated/primary-selection/gap-inactive-and-unadvertised.wlfz)
+adds evidence to the inactive-offer gap
+(`primary-selection/inactive-offer-receive`). After a NULL clear,
+`receive("image/png")` on the cleared offer at op 55 produces no `send`
+and no error. The replay names `primarySelection.inactiveAndUnadvertised`
+at `--width 8192`.

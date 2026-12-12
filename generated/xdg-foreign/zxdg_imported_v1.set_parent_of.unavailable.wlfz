@@ -1,0 +1,34 @@
+# wlfz v1
+# Revoke the export, then set the invalidated import as parent of a live toplevel; the XML leaves the disposition after invalidation open.
+# Target operation: 17
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 exp zxdg_exporter_v1 1
+bind c0 imp zxdg_importer_v1 1
+req comp.create_surface new:parent
+req wm.get_xdg_surface new:parent_base o:parent
+req parent_base.get_toplevel new:parent_top
+req exp.export new:exported o:parent
+roundtrip c0
+req imp.import new:imported s:$ev:exported.handle.0
+req comp.create_surface new:child
+req wm.get_xdg_surface new:child_base o:child
+req child_base.get_toplevel new:child_top
+roundtrip c0
+req exported.destroy
+roundtrip c0
+req imported.set_parent_of o:child
+roundtrip c0
+req imported.destroy
+req child_top.destroy
+req child_base.destroy
+req child.destroy
+req parent_top.destroy
+req parent_base.destroy
+req parent.destroy
+req imp.destroy
+req exp.destroy
+req wm.destroy
+roundtrip c0
+disconnect c0

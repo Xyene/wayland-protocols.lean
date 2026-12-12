@@ -45,3 +45,22 @@ boundaries. The normal constructor and snapshot tests supply both.
 [Gap and overlap inventory](../../gaps/pointer-constraints.md) ·
 [Phase 3 findings](../../divergences/pointer-constraints.md) ·
 [Protocol XML](../../../../protocols/wayland-protocols/unstable/pointer-constraints/pointer-constraints-unstable-v1.xml)
+
+## Named gap programs (s4g)
+
+Recordings and replay: `runs/phase4/pointer-constraints/s4g/`.
+
+| Program | Gap | Target op | Compositor behaviour |
+| --- | --- | --- | --- |
+| [gap-unknown-lifetime.wlfz](gap-unknown-lifetime.wlfz) | `pointerConstraints.unknownLifetime` | 12 | `lock_pointer` with lifetime 7 on an unfocused surface. Accepted: no error, no event (the lock just waits). |
+| [gap-duplicate-unknown-lifetime.wlfz](gap-duplicate-unknown-lifetime.wlfz) | `pointerConstraints.duplicateUnknownLifetime` | 14 | Second `lock_pointer` (lifetime 7) while a waiting lock holds the slot. Manager error `already_constrained` (1); the duplicate check wins over the lifetime value. |
+| [gap-duplicate-after-persistent-unconfined.wlfz](gap-duplicate-after-persistent-unconfined.wlfz) | `pointerConstraints.duplicateAfterPersistentUnconfined` | 47 | Persistent confinement gets `unconfined` (+ `leave`) on a workspace switch; a second `confine_pointer` on the same surface and pointer. Manager error `already_constrained` (1): the inactive persistent child still holds the slot. (replay at the prescribed width 1024 ends in `frontier width bound`: the frontier is truncated before the target and the checker's sticky first loss masks the gap reached at the target; `runs/phase4/pointer-constraints/s4g/replay-w4096.tsv` at width 4096 names the gap) |
+| [gap-update-after-constraint-ended.wlfz](gap-update-after-constraint-ended.wlfz) | `pointerConstraints.updateAfterConstraintEnded` | 47 | Oneshot confinement gets `unconfined` on a workspace switch; `set_region(null)` on the ended child. Accepted silently (no error, no event). (replay at the prescribed width 1024 ends in `frontier width bound`: the frontier is truncated before the target and the checker's sticky first loss masks the gap reached at the target; `runs/phase4/pointer-constraints/s4g/replay-w4096.tsv` at width 4096 names the gap) |
+| [gap-overlapping-duplicate-gaps.wlfz](gap-overlapping-duplicate-gaps.wlfz) | `pointerConstraints.overlappingDuplicateGaps` | 51 | Persistent confinement gets `unconfined` on a workspace switch, then the only pointer device (a virtual pointer on c1) is destroyed (`capabilities(0)`), then a second `confine_pointer` on the same surface and pointer. Accepted silently (no error, no event), unlike the same duplicate with the capability present (error 1 in the program above). (replay at the prescribed width 1024 ends in `frontier width bound`: the frontier is truncated before the target and the checker's sticky first loss masks the gap reached at the target; `runs/phase4/pointer-constraints/s4g/replay-w4096.tsv` at width 4096 names the gap) |
+
+
+## Named gaps without programs
+
+- `missingPointerSeat`: evidence fallback: the checker lacks the `wl_pointer` to seat association (every ordinary `get_pointer` supplies it).
+- `missingRegionRevision`: evidence fallback: the checker lacks a revision for the `wl_region` argument (every ordinary `create_region` supplies it).
+

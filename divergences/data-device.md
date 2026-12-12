@@ -166,3 +166,82 @@ records the compositor's choice to reissue the offer.
 [Program](../generated/data-device/clipboard-same-client-focus.wlfz) ·
 [Recording](../runs/phase4/data-device/generated/data-device/clipboard-same-client-focus/repro.log) ·
 [Core XML](../../../protocols/wayland/wayland.xml#L1062)
+
+## Icon role conflict reported on the surface
+
+**Deviation.** The origin `xdg_toplevel` surface is passed as the drag
+icon at operation 70, with the serial of the first recorded button press
+of an active implicit grab (the pointer is held over the surface by a
+virtual pointer on a second connection). The compositor answers with
+`wl_display.error` on the `wl_surface`, code 0. The checker reports a
+divergence at the target; the highest explained request is operation 68.
+The XML says, “If the icon surface already has another role, it raises a
+protocol error,” and defines `wl_data_device.error.role` for it.
+[Program](../generated/data-device/wl_data_device.start_drag.role.wlfz) ·
+[Recording](../runs/phase4/data-device/s4/generated/data-device/wl_data_device.start_drag.role/repro.log) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L955)
+
+## Finish before the drop
+
+**Deviation.** A client drags its own `text/plain` source over its own
+surface, sets copy as its action and accepts the MIME type. Before the
+button is released it sends `wl_data_offer.finish` at operation 77. The
+next roundtrip delivers `wl_data_source.dnd_finished`, a data-device
+`leave`, `selection(NULL)` and `wl_data_source.cancelled`; no error
+arrives. The `invalid_finish` entry reads “finish request was called
+untimely”. The combined replay explains the prefix through operation 76.
+The verdict is inconclusive, not a divergence: it names
+`dataDevice.invalidGrab` at operation 70. The suspected (untested) cause
+is a branch in which the drag's own pointer `leave`, delivered in the
+`start_drag` roundtrip, ends the grab before `start_drag` is processed.
+The XML basis is the `invalid_finish` entry summary only. The `finish`
+description names errors for finish after a NULL accept or with no
+action, and calls finish the notice that the destination “successfully
+finished the drag-and-drop operation”. It does not separately forbid
+finish before the drop.
+[Program](../generated/data-device/wl_data_offer.finish.untimely.wlfz) ·
+[Recording](../runs/phase4/data-device/s4/generated/data-device/wl_data_offer.finish.untimely/repro.log) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L583)
+
+## Requests after finish
+
+**Deviation.** A dropped copy is received and finished at operation 84,
+and `dnd_finished` and `cancelled` arrive. `receive` on the same offer at
+operation 86 is accepted and the roundtrip at operation 87 completes. The
+XML says, “It is a client error to perform other requests than
+wl_data_offer.destroy after this one.” It names no error code. The replay
+is masked the same way (`dataDevice.invalidGrab` at operation 70) as the
+untimely finish.
+[Program](../generated/data-device/wl_data_offer.finish.requests_after_finish.wlfz) ·
+[Recording](../runs/phase4/data-device/s4/generated/data-device/wl_data_offer.finish.requests_after_finish/repro.log) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L659)
+
+## Ask resolved outside the source actions
+
+**Deviation.** The source offers copy and ask (`source_actions(5)`), the
+destination prefers ask, and both sides receive `action(4)` before the
+drop. After `drop`, `set_actions(move, move)` at operation 82 is answered
+with `action(0)` on the source and the offer and no error. The XML says,
+“If the preferred action is not in the wl_data_offer.source_actions mask,
+an error will be raised.” The replay is masked the same way
+(`dataDevice.invalidGrab` at operation 70).
+[Program](../generated/data-device/wl_data_offer.set_actions.ask_outside_source_mask.wlfz) ·
+[Recording](../runs/phase4/data-device/s4/generated/data-device/wl_data_offer.set_actions.ask_outside_source_mask/repro.log) ·
+[Core XML](../../../protocols/wayland/wayland.xml#L695)
+
+## Named-gap programs (phase 4, s4g)
+
+None of the named-gap programs diverges. Two of them add evidence to
+existing gap entries:
+
+- [gap-used-source](../generated/data-device/gap-used-source.wlfz) adds
+  evidence to [source reuse disposition](#source-reuse-disposition). The
+  client sets a source, clears with NULL (the source is cancelled), then
+  sets the source again at op 54. Neither a selection nor an error
+  follows. The replay names `dataDevice.usedSource` at `--width 8192`.
+- [gap-drag-role-and-grab](../generated/data-device/gap-drag-role-and-grab.wlfz)
+  adds evidence to
+  [drag admission and role fault overlap](#drag-admission-and-role-fault-overlap).
+  An enter serial is sent with the toplevel as icon. The compositor
+  raises `wl_surface` error 0 at op 70. The replay names
+  `dataDevice.dragRoleAndGrab`.

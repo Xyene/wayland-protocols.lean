@@ -34,3 +34,8 @@ explicit withdrawal remain open.
 Each trial used `tools/run-program.sh` and the combined
 `replay --coverage` executable. There were zero divergent verdicts,
 skipped operations, failed control commands or abnormal summaries.
+
+## Named gaps without programs
+
+- `constructorOverlap`: unreachable overlap: `duplicateInhibitor` (`hasPair`) and `createInhibitor` (`!hasPair`) are complementary.
+

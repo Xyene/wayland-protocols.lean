@@ -51,3 +51,8 @@ recordings remain in the source-anchored audit. This slice includes
 ordinary positive copy and lifetime controls plus the bounded region
 comparison. [Gap audit](../../gaps/screencopy.md) ·
 [Finding index](../../divergences/screencopy.md)
+
+## Named gaps without programs
+
+- `unavailableCopyChoice`: attribution fallback: fires only when an observed rejection (`rejectAttributes`) meets a buffer the model deems compatible on an offered frame; every other phase/flag combination selects a clause. Needs a compositor mis-rejection, not a client session.
+

@@ -38,3 +38,8 @@ The fresh programs destroy failed controls as directed by the XML.
 Each program ran through `tools/run-program.sh` and the combined
 `replay --coverage` executable. There were zero new divergences, abnormal
 summaries, skipped operations or failed control commands.
+
+## Named gaps without programs
+
+- `unresolvedClause`: attribution fallback: the constructor and setter clause lists partition once the observed outcome agrees with the model (grant with output available, submit with matching length); it fires only when the recorded outcome contradicts that (e.g. a grant on an owned output), i.e. on a compositor deviation.
+

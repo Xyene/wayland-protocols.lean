@@ -1,0 +1,31 @@
+# wlfz v1
+# The client releases its wl_pointer and then calls set_shape on the cursor-shape device created for it; the XML only makes the device inert on capability removal, not on wl_pointer destruction.
+# Target operation: 16
+connect c1
+bind c1 vseat wl_seat 7
+bind c1 vpm zwlr_virtual_pointer_manager_v1 1
+req vpm.create_virtual_pointer o:vseat new:vp
+roundtrip c1
+wait 30
+roundtrip c1
+connect c0
+bind c0 seat wl_seat 7
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 shape_manager wp_cursor_shape_manager_v1 2
+req shape_manager.get_pointer new:device o:pointer
+roundtrip c0
+req pointer.release
+roundtrip c0
+req device.set_shape u:1 u:1
+roundtrip c0
+req device.destroy
+req shape_manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0
+req vp.destroy
+req vpm.destroy
+req vseat.release
+roundtrip c1
+disconnect c1

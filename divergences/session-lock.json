@@ -43,7 +43,8 @@
       "session-lock"
     ],
     "programs": [
-      "targeted/session-lock/unlock-refused.wlfz"
+      "targeted/session-lock/unlock-refused.wlfz",
+      "generated/session-lock/ext_session_lock_v1.unlock_and_destroy.invalid_unlock.wlfz"
     ],
     "observed": "The refused lock received finished at op 20. Unlock at op 21 and a same-connection roundtrip at op 22 completed without a protocol error.",
     "expected": "Report ext_session_lock_v1.invalid_unlock (1).",

@@ -1,0 +1,12 @@
+# wlfz v1
+# Commit a token, receive done, then send set_surface with a live surface; the XML says it "Must be sent before commit" and leaves the response open (already_used permitted).
+# Target operation: 7
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 act xdg_activation_v1 1
+req comp.create_surface new:surface
+req act.get_activation_token new:token
+req token.commit
+roundtrip c0
+req token.set_surface o:surface
+roundtrip c0

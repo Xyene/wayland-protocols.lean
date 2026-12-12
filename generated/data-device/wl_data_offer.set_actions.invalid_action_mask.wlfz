@@ -1,0 +1,78 @@
+# wlfz v1
+# Set destination actions with an out-of-enum mask bit on a drag offer; the XML requires invalid_action_mask.
+# Target operation: 73
+connect c1
+bind c1 vseat wl_seat 8
+roundtrip c1
+bind c1 vpm zwlr_virtual_pointer_manager_v1 2
+roundtrip c1
+req vpm.create_virtual_pointer o:vseat new:vp
+roundtrip c1
+connect c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 wm xdg_wm_base 5
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+bind c0 seat wl_seat 8
+roundtrip c0
+wait 30
+roundtrip c0
+req seat.get_pointer new:ptr
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096000:66 i:4096000
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:1280 i:800 i:5120 u:1
+roundtrip c0
+req comp.create_surface new:p
+roundtrip c0
+req wm.get_xdg_surface new:px o:p
+roundtrip c0
+req px.get_toplevel new:top
+roundtrip c0
+req p.commit
+roundtrip c0
+req px.ack_configure u:$ev:px.configure.0
+roundtrip c0
+req p.attach o:buf i:0 i:0
+roundtrip c0
+req p.damage_buffer i:0 i:0 i:1280 i:800
+roundtrip c0
+req p.commit
+roundtrip c0
+req px.ack_configure u:$ev:px.configure.0
+roundtrip c0
+req p.commit
+roundtrip c0
+wait 25
+req vp.motion_absolute u:0 u:0 u:0 u:1280 u:800
+roundtrip c1
+req vp.frame
+roundtrip c1
+roundtrip c0
+req vp.motion_absolute u:1 u:640 u:400 u:1280 u:800
+roundtrip c1
+req vp.frame
+roundtrip c1
+roundtrip c0
+req vp.button u:2 u:272 u:1
+roundtrip c1
+req vp.frame
+roundtrip c1
+roundtrip c0
+bind c0 dm wl_data_device_manager 3
+roundtrip c0
+req dm.get_data_device new:dev o:seat
+roundtrip c0
+req dm.create_data_source new:source
+roundtrip c0
+req source.offer s:text/plain
+roundtrip c0
+req source.set_actions u:1
+roundtrip c0
+req dev.start_drag o:source o:p o:null u:$ev:ptr.button.0
+roundtrip c0
+name offer o:$ev:dev.enter.4
+req offer.set_actions u:8 u:0
+roundtrip c0

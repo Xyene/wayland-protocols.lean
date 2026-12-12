@@ -43,3 +43,7 @@ The XML gives byte bounds and cursor rules but no error code or required ignore 
 ## Evidence scope
 
 The checker models ownership per seat inside each observed connection. Comparing activation, focus, edit delivery, and mutual exclusion across connections would require a joint replay of the seat and text-input event histories. Popup visibility is abstracted as available and active; this log has no independent visibility observation. Event sequence deadlines, action serial provenance and wraparound of long-lived commit counts remain unverified in the recordings.
+
+## Recorded named gaps (s4g)
+
+- `textInput.staleMethodCommit`: [generated/text-input/gap-stale-method-commit.wlfz](../generated/text-input/gap-stale-method-commit.wlfz) op 39. Active input method sends `commit_string` then `commit(7)` (one `done` seen). No `zwp_text_input_v3` event follows: the staged string is not applied. Recording: `runs/phase4/text-input/s4g/generated/text-input/gap-stale-method-commit/repro.log`.

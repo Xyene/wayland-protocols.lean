@@ -66,3 +66,17 @@ Each program ran through `tools/run-program.sh` and the Phase 3 combined
 0.73 s. The Lean certificate ran with
 `lake env lean --root=.. ../generated/text-input/ModelCheck.lean` from
 `model/`.
+
+## Named gap programs (s4g)
+
+Recordings and replay: `runs/phase4/text-input/s4g/`.
+
+| Program | Gap | Target op | Compositor behaviour |
+| --- | --- | --- | --- |
+| [gap-stale-method-commit.wlfz](gap-stale-method-commit.wlfz) | `textInput.staleMethodCommit` | 39 | Active input method sends `commit_string` then `commit(7)` (one `done` seen). No `zwp_text_input_v3` event follows: the staged string is not applied. |
+
+
+## Named gaps without programs
+
+- `actionWhileUnfocused`: needs `set_available_actions`, a `zwp_text_input_v3` version 2 request; the registry advertises `zwp_text_input_manager_v3` version 1 only.
+

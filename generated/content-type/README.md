@@ -32,3 +32,18 @@ advertises version 1, and the positive controls negotiate that version.
 Each program ran through `tools/run-program.sh` and the combined
 `replay --coverage` executable. There were zero new divergences,
 skipped operations, degraded operations or abnormal summaries.
+
+## Session 4 clauses
+
+[Record](../../runs/phase4/content-type/s4/record.tsv) ·
+[Replay](../../runs/phase4/content-type/s4/replay.tsv) ·
+[Triage](../../divergences/content-type.md#phase-4-session-4-programs)
+
+| Program | Target op | Outcome |
+| --- | ---: | --- |
+| [bind.unsupported_version](wp_content_type_manager_v1.bind.unsupported_version.wlfz) | 1 | covered (`clause-gap`, open identity); `wl_registry:0` |
+| [set_content_type.unlisted_type](wp_content_type_v1.set_content_type.unlisted_type.wlfz) | 6 | gap-inconclusive `contentType.unlistedType`; accepted |
+
+### Remaining clauses
+
+None of the assigned clauses remain.

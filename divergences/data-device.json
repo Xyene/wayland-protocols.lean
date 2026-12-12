@@ -6,7 +6,7 @@
     "title": "data-device: accepts a source with drag actions as the clipboard selection",
     "severity": "medium",
     "area": ["data-device"],
-    "programs": ["targeted/data-device/selection-with-actions.wlfz"],
+    "programs": ["targeted/data-device/selection-with-actions.wlfz", "generated/data-device/wl_data_device.set_selection.drag_source.wlfz"],
     "observed": "After set_actions(1) and set_selection with an observed key serial, the compositor sends a new clipboard offer and selection and completes three roundtrips without error.",
     "expected": "Raise a terminal protocol error when the configured source is used as the clipboard selection.",
     "xml": "Attempting to use the source other than for drag-and-drop will raise a protocol error.",
@@ -19,7 +19,7 @@
     "title": "data-device: repeats of set_actions have an unspecified error identity",
     "severity": "low",
     "area": ["data-device"],
-    "programs": ["targeted/data-device/source-actions-repeat.wlfz", "targeted/data-device/source-actions-mask.wlfz"],
+    "programs": ["targeted/data-device/source-actions-repeat.wlfz", "targeted/data-device/source-actions-mask.wlfz", "generated/data-device/wl_data_source.set_actions.timing.wlfz"],
     "observed": "Repeating set_actions with two legal masks reports wl_data_source.invalid_action_mask, the same identity as a single invalid mask.",
     "expected": "Name the error for a repeated or late request independently of mask validation.",
     "xml": "This request must be made once only, and can only be made on sources used in drag-and-drop, so it must be performed before wl_data_device.start_drag.",
@@ -32,7 +32,7 @@
     "title": "data-device: disposition of a reused source is optional",
     "severity": "low",
     "area": ["data-device"],
-    "programs": ["targeted/data-device/selection-source-reuse.wlfz"],
+    "programs": ["targeted/data-device/selection-source-reuse.wlfz", "generated/data-device/gap-used-source.wlfz"],
     "observed": "After cancellation on clear, reusing the same source yielded neither a new selection nor a terminal error during three roundtrips.",
     "expected": "Specify which non-error refusals are permitted when a client reuses a source.",
     "xml": "The given source may not be used in any further set_selection or start_drag requests. Attempting to reuse a previously-used source may send a used_source error.",
@@ -45,7 +45,7 @@
     "title": "data-device: drag admission and role errors have an unspecified order",
     "severity": "low",
     "area": ["data-device"],
-    "programs": ["targeted/data-device/keyboard-drag-serial.wlfz", "targeted/data-device/drag-icon-role-conflict.wlfz"],
+    "programs": ["targeted/data-device/keyboard-drag-serial.wlfz", "targeted/data-device/drag-icon-role-conflict.wlfz", "generated/data-device/wl_data_device.start_drag.invalid_grab.wlfz", "generated/data-device/gap-drag-role-and-grab.wlfz"],
     "observed": "A keyboard serial receives source cancellation; a different probe with a conflicting icon role and a degraded grab serial reports wl_surface:0.",
     "expected": "Specify dispositions for invalid grab admission and the error identity and order when an icon role conflict coincides with it.",
     "xml": "The origin surface is the surface where the drag originates and the client must have an active implicit grab that matches the serial.",
@@ -83,12 +83,8 @@
     "component": "wlroots",
     "title": "data-device: a dropped offer emits a new action during ask resolution",
     "severity": "low",
-    "area": [
-      "data-device"
-    ],
-    "programs": [
-      "generated/data-device/ask-finish-preferred-action.wlfz"
-    ],
+    "area": ["data-device"],
+    "programs": ["generated/data-device/ask-finish-preferred-action.wlfz"],
     "observed": "The operation 42 sync delivers drop and leave. The destination's final set_actions(1, 1) at operation 43 delivers action(1) on the same wl_data_offer at operation 44.",
     "expected": "Resolve ask from the preferred action set by the destination and suppress further destination offer action events after its drop.",
     "xml": "This event will no longer be emitted after wl_data_device.drop happened on the drag-and-drop destination",
@@ -139,15 +135,63 @@
     "component": "model",
     "title": "data-device: the former observer accepted destination action after drop",
     "severity": "low",
-    "area": [
-      "data-device"
-    ],
-    "programs": [
-      "generated/data-device/ask-finish-preferred-action.wlfz"
-    ],
+    "area": ["data-device"],
+    "programs": ["generated/data-device/ask-finish-preferred-action.wlfz"],
     "observed": "The former model allowed a destination action observation after the model had applied a drop on the same offer.",
     "expected": "Refute the destination action observation for a dropped or finished offer while leaving source-side ask resolution available.",
     "xml": "This event will no longer be emitted after wl_data_device.drop happened on the drag-and-drop destination",
     "xml_ref": "wayland/wayland.xml (wl_data_offer.action)"
+  },
+  {
+    "key": "data-device/drag-icon-role-error-interface",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "data-device: an icon role conflict is reported on wl_surface instead of wl_data_device",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["generated/data-device/wl_data_device.start_drag.role.wlfz"],
+    "observed": "With an active implicit grab (the first recorded button press) and the origin xdg_toplevel surface passed as the drag icon, start_drag at op 70 is answered with wl_display.error on the wl_surface object, code 0.",
+    "expected": "Raise wl_data_device.error.role on the data device.",
+    "xml": "If the icon surface already has another role, it raises a protocol error.",
+    "xml_ref": "wayland/wayland.xml#L955 (wl_data_device.start_drag; wl_data_device.error.role)"
+  },
+  {
+    "key": "data-device/finish-before-drop-accepted",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "data-device: wl_data_offer.finish before the drop completes the drag instead of raising invalid_finish",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["generated/data-device/wl_data_offer.finish.untimely.wlfz"],
+    "observed": "During an active drag over the client's own surface, after set_actions(copy, copy) and accept, offer.finish at op 77 (no drop yet) is accepted: the next roundtrip delivers wl_data_source.dnd_finished, wl_data_device.leave, selection(NULL) and wl_data_source.cancelled, with no protocol error.",
+    "expected": "Raise wl_data_offer.error.invalid_finish, since finish was called before the drop.",
+    "xml": "finish request was called untimely",
+    "xml_ref": "wayland/wayland.xml#L583 (wl_data_offer.error.invalid_finish summary; the finish request description at L650-667 does not separately forbid finish before drop)"
+  },
+  {
+    "key": "data-device/requests-after-finish-accepted",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "data-device: requests on a finished drag offer are accepted",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["generated/data-device/wl_data_offer.finish.requests_after_finish.wlfz"],
+    "observed": "After a dropped copy is finished at op 84 (dnd_finished and cancelled delivered), receive on the same offer at op 86 is accepted and the roundtrip at op 87 completes without a protocol error.",
+    "expected": "Treat any request but destroy after finish as a client error (a protocol error; the XML names no code).",
+    "xml": "It is a client error to perform other requests than wl_data_offer.destroy after this one.",
+    "xml_ref": "wayland/wayland.xml#L659 (wl_data_offer.finish)"
+  },
+  {
+    "key": "data-device/ask-resolution-outside-source-actions",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "data-device: resolving a dropped ask with an action the source does not offer is accepted",
+    "severity": "low",
+    "area": ["data-device"],
+    "programs": ["generated/data-device/wl_data_offer.set_actions.ask_outside_source_mask.wlfz"],
+    "observed": "The source offers copy|ask (source_actions 5), the negotiated action is ask (action 4 on source and offer), and the drop is delivered. set_actions(move, move) at op 82 is answered with action(0) on the source and the offer and no protocol error.",
+    "expected": "Raise a protocol error because the preferred action is not in the source_actions mask.",
+    "xml": "If the preferred action is not in the wl_data_offer.source_actions mask, an error will be raised.",
+    "xml_ref": "wayland/wayland.xml#L695 (wl_data_offer.set_actions)"
   }
 ]

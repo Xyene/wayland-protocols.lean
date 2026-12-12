@@ -1,0 +1,11 @@
+# wlfz v1
+# Bind the manager at version 1 and put the version-2 set_layer opcode on the wire; the XML marks set_layer since="2".
+# Target operation: 6
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 1
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+roundtrip c0
+rawreq l 8 u:3
+roundtrip c0

@@ -1,0 +1,30 @@
+# wlfz v1
+# Lock, receive locked and the lock surface's configure, unlock_and_destroy, then ack that never-acked configure before destroying the lock surface; the XML leaves lock-surface requests after unlock open.
+# Target operation: 15
+connect c0
+bind c0 mgr ext_session_lock_manager_v1 1
+roundtrip c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 out wl_output 3
+roundtrip c0
+req mgr.lock new:lock
+roundtrip c0
+req comp.create_surface new:s
+roundtrip c0
+req lock.get_lock_surface new:role o:s o:out
+roundtrip c0
+req lock.unlock_and_destroy
+roundtrip c0
+req role.ack_configure u:$ev:role.configure.0
+roundtrip c0
+req role.destroy
+roundtrip c0
+req s.destroy
+roundtrip c0
+req out.release
+roundtrip c0
+req mgr.destroy
+roundtrip c0
+roundtrip c0
+disconnect c0

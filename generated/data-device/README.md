@@ -58,3 +58,98 @@ and before resource teardown. Clipboard data and the relation between
 a selection publisher and a separately focused subscriber are verified
 in the recording. The combined checker models each client's prefix
 independently.
+
+## Error and misuse clauses (phase 4, session 4)
+
+Each program puts the virtual pointer or keyboard on a second connection
+and follows every request with a roundtrip. Both changes keep the checked
+connection's frontier small. With a batched setup, or with the virtual
+device on the same connection, the default and 4,096-wide searches hit the
+frontier bound and mask the verdict at the target. The verdicts below
+come from `--width 1024`
+([replay](../../runs/phase4/data-device/s4/replay-w1024.tsv)). The
+default-width run is kept for comparison
+([replay](../../runs/phase4/data-device/s4/replay.tsv),
+[record](../../runs/phase4/data-device/s4/record.tsv)).
+
+| Program | Target op | Outcome |
+| --- | ---: | --- |
+| [set_selection.drag_source](wl_data_device.set_selection.drag_source.wlfz) | 51 | divergence: a new selection offer, no error ([selection-with-actions](../../divergences/data-device.md#drag-actions-source-set-as-selection)) |
+| [start_drag.invalid_grab](wl_data_device.start_drag.invalid_grab.wlfz) | 75 | gap-inconclusive `dataDevice.unobservedGrab`; the source is cancelled after release ([drag admission gap](../../divergences/data-device.md#drag-admission-and-role-fault-overlap)) |
+| [start_drag.role](wl_data_device.start_drag.role.wlfz) | 70 | divergence: `wl_surface:0` instead of `wl_data_device.role` ([finding](../../divergences/data-device.md#icon-role-conflict-reported-on-the-surface)) |
+| [finish.untimely](wl_data_offer.finish.untimely.wlfz) | 77 | no error, drag completes; replay inconclusive (`dataDevice.invalidGrab` branch at op 70) ([finding](../../divergences/data-device.md#finish-before-the-drop)) |
+| [finish.requests_after_finish](wl_data_offer.finish.requests_after_finish.wlfz) | 86 | no error; replay inconclusive, same branch ([finding](../../divergences/data-device.md#requests-after-finish)) |
+| [set_actions.invalid_action](wl_data_offer.set_actions.invalid_action.wlfz) | 73 | covered: `clause-error` `wl_data_offer:2` |
+| [set_actions.invalid_action_mask](wl_data_offer.set_actions.invalid_action_mask.wlfz) | 73 | covered: `clause-error` `wl_data_offer:1` |
+| [set_actions.ask_outside_source_mask](wl_data_offer.set_actions.ask_outside_source_mask.wlfz) | 82 | no error, `action(0)`; replay inconclusive, same branch ([finding](../../divergences/data-device.md#ask-resolved-outside-the-source-actions)) |
+| [wl_data_source.set_actions.timing](wl_data_source.set_actions.timing.wlfz) | 70 | covered: `clause-gap` with error `wl_data_source:0` ([timing gap](../../divergences/data-device.md#timing-violation-error-identity)) |
+
+The three masked drag programs show their deviations in the recordings,
+and the checker explains each prefix up to the target. They still do not
+meet checker acceptance: the verdict names `dataDevice.invalidGrab` at
+op 70 (the `start_drag`), not the target. Suspected cause (untested):
+the drag's own `wl_pointer.leave` arrives in the `start_drag` roundtrip.
+A branch that schedules it before `start_drag` ends the implicit grab,
+so `dataDevice.invalidGrab` stops that branch at op 70. The role program,
+which gets no leave, diverges cleanly. One attempt to confirm this
+(releasing `wl_pointer` before `start_drag`) only moved the program to
+the frontier bound at widths up to 4096, so it was not adopted.
+
+### Remaining clauses
+
+- `wl_data_device_manager.release.destroy`: needs manager version 4,
+  and the registry advertises version 3. Unreachable.
+
+## Named model gaps (phase 4, s4g)
+
+Each program targets one named `dataDevice.*` gap decision that no earlier
+recording reached. All seven recordings (six gap tests and one evidence run) are `compositor ok`
+([record](../../runs/phase4/data-device/s4g/record.tsv)). Replays use
+`replay-final` at `--width 1024`
+([replay](../../runs/phase4/data-device/s4g/replay.tsv)). The three
+clipboard programs with two `set_selection` requests hit the frontier
+bound at 1024. They name their gap at `--width 8192`
+([replay](../../runs/phase4/data-device/s4g/replay-w8192.tsv)).
+
+| Program | Target op | Verdict | Compositor at the target |
+| --- | ---: | --- | --- |
+| [gap-unoffered-mime](gap-unoffered-mime.wlfz) | 52 | `dataDevice.unofferedMime` (1024) | forwards `wl_data_source.send("image/png")` to the source; no error |
+| [gap-drag-role-and-grab](gap-drag-role-and-grab.wlfz) | 70 | `dataDevice.dragRoleAndGrab` (1024) | `wl_surface` error 0 (role); the role check wins over the grab check. The error identity matches [the role deviation](../../divergences/data-device.md#icon-role-conflict-reported-on-the-surface) |
+| [gap-overlapping-drag](gap-overlapping-drag.wlfz) | 77 | `dataDevice.overlappingDrag` (1024) | ignored: one drag enter whose offer lists the first source's text/plain, not the second source's text/html; no error; the first source is cancelled after release |
+| [gap-cancelled-source](gap-cancelled-source.wlfz) | 54 | bound at 1024; `dataDevice.cancelledSource` at 8192 | `offer` on the source cancelled by a NULL clear is ignored: no event, no error |
+| [gap-expired-offer](gap-expired-offer.wlfz) | 54 | bound at 1024; `dataDevice.expiredOffer` at 8192 | `receive` on the offer retired by `selection(NULL)` is ignored: no `send`, no error |
+| [gap-used-source](gap-used-source.wlfz) | 54 | bound at 1024; `dataDevice.usedSource` at 8192 | resetting the cleared, cancelled source is ignored: no offer, no error |
+
+`gap-used-source` clears the selection before reusing the source. The
+direct reuse in [gap-used-source-direct](gap-used-source-direct.wlfz)
+sets the source, then sets it again at op 52. It is kept as evidence,
+not as a gap test. The compositor sends nothing at op 52, but the replay
+is `consistent` and covers `set_selection.select` only at op 52, not at
+op 49. The adapter keeps the branch where the first `set_selection` was
+not applied, because the client's own `selection` offer is not
+attributed to its source. With the NULL clear, both branches end in a
+gap at the target. The overlapping
+drag sends both `start_drag` requests in one batch, with the virtual
+pointer on its own connection. With a fenced second `start_drag`, the
+drag's own `wl_pointer.leave` is observed first, and the branch stops at
+the grab check.
+
+## Named gaps without programs
+
+- `dataDevice.offerPurpose`: needs a request on an offer still in the
+  `announced` phase. `data_offer` and its `selection` or `enter` arrive
+  in the same delivery, so no client request can fall between them.
+  Unreachable.
+- `dataDevice.selectionWithActions`: reached by
+  [set_selection.drag_source](wl_data_device.set_selection.drag_source.wlfz).
+  The gap requires an error, the compositor sends none, and the verdict
+  is the triaged
+  [divergence](../../divergences/data-device.md#drag-actions-source-set-as-selection).
+  It can never appear as an inconclusive gap against this compositor.
+- `dataDevice.afterFinish` and `dataDevice.askActionMismatch`: reached by
+  [finish.requests_after_finish](wl_data_offer.finish.requests_after_finish.wlfz)
+  and
+  [set_actions.ask_outside_source_mask](wl_data_offer.set_actions.ask_outside_source_mask.wlfz).
+  Both are masked by `dataDevice.invalidGrab` at the `start_drag`. Both
+  gaps require an error and the compositor sends none, so an unmasked
+  replay would report a divergence (already triaged), not the gap.

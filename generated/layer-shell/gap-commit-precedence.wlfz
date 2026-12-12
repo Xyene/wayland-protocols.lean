@@ -1,0 +1,12 @@
+# wlfz v1
+# Commit a layer surface with zero size, no anchor and an exclusive edge of top; the XML makes both invalid_size and invalid_exclusive_edge errors and gives no order between them.
+# Target operation: 7
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 5
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+req l.set_size u:0 u:0
+req l.set_exclusive_edge u:1
+req s.commit
+roundtrip c0

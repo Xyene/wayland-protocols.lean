@@ -130,3 +130,28 @@ commit witnesses use LayerShell and ordinary core operations directly.
 the selected link while preserving LayerShell private data and object
 lifetime tables. `mapRequiresAcknowledgedConfigure` and
 `unmapRestoresInitialState` check the map phase and reset effect.
+
+## Phase 4 gap controls
+
+Ten generated programs exercise named gaps that had no isolated or combined
+program. Buffer scale and buffer damage before the first configure are
+accepted. That leaves open whether buffer requests other than attach count as
+manipulation. Each reachable pair in the overlap table now has a
+combined recording, and the checker reports each one as consistent with its
+named precedence gap. The compositor chose these errors:
+
+| Pair | Reported error |
+| --- | --- |
+| Zero size and unanchored edge | `invalid_size` |
+| Live duplicate and invalid layer | manager `invalid_layer` |
+| Committed buffer and invalid layer | manager `invalid_layer` |
+| Mapped live duplicate (buffer) | manager `role` |
+| Subsurface role and invalid layer | manager `invalid_layer` |
+| Subsurface role and committed buffer | manager `role` |
+| Nonzero offset before configure | `wl_surface.invalid_offset` |
+| Nonzero offset after configure, before ack | `wl_surface.invalid_offset` |
+
+After `closed`, the compositor ignores keyboard mode 3 but rejects
+anchor 16. The model leaves only the anchor case open and silently
+accepts other malformed requests after closure.
+[Programs and outcomes](../generated/layer-shell/README.md)

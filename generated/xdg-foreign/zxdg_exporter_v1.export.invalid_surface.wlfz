@@ -1,0 +1,9 @@
+# wlfz v1
+# Export a role-less wl_surface with no xdg_surface; the XML says "Only xdg_surface surfaces may be exported" and names no error.
+# Target operation: 4
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 exp zxdg_exporter_v1 1
+req comp.create_surface new:surface
+req exp.export new:exported o:surface
+roundtrip c0

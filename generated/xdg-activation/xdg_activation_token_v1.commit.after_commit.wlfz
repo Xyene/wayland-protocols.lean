@@ -1,0 +1,10 @@
+# wlfz v1
+# Commit a token, receive done, then commit it again; the XML names already_used ("The token has already been used previously") but leaves a second commit's disposition open.
+# Target operation: 5
+connect c0
+bind c0 act xdg_activation_v1 1
+req act.get_activation_token new:token
+req token.commit
+roundtrip c0
+req token.commit
+roundtrip c0

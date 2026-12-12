@@ -1,0 +1,12 @@
+# wlfz v1
+# A second get_toplevel on a base whose toplevel is still alive; the XML requires xdg_surface.already_constructed (2).
+# Target operation: 7
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:surface
+req wm.get_xdg_surface new:base o:surface
+req base.get_toplevel new:first
+roundtrip c0
+req base.get_toplevel new:second
+roundtrip c0

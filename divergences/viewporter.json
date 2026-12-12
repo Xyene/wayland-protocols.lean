@@ -24,5 +24,21 @@
     "expected": "The two clauses require a fatal error and leave the winning identity open.",
     "xml": "If src_width or src_height are not integers and destination size is not set, the bad_size protocol error is raised when the surface state is applied.",
     "xml_ref": "viewporter.xml (wp_viewport description, fractional source and out-of-buffer clauses)"
+  },
+  {
+    "key": "viewporter/indivisible-buffer-no-invalid-size",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "core: a role-less surface commits a buffer indivisible by its scale without invalid_size",
+    "severity": "low",
+    "area": ["core", "viewporter"],
+    "programs": [
+      "generated/core/control-invalid-size-roleless.wlfz",
+      "generated/viewporter/control-attached-buffer-geometry.wlfz"
+    ],
+    "observed": "A 3x3 SHM buffer is attached at buffer scale 2 to a wl_surface with no role and committed (wl_compositor v6). The commit and the following roundtrips complete without a protocol error, with or without a wp_viewport integer source rectangle.",
+    "expected": "wl_surface invalid_size at the commit. With a viewport source set, the model also leaves the crop bounds open, but some error is still required.",
+    "xml": "This means that at commit time the supplied buffer size must be an integer multiple of the buffer_scale. If that's not the case, an invalid_size error is sent.",
+    "xml_ref": "wayland.xml (wl_surface.attach, wl_surface.error.invalid_size)"
   }
 ]

@@ -1,0 +1,16 @@
+# wlfz v1
+# Bind the manager at version 3 and request keyboard mode 2 (on_demand, since="4"); the XML defines the value only from version 4.
+# Target operation: 5
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 3
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+req l.set_keyboard_interactivity u:2
+req l.set_size u:128 u:128
+req s.commit
+roundtrip c0
+req l.destroy
+req s.destroy
+roundtrip c0
+disconnect c0

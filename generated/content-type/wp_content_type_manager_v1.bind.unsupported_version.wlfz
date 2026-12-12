@@ -1,0 +1,6 @@
+# wlfz v1
+# Bind the content-type manager at version 2 while the registry advertises version 1; the global event fixes the implemented version, so the bind must fail.
+# Target operation: 1
+connect c0
+bind! c0 manager wp_content_type_manager_v1 2
+roundtrip c0

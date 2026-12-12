@@ -1,0 +1,9 @@
+# wlfz v1
+# Set a constraint adjustment mask with an undefined bit (64) on a fresh positioner; the XML defines no disposition (model gap unknownConstraintBits).
+# Target operation: 4
+connect c0
+bind c0 wm xdg_wm_base 5
+req wm.create_positioner new:pos
+roundtrip c0
+req pos.set_constraint_adjustment u:64
+roundtrip c0

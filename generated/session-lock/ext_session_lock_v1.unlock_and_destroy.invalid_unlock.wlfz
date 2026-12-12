@@ -1,0 +1,39 @@
+# wlfz v1
+# A second client's lock is refused with finished while another lock is held; its unlock_and_destroy precedes any locked event, so the XML requires invalid_unlock.
+# Target operation: 20
+connect c0
+bind c0 mgr0 ext_session_lock_manager_v1 1
+bind c0 comp wl_compositor 6
+bind c0 out wl_output 3
+roundtrip c0
+req mgr0.lock new:owner
+req comp.create_surface new:s
+req owner.get_lock_surface new:role o:s o:out
+roundtrip c0
+bind c0 shm wl_shm 2
+req shm.create_pool new:pool h:shm:4096000:33 i:4096000
+req pool.create_buffer new:buf i:0 i:1280 i:800 i:5120 u:1
+req role.ack_configure u:$ev!:role.configure.0
+req s.attach o:buf i:0 i:0
+req s.commit
+roundtrip c0
+connect c1
+bind c1 mgr1 ext_session_lock_manager_v1 1
+req mgr1.lock new:refused
+roundtrip c1
+req refused.unlock_and_destroy
+roundtrip c1
+roundtrip c1
+req mgr1.destroy
+roundtrip c1
+disconnect c1
+req owner.unlock_and_destroy
+req role.destroy
+req s.destroy
+req buf.destroy
+req pool.destroy
+req shm.release
+req mgr0.destroy
+req out.release
+roundtrip c0
+disconnect c0

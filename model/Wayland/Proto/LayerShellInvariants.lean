@@ -30,11 +30,13 @@ theorem mapRequiresAcknowledgedConfigure (l : LayerSurface) (mapped : l.phase �
 
 theorem closedRequestLeavesWorld (w : World Data) (id : Id) (l : LayerSurface) (op : Op)
     (closed : l.phase = .closed)
-    (ordinary : closedInvalidAnchor.test (⟨w, id, l⟩, op) = false) :
+    (ordinary : closedInvalidAnchor.test (⟨w, id, l⟩, op) = false)
+    (wellFormed : closedMalformedChange.test (⟨w, id, l⟩, op) = false) :
     layerRequest w id l op = .accept w [] none [ignoreClosed.id] := by
   change closedInvalidAnchor.guard.test (⟨w, id, l⟩, op) = false at ordinary
-  simp [layerRequest, whenEnabled, ordinary, ignoreClosed, Guard.ofDecidable, Clause.test,
-    Decision.ofClause, Decision.withClauses, closed]
+  change closedMalformedChange.guard.test (⟨w, id, l⟩, op) = false at wellFormed
+  simp [layerRequest, whenEnabled, ordinary, wellFormed, ignoreClosed, Guard.ofDecidable,
+    Clause.test, Decision.ofClause, Decision.withClauses, closed]
 
 theorem incompatibleRoleExcludesDuplicate (c : Construction)
     (role : incompatibleRole.Enabled c) : ¬ duplicateLayer.Enabled c := by

@@ -90,7 +90,9 @@ XML leaves the error's identity open. The pointer and serial-zero
 variants give weaker evidence of serial validity. [XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L1325) ·
 [Keyboard program](../targeted/grab-child-key.wlfz) ·
 [Keyboard recording](../runs/pilot/targeted/grab-child-key/repro.log) ·
-[Error-identity gap](../gaps/xdg-shell.md#noparentgrab)
+[Error-identity gap](../gaps/xdg-shell.md#noparentgrab) ·
+[Serial-zero gap program](../generated/xdg-shell/gap-no-parent-grab.wlfz) ·
+[Recording](../runs/phase4/xdg-shell/s4g/generated/xdg-shell/gap-no-parent-grab/repro.log)
 
 ### D5. Create a base with a pending buffer
 
@@ -237,3 +239,49 @@ The model also reaches competing core offset and XDG configure faults on
 one attachment. The specifications give each fault a different reporting
 interface. The error identity for the combined request is open.
 [Lean witness and XML](../gaps/xdg-shell-overlaps.md#core-attachment-offset-and-xdg-initial-configuration)
+
+## Phase 4 clause programs (s4)
+
+Seven clause-named programs were recorded headlessly and replayed with
+`--coverage`. Each recording completed every operation with no skipped
+or degraded operation. [Replay](../runs/phase4/xdg-shell/s4/replay.tsv)
+
+- `xdg-shell/duplicate-role-error` gains
+  [get_toplevel.already_constructed](../generated/xdg-shell/xdg_surface.get_toplevel.already_constructed.wlfz)
+  and [get_popup.already_constructed](../generated/xdg-shell/xdg_surface.get_popup.already_constructed.wlfz).
+  The repeated constructor at operation 7 (toplevel) or 13 (popup) is
+  answered at the next roundtrip with `xdg_wm_base:0` (role), message
+  “Cannot reassign role … role object still exists”. The replay diverges.
+  [Toplevel recording](../runs/phase4/xdg-shell/s4/generated/xdg-shell/xdg_surface.get_toplevel.already_constructed/repro.log) · [Popup recording](../runs/phase4/xdg-shell/s4/generated/xdg-shell/xdg_surface.get_popup.already_constructed/repro.log)
+- `xdg-shell/nested-grab-no-error` and
+  `xdg-shell/missing-parent-grab-error-identity` gain
+  [grab.parent_never_grabbed](../generated/xdg-shell/xdg_popup.grab.parent_never_grabbed.wlfz).
+  A child popup whose parent popup made no grab request grabs at
+  operation 17 on a bound seat with serial 0. Two roundtrips complete with
+  no error and no `popup_done`. The replay diverges. The same request with
+  a real key-press serial (the shape of `targeted/grab-child-key.wlfz`)
+  also gets no error, but its replay stops at the frontier width bound,
+  even at width 1024. [Recording](../runs/phase4/xdg-shell/s4/generated/xdg-shell/xdg_popup.grab.parent_never_grabbed/repro.log) · [Key-serial recording](../runs/phase4/xdg-shell/s4/aux/grab-keyserial-recording/repro.log)
+- `xdg-shell/undefined-anchor-value` gains
+  [set_anchor.undefined_value](../generated/xdg-shell/xdg_positioner.set_anchor.undefined_value.wlfz):
+  anchor 9 reports `xdg_positioner:0` (“invalid anchor value”). The replay
+  stops inconclusive at `Gap.invalidAnchorValue`, operation 4.
+- `xdg-shell/unknown-constraint-adjustment-bits` gains
+  [set_constraint_adjustment.undefined_bits](../generated/xdg-shell/xdg_positioner.set_constraint_adjustment.undefined_bits.wlfz):
+  mask 64 reports `xdg_positioner:0` (“invalid constraint_adjustment
+  value”). The replay stops inconclusive at `Gap.unknownConstraintBits`,
+  operation 4.
+
+[get_toplevel.role](../generated/xdg-shell/xdg_surface.get_toplevel.role.wlfz)
+replays consistently with a full `clause-error` row. The popup role
+object is destroyed, and `get_toplevel` on the same base reports
+`xdg_wm_base:0`. [xdg_wm_base.destroy.defunct_surfaces](../generated/xdg-shell/xdg_wm_base.destroy.defunct_surfaces.wlfz)
+is consistent with a partial row only. See the
+[README](../generated/xdg-shell/README.md#remaining-clauses).
+
+`xdg-shell/constructor-error-precedence` gains
+[toplevel-live-popup-and-incompatible](../generated/xdg-shell/toplevel-live-popup-and-incompatible.wlfz),
+the toplevel mirror of popup-live-and-incompatible. It reports
+`xdg_wm_base:0` and replays consistently, with open-identity rows for
+`xdg_surface.get_toplevel.already_constructed` and
+`xdg_surface.get_toplevel.role`. [Recording](../runs/phase4/xdg-shell/s4/generated/xdg-shell/toplevel-live-popup-and-incompatible/repro.log)

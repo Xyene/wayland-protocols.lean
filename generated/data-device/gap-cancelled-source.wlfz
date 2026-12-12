@@ -1,0 +1,80 @@
+# wlfz v1
+# Clear a clipboard selection so its version-3 source is cancelled, then add a MIME type to the cancelled source; the XML says it is no longer valid but defines no outcome for the request.
+# Target operation: 54
+connect c1
+bind c1 input_seat wl_seat 5
+roundtrip c1
+bind c1 keyboard_manager zwp_virtual_keyboard_manager_v1 1
+roundtrip c1
+req keyboard_manager.create_virtual_keyboard o:input_seat new:vk
+roundtrip c1
+req vk.keymap u:1 h:keymap u:$keymap_size
+roundtrip c1
+connect c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 wm xdg_wm_base 5
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+bind c0 seat wl_seat 8
+roundtrip c0
+req seat.get_keyboard new:kbd
+roundtrip c0
+bind c0 dm wl_data_device_manager 3
+roundtrip c0
+req dm.get_data_device new:dev o:seat
+roundtrip c0
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+roundtrip c0
+req comp.create_surface new:t
+roundtrip c0
+req wm.get_xdg_surface new:tx o:t
+roundtrip c0
+req tx.get_toplevel new:tr
+roundtrip c0
+req t.commit
+roundtrip c0
+req tx.ack_configure u:$ev!:tx.configure.0
+roundtrip c0
+req t.attach o:buf i:0 i:0
+roundtrip c0
+req t.commit
+roundtrip c0
+req vk.key u:1 u:30 u:1
+roundtrip c1
+roundtrip c0
+req dm.create_data_source new:first
+roundtrip c0
+req first.offer s:text/plain
+roundtrip c0
+req dev.set_selection o:first u:$ev:kbd.key.0
+roundtrip c0
+name old_offer o:$ev:dev.selection.0
+req dev.set_selection o:null u:$ev:kbd.key.0
+roundtrip c0
+req first.offer s:text/html
+roundtrip c0
+req vk.key u:2 u:30 u:0
+roundtrip c1
+roundtrip c0
+req old_offer.destroy
+req first.destroy
+roundtrip c0
+req dev.release
+req kbd.release
+req tr.destroy
+req tx.destroy
+req t.destroy
+req buf.destroy
+req pool.destroy
+req wm.destroy
+req seat.release
+roundtrip c0
+disconnect c0
+req vk.destroy
+req input_seat.release
+roundtrip c1
+disconnect c1

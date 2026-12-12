@@ -387,9 +387,23 @@ def closedInvalidAnchor : Clause (RequestContext × Op) (Decision Data) where
     | _ => false)
   effect _ := gap "invalidAnchorAfterClosed"
 
+-- The closed event leaves every malformed change equally open, not only anchors.
+def closedMalformedChange : Clause (RequestContext × Op) (Decision Data) where
+  id := "zwlr_layer_surface_v1.closed.malformed_change"
+  xml := anchor surfaceIface "event/closed" "Further changes to the surface will be ignored."
+  phase := .state
+  guard := Guard.ofBool (fun c => c.1.layer.phase == .closed &&
+    match c.2 with
+    | .setKeyboardInteractivity mode => invalidInteractivity.test (c.1, mode)
+    | .setLayer layer => invalidLayerUpdate.test (c.1, layer)
+    | .setExclusiveEdge edge => edgeBitfield.test edge
+    | _ => false)
+  effect _ := gap "malformedChangeAfterClosed"
+
 def layerRequest (w : World Data) (id : Id) (l : LayerSurface) (op : Op) : Decision Data := Id.run do
   let context : RequestContext := ⟨w, id, l⟩
   if let some unresolved := whenEnabled closedInvalidAnchor (context, op) then return unresolved
+  if let some unresolved := whenEnabled closedMalformedChange (context, op) then return unresolved
   if let some ignored := whenEnabled ignoreClosed context then return ignored
   match op with
   | .setSize width height => return Decision.ofClause setSizeClause (context, width, height)

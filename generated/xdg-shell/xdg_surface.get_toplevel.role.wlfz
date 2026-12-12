@@ -1,0 +1,20 @@
+# wlfz v1
+# A base whose surface had the xdg_popup role (popup object destroyed) requests get_toplevel; the XML requires xdg_wm_base.role (0).
+# Target operation: 15
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:parent
+req wm.get_xdg_surface new:parent_base o:parent
+req parent_base.get_toplevel new:parent_top
+req wm.create_positioner new:pos
+req pos.set_size i:10 i:10
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+req comp.create_surface new:child
+req wm.get_xdg_surface new:child_base o:child
+req child_base.get_popup new:popup o:parent_base o:pos
+roundtrip c0
+req popup.destroy
+roundtrip c0
+req child_base.get_toplevel new:top
+roundtrip c0

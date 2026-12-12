@@ -1,3 +1,5 @@
+generated/tearing-control/overlap-inert-unknown-hint.wlfz
+generated/tearing-control/wp_tearing_control_v1.set_presentation_hint.inert.wlfz
 generated/xdg-shell/popup-reposition-unmapped.wlfz
 targeted/grab-again.wlfz
 targeted/initial-reposition.wlfz

@@ -1,0 +1,82 @@
+# wlfz v1
+# Clear a primary selection, then receive an unlisted MIME type from the cleared offer; the offer is no longer valid and the MIME type was never offered, and the XML orders neither.
+# Target operation: 55
+connect c1
+bind c1 input_seat wl_seat 5
+roundtrip c1
+bind c1 keys zwp_virtual_keyboard_manager_v1 1
+roundtrip c1
+req keys.create_virtual_keyboard o:input_seat new:vk
+roundtrip c1
+req vk.keymap u:1 h:keymap u:$keymap_size
+roundtrip c1
+connect c0
+bind c0 seat wl_seat 5
+roundtrip c0
+req seat.get_keyboard new:keyboard
+roundtrip c0
+bind c0 prim zwp_primary_selection_device_manager_v1 1
+roundtrip c0
+req prim.get_device new:dev o:seat
+roundtrip c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 wm xdg_wm_base 1
+roundtrip c0
+req comp.create_surface new:s
+roundtrip c0
+req wm.get_xdg_surface new:base o:s
+roundtrip c0
+req base.get_toplevel new:top
+roundtrip c0
+req s.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+roundtrip c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+roundtrip c0
+req pool.destroy
+req s.attach o:buf i:0 i:0
+roundtrip c0
+req s.commit
+roundtrip c0
+req vk.key u:1 u:30 u:1
+roundtrip c1
+roundtrip c0
+req prim.create_source new:first
+roundtrip c0
+req first.offer s:text/plain
+roundtrip c0
+req dev.set_selection o:first u:$ev:keyboard.key.0
+roundtrip c0
+name old_offer o:$ev:dev.selection.0
+req dev.set_selection o:null u:$ev:keyboard.key.0
+roundtrip c0
+req old_offer.receive s:image/png h:pipe_w
+roundtrip c0
+req vk.key u:2 u:30 u:0
+roundtrip c1
+roundtrip c0
+req old_offer.destroy
+req first.destroy
+roundtrip c0
+req dev.destroy
+req prim.destroy
+req keyboard.release
+req seat.release
+req top.destroy
+req base.destroy
+req s.destroy
+req buf.destroy
+req shm.release
+req wm.destroy
+roundtrip c0
+disconnect c0
+req vk.destroy
+req input_seat.release
+roundtrip c1
+disconnect c1

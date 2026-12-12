@@ -123,3 +123,13 @@ processing. The three partial commit-error rows also have full evidence in
 other baseline programs. The positive lifecycle controls add accepted paths
 through confirmation and clean retirement. The archived controls and typed
 overlap witnesses retain the zero and partial error cases. [Recorded coverage](../coverage.md) · [Overlap audit](../gaps/session-lock.md)
+
+## Phase 4 session 4 programs
+
+- [Refused lock unlock](../generated/session-lock/ext_session_lock_v1.unlock_and_destroy.invalid_unlock.wlfz)
+  reproduces [Unlock request on a refused lock](#unlock-request-on-a-refused-lock).
+  A first client holds the lock and presents a lock surface. A second
+  client's lock receives `finished` at op 19, and its `unlock_and_destroy`
+  at op 20 completes the roundtrip at op 21 without an error. The replay
+  gives a `divergence` verdict for that connection.
+  [Recording](../runs/phase4/session-lock/s4/generated/session-lock/ext_session_lock_v1.unlock_and_destroy.invalid_unlock/repro.log)

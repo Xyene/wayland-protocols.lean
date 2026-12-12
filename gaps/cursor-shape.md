@@ -72,3 +72,10 @@ the result of mixing surface and shape requests. The private image state
 records the latest effective request justified by the current
 projection. The replay can verify the shape error recipient and matched
 serial history without inspecting output pixels. [Replay adapter](../model/Wayland/Proto/CursorShapeReplay.lean)
+
+## Recorded named gaps (s4g)
+
+- `cursorShape.inactiveConstructorSource`: [generated/cursor-shape/gap-inactive-constructor-source.wlfz](../generated/cursor-shape/gap-inactive-constructor-source.wlfz) op 13. `get_pointer` for a `wl_pointer` after the seat dropped to `capabilities(0)` (the only virtual pointer was destroyed). Accepted; a later `set_shape` on the device is accepted silently. Recording: `runs/phase4/cursor-shape/s4g/generated/cursor-shape/gap-inactive-constructor-source/repro.log`.
+- `cursorShape.invalidAndStale`: [generated/cursor-shape/gap-invalid-and-stale.wlfz](../generated/cursor-shape/gap-invalid-and-stale.wlfz) op 44. `set_shape` with a serial that is not the latest `wl_pointer.enter` serial and shape 9999. Device error `invalid_shape` (1, "Invalid shape 9999"): shape validation precedes the serial check. Recording: `runs/phase4/cursor-shape/s4g/generated/cursor-shape/gap-invalid-and-stale/repro.log`.
+- `cursorShape.latestSerialUnobserved`: [generated/cursor-shape/gap-latest-serial-unobserved.wlfz](../generated/cursor-shape/gap-latest-serial-unobserved.wlfz) op 14. No `wl_pointer.enter` was ever sent to the client; `set_shape` with serial 1 is ignored silently. The XML ("must match the latest wl_pointer.enter ... serial number sent to the client. Otherwise the request will be ignored") arguably decides this case.
+- `cursorShape.sourceActivityUnknown`: [generated/cursor-shape/gap-source-activity-unknown.wlfz](../generated/cursor-shape/gap-source-activity-unknown.wlfz) op 16. `set_shape` after the client released its `wl_pointer` is accepted silently. The XML only makes the device inert on capability removal.

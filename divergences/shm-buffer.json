@@ -10,7 +10,8 @@
     ],
     "programs": [
       "programs-all/02259.wlfz",
-      "programs-all/01330.wlfz"
+      "programs-all/01330.wlfz",
+      "generated/shm-buffer/wl_shm_pool.resize.non_growing.wlfz"
     ],
     "observed": "A shrinking request receives wl_shm_pool:1. Equal-size requests in the second archive proceed to a distinct buffer creation error.",
     "expected": "A valid request grows the mapping. The response to an invalid resize is left open.",
@@ -27,7 +28,9 @@
       "shm-buffer"
     ],
     "programs": [
-      "programs-all/01452.wlfz"
+      "programs-all/01452.wlfz",
+      "generated/shm-buffer/wl_shm_pool.create_buffer.invalid_bounds.wlfz",
+      "generated/shm-buffer/wl_shm_pool.create_buffer.unadvertised_format.wlfz"
     ],
     "observed": "A version-1 pool reports code 1 after a buffer creation with width 2147483647, height 100 and stride 100.",
     "expected": "The current XML's named pool errors apply from version 3; error attribution for this older object remains open.",
@@ -88,7 +91,10 @@
     "area": [
       "shm-buffer"
     ],
-    "programs": [],
+    "programs": [
+      "generated/shm-buffer/wl_shm_pool.create_buffer.extent_unresolved.wlfz",
+      "generated/shm-buffer/wl_shm_pool.create_buffer.overlapping_rows.wlfz"
+    ],
     "observed": "Visible dimensions can fit the pool through the final pixel while the final stride or extra format planes do not.",
     "expected": "The XML supplies dimensions and pitch; optional format layout and padding require extra interpretation.",
     "xml": "The stride argument specifies the number of bytes from the beginning of one row to the beginning of the next.",

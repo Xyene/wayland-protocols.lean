@@ -25,7 +25,7 @@ private def alternatives (s : AState) (m : Message) : List Op :=
         | .setAppId .. | .commit => true
         | _ => false
       -- The enum permits this reading. Keep the open response as well.
-      if eligible then [.rejectLate, action] else []
+      if eligible then [.rejectLate m.name, action] else []
     | none => []
   else []
 

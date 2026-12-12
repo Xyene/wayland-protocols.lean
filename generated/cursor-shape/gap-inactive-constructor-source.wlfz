@@ -1,0 +1,27 @@
+# wlfz v1
+# get_pointer for a wl_pointer whose seat lost the pointer capability (the only virtual pointer was destroyed); XML only says such devices become inert on removal.
+# Target operation: 13
+connect c0
+bind c0 seat wl_seat 7
+bind c0 pointer_manager zwlr_virtual_pointer_manager_v1 1
+req pointer_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+wait 30
+roundtrip c0
+req seat.get_pointer new:pointer
+bind c0 shape_manager wp_cursor_shape_manager_v1 2
+req source.destroy
+roundtrip c0
+wait 30
+roundtrip c0
+req shape_manager.get_pointer new:device o:pointer
+roundtrip c0
+req device.set_shape u:1 u:1
+roundtrip c0
+req device.destroy
+req shape_manager.destroy
+req pointer.release
+req pointer_manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

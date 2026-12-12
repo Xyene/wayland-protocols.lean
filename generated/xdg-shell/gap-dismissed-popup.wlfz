@@ -1,0 +1,109 @@
+# wlfz v1
+# Map non-grabbing popup P under T, click away from it so the compositor dismisses it, then commit P before destroying it; the XML says the client should destroy a dismissed popup and leaves later requests open.
+# Target operation: 74
+connect c1
+bind c1 input_seat wl_seat 5
+roundtrip c1
+bind c1 vpm zwlr_virtual_pointer_manager_v1 2
+roundtrip c1
+req vpm.create_virtual_pointer o:input_seat new:vp
+roundtrip c1
+connect c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 wm xdg_wm_base 5
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+req shm.create_pool new:pool h:shm:131072:66 i:131072
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+roundtrip c0
+req pool.create_buffer new:pbuf i:65536 i:16 i:16 i:64 u:1
+roundtrip c0
+req pool.create_buffer new:qbuf i:69632 i:16 i:16 i:64 u:1
+roundtrip c0
+req comp.create_surface new:t
+roundtrip c0
+req wm.get_xdg_surface new:tx o:t
+roundtrip c0
+req tx.get_toplevel new:tr
+roundtrip c0
+req t.commit
+roundtrip c0
+req tx.ack_configure u:$ev!:tx.configure.0
+roundtrip c0
+req t.attach o:buf i:0 i:0
+roundtrip c0
+req t.commit
+roundtrip c0
+req wm.create_positioner new:pos
+roundtrip c0
+req pos.set_size i:16 i:16
+roundtrip c0
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+roundtrip c0
+req comp.create_surface new:p
+roundtrip c0
+req wm.get_xdg_surface new:px o:p
+roundtrip c0
+req px.get_popup new:pr o:tx o:pos
+roundtrip c0
+req p.commit
+roundtrip c0
+req px.ack_configure u:$ev!:px.configure.0
+roundtrip c0
+req p.attach o:pbuf i:0 i:0
+roundtrip c0
+req p.commit
+roundtrip c0
+req vp.motion_absolute u:0 u:1200 u:700 u:1280 u:800
+roundtrip c1
+roundtrip c0
+req vp.frame
+roundtrip c1
+roundtrip c0
+req vp.button u:1 u:272 u:1
+roundtrip c1
+roundtrip c0
+req vp.frame
+roundtrip c1
+roundtrip c0
+req vp.button u:2 u:272 u:0
+roundtrip c1
+roundtrip c0
+req vp.frame
+roundtrip c1
+roundtrip c0
+req p.commit
+roundtrip c0
+req pr.destroy
+roundtrip c0
+req px.destroy
+roundtrip c0
+req p.destroy
+roundtrip c0
+req tr.destroy
+roundtrip c0
+req tx.destroy
+roundtrip c0
+req t.destroy
+roundtrip c0
+req pos.destroy
+roundtrip c0
+req buf.destroy
+roundtrip c0
+req pbuf.destroy
+roundtrip c0
+req qbuf.destroy
+roundtrip c0
+req pool.destroy
+roundtrip c0
+req wm.destroy
+roundtrip c0
+roundtrip c0
+disconnect c0
+req vp.destroy
+req input_seat.release
+roundtrip c1
+disconnect c1

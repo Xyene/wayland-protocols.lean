@@ -1,0 +1,31 @@
+# wlfz v1
+# Stage identity/full coefficients on a synchronized subsurface and commit it: whether the state applies or is cached with the subsurface's state is left to wl_subsurface semantics the model does not track.
+# Target operation: 14
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 sub wl_subcompositor 1
+bind c0 color wp_color_representation_manager_v1 1
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+roundtrip c0
+req comp.create_surface new:parent
+req comp.create_surface new:surf
+req sub.get_subsurface new:subsurf o:surf o:parent
+req pixels.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+roundtrip c0
+req color.get_surface new:child o:surf
+req child.set_coefficients_and_range u:$ev:color.supported_coefficients_and_ranges.0 u:$ev:color.supported_coefficients_and_ranges.1
+req surf.attach o:buf i:0 i:0
+req surf.commit
+roundtrip c0
+req parent.commit
+roundtrip c0
+req child.destroy
+req subsurf.destroy
+req surf.destroy
+req parent.destroy
+req buf.destroy
+req pixels.destroy
+req color.destroy
+req sub.destroy
+roundtrip c0
+disconnect c0

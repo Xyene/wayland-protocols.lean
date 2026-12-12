@@ -6,8 +6,14 @@
     
     "title": "layer-shell: buffer checks skipped before construction",
     "severity": "low",
-    "area": ["layer-shell"],
-    "programs": ["targeted/layer-shell/attach-before-construction.wlfz", "targeted/layer-shell/committed-before-construction.wlfz"],
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/attach-before-construction.wlfz",
+      "targeted/layer-shell/committed-before-construction.wlfz",
+      "generated/layer-shell/zwlr_layer_shell_v1.get_layer_surface.already_constructed.wlfz"
+    ],
     "observed": "The get_layer_surface request completed two subsequent roundtrips with no protocol error, both with an uncommitted non-null pending buffer and with a non-null buffer committed before the request.",
     "expected": "Reject get_layer_surface with zwlr_layer_shell_v1.already_constructed (2) when a buffer is attached or committed.",
     "xml": "Creating a layer surface from a wl_surface which has a buffer attached or committed is a client error, and any attempts by a client to attach or manipulate a buffer prior to the first layer_surface.configure call must also be treated as errors.",
@@ -20,8 +26,14 @@
     
     "title": "layer-shell: repeated get_popup posts undefined error code",
     "severity": "low",
-    "area": ["layer-shell", "xdg-shell"],
-    "programs": ["targeted/layer-shell/popup-parent-twice.wlfz"],
+    "area": [
+      "layer-shell",
+      "xdg-shell"
+    ],
+    "programs": [
+      "targeted/layer-shell/popup-parent-twice.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.get_popup.invalid_parent.wlfz"
+    ],
     "observed": "Assigning the same layer-surface parent twice before the popup's initial commit produced zwlr_layer_surface_v1 error 4294967295 with the message xdg_popup already has a parent.",
     "expected": "If the compositor reports a protocol error, its code must be defined by the reporting interface. The XML does not say whether repeated parent assignment must fail.",
     "xml": "The code identifies the error and is defined by the object interface.",
@@ -37,7 +49,8 @@
       "layer-shell"
     ],
     "programs": [
-      "targeted/layer-shell/early-attach.wlfz"
+      "targeted/layer-shell/early-attach.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.attach.before_configure.wlfz"
     ],
     "observed": "The non-null attach at op 8 before the first configure completed two later roundtrips without error.",
     "expected": "Treat the non-null attachment as an error before the first layer configure.",
@@ -55,7 +68,9 @@
     ],
     "programs": [
       "targeted/layer-shell/before-ack-attach.wlfz",
-      "targeted/layer-shell/before-ack-commit.wlfz"
+      "targeted/layer-shell/before-ack-commit.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.attach.before_ack.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.commit.buffer_before_ack.wlfz"
     ],
     "observed": "An attach after configure and before ack survives two roundtrips. Adding a commit to that sequence reports zwlr_layer_surface_v1:2 (invalid_anchor) with the message layer_surface has never been configured.",
     "expected": "Clarify whether a pending attachment without a mapping commit is itself an error after configure but before ack, and identify the error for violations.",
@@ -73,7 +88,8 @@
     ],
     "programs": [
       "targeted/layer-shell/same-role-live.wlfz",
-      "targeted/layer-shell/same-role-retired.wlfz"
+      "targeted/layer-shell/same-role-retired.wlfz",
+      "generated/layer-shell/zwlr_layer_shell_v1.get_layer_surface.duplicate.wlfz"
     ],
     "observed": "The second live constructor receives code 0 (role) on the manager. The control can construct the same role again once the old resource is destroyed.",
     "expected": "Specify whether two live layer resources can coexist and the error when this is forbidden.",
@@ -91,7 +107,9 @@
     ],
     "programs": [
       "targeted/layer-shell/unknown-ack.wlfz",
-      "targeted/layer-shell/duplicate-ack.wlfz"
+      "targeted/layer-shell/duplicate-ack.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.ack_configure.unknown_serial.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.ack_configure.duplicate_serial.wlfz"
     ],
     "observed": "An unknown serial and a repeated acknowledgement each receive code 0 (invalid_surface_state).",
     "expected": "State which serials an acknowledgement consumes and which error applies to unknown or reused serials.",
@@ -111,7 +129,9 @@
       "targeted/layer-shell/exclusive-edge-zero.wlfz",
       "targeted/layer-shell/exclusive-edge-many.wlfz",
       "targeted/layer-shell/exclusive-edge-invalid.wlfz",
-      "targeted/layer-shell/exclusive-edge-order.wlfz"
+      "targeted/layer-shell/exclusive-edge-order.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.set_exclusive_edge.automatic.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.set_exclusive_edge.bitfield.wlfz"
     ],
     "observed": "Zero and a multibit value survive commit and receive configure. A single unanchored edge receives code 4 at commit. An edge made valid by a subsequent set_anchor before commit survives.",
     "expected": "State whether zero resets the override, whether bitsets are permitted, and when the edge and anchor are jointly validated.",
@@ -129,7 +149,8 @@
     ],
     "programs": [
       "targeted/layer-shell/invalid-layer.wlfz",
-      "targeted/layer-shell/invalid-construct-layer.wlfz"
+      "targeted/layer-shell/invalid-construct-layer.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.set_layer.invalid_layer.wlfz"
     ],
     "observed": "Invalid set_layer produces surface error 1 (invalid_size). The malformed constructor produces manager error 1 (invalid_layer).",
     "expected": "Specify an error and reporting interface for an invalid layer in the surface request.",
@@ -147,7 +168,8 @@
     ],
     "programs": [
       "targeted/layer-shell/old-interactivity.wlfz",
-      "targeted/layer-shell/invalid-interactivity.wlfz"
+      "targeted/layer-shell/invalid-interactivity.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.set_keyboard_interactivity.legacy_mode.wlfz"
     ],
     "observed": "Mode 2 survives set_keyboard_interactivity on a version-3 object. Out-of-enum mode 3 at version 5 reports invalid_keyboard_interactivity.",
     "expected": "Specify how a layer object below version 4 handles mode 2.",
@@ -165,7 +187,9 @@
     ],
     "programs": [
       "targeted/layer-shell/output-close.wlfz",
-      "targeted/layer-shell/invalid-anchor.wlfz"
+      "targeted/layer-shell/invalid-anchor.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.set_anchor.invalid_while_closed.wlfz",
+      "generated/layer-shell/gap-closed-malformed-interactivity.wlfz"
     ],
     "observed": "The layer receives closed, then a subsequently sent anchor bitfield 16 produces invalid_anchor.",
     "expected": "Clarify whether ignoring changes after closed suppresses validation errors or only visible state changes.",
@@ -184,7 +208,8 @@
     ],
     "programs": [
       "targeted/layer-shell/popup-parent-twice.wlfz",
-      "targeted/layer-shell/popup-parent.wlfz"
+      "targeted/layer-shell/popup-parent.wlfz",
+      "generated/layer-shell/zwlr_layer_surface_v1.get_popup.invalid_parent.wlfz"
     ],
     "observed": "The repeated assignment is rejected with an undefined code, while one assignment produces initial popup and XDG configures.",
     "expected": "State whether repeating or changing an assigned layer parent is allowed, ignored, or rejected.",
@@ -222,7 +247,12 @@
     "programs": [
       "targeted/layer-shell/attach-before-construction.wlfz",
       "targeted/layer-shell/invalid-construct-layer.wlfz",
-      "targeted/layer-shell/same-role-live.wlfz"
+      "targeted/layer-shell/same-role-live.wlfz",
+      "generated/layer-shell/gap-duplicate-invalid-layer.wlfz",
+      "generated/layer-shell/gap-buffer-invalid-layer.wlfz",
+      "generated/layer-shell/gap-duplicate-mapped.wlfz",
+      "generated/layer-shell/gap-role-invalid-layer.wlfz",
+      "generated/layer-shell/gap-role-buffer.wlfz"
     ],
     "observed": "The separate archived controls exercise buffer, layer, and duplicate-role handling. Checked setup prefixes reach each pair of distinct constructor faults without recording a combined-fault run.",
     "expected": "Specify which error applies when role, buffer, or layer-domain faults occur in the same constructor.",
@@ -240,7 +270,8 @@
     ],
     "programs": [
       "targeted/layer-shell/zero-size.wlfz",
-      "targeted/layer-shell/exclusive-edge-invalid.wlfz"
+      "targeted/layer-shell/exclusive-edge-invalid.wlfz",
+      "generated/layer-shell/gap-commit-precedence.wlfz"
     ],
     "observed": "A checked prefix reaches initial commit with both a zero dimension absent its opposite anchors and an unanchored exclusive edge. Recordings supply the two single-fault controls.",
     "expected": "Specify which error applies when both pending settings are invalid.",
@@ -258,11 +289,30 @@
     ],
     "programs": [
       "targeted/layer-shell/early-attach.wlfz",
-      "targeted/layer-shell/before-ack-attach.wlfz"
+      "targeted/layer-shell/before-ack-attach.wlfz",
+      "generated/layer-shell/gap-attach-offset-precedence.wlfz",
+      "generated/layer-shell/gap-unacked-offset-precedence.wlfz"
     ],
     "observed": "The two archived timing controls use valid offsets. Checked setup prefixes enable an invalid core offset and a layer timing check on the same attach.",
     "expected": "Clarify the error identity when the attachment both has a prohibited offset and is sent too early.",
     "xml": "any attempts by a client to attach or manipulate a buffer prior to the first layer_surface.configure call must also be treated as errors.",
     "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml, zwlr_layer_shell_v1.get_layer_surface; wayland/wayland.xml, wl_surface.attach"
+  },
+  {
+    "key": "layer-shell/closed-malformed-change-model",
+    "class": "model-bug",
+    "component": "model",
+    "title": "layer-shell: the model accepted malformed changes after closed as ignored",
+    "severity": "low",
+    "area": [
+      "layer-shell"
+    ],
+    "programs": [
+      "generated/layer-shell/gap-closed-malformed-interactivity.wlfz"
+    ],
+    "observed": "After closed, the model left only an invalid anchor open (set_anchor.invalid_while_closed). An invalid keyboard interactivity mode, layer or exclusive edge was accepted by the ignore_changes clause, so a compositor that rejected them would have been reported as divergent. The control program sends keyboard mode 3 after closed at op 21; sway ignores it.",
+    "expected": "Treat every malformed layer-surface change after closed alike: the closed sentence leaves open whether such a request is ignored or rejected. The model now records the gap layerShell.malformedChangeAfterClosed under zwlr_layer_surface_v1.closed.malformed_change.",
+    "xml": "Further changes to the surface will be ignored.",
+    "xml_ref": "wlroots/wlr-layer-shell-unstable-v1.xml (zwlr_layer_surface_v1 event closed)"
   }
 ]

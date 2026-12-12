@@ -62,3 +62,40 @@ The repeated v2 export and import control completes all 36 operations.
 Both connections replay consistently. One export's destructor invalidates
 the two imports of its handle together. The other import remains live
 until its own export is destroyed. [Control](../generated/xdg-foreign/control-v2-repeat-export-and-import.wlfz) · [Recording](../runs/phase4/xdg-foreign/generated/xdg-foreign/control-v2-repeat-export-and-import/repro.log)
+
+## Phase 4 clause programs (s4)
+
+Ten clause-named single-connection programs completed every operation
+with no skipped or degraded operation. Each replay stops inconclusive at
+the target operation on the model gap named below.
+[Replay](../runs/phase4/xdg-foreign/s4/replay.tsv)
+
+- `xdg-foreign/v1-undefined-error-code` and
+  `xdg-foreign/v1-invalid-surface-disposition` gain the v1 export of a
+  bare `wl_surface` ([program](../generated/xdg-foreign/zxdg_exporter_v1.export.invalid_surface.wlfz))
+  and the v1 `set_parent_of` on a bare `wl_surface` ([program](../generated/xdg-foreign/zxdg_imported_v1.set_parent_of.invalid_surface.wlfz)).
+  Both report code `4294967295` (“surface must be an xdg_toplevel”) on the
+  receiving v1 object. Gaps `v1ExportErrorUnspecified` and
+  `v1ParentErrorUnspecified`.
+- `xdg-foreign/retired-role-equivalence` gains four programs in which the
+  surface's `xdg_toplevel` is destroyed while its base stays alive. The v1
+  export ([program](../generated/xdg-foreign/zxdg_exporter_v1.export.retired_role.wlfz))
+  and the v1 parent request ([program](../generated/xdg-foreign/zxdg_imported_v1.set_parent_of.retired_role.wlfz))
+  report `4294967295`, so they also go under `v1-undefined-error-code`. The v2 export
+  ([program](../generated/xdg-foreign/zxdg_exporter_v2.export_toplevel.retired_role.wlfz))
+  and the v2 parent request ([program](../generated/xdg-foreign/zxdg_imported_v2.set_parent_of.retired_role.wlfz))
+  report `invalid_surface` (0). Gaps `retiredExportRole` and
+  `retiredChildRole`.
+- `xdg-foreign/parent-after-destroyed` gains
+  [v1](../generated/xdg-foreign/zxdg_imported_v1.set_parent_of.unavailable.wlfz) and
+  [v2](../generated/xdg-foreign/zxdg_imported_v2.set_parent_of.unavailable.wlfz)
+  programs. The same-client export is revoked at operation 15, and
+  `destroyed` arrives at the roundtrip at operation 16. `set_parent_of` at
+  operation 17 is accepted silently through teardown. Gap
+  `parentAfterInvalidation`.
+- `xdg-foreign/parent-cycle-error-attribution` gains
+  [v1](../generated/xdg-foreign/zxdg_imported_v1.set_parent_of.cycle.wlfz) and
+  [v2](../generated/xdg-foreign/zxdg_imported_v2.set_parent_of.cycle.wlfz)
+  programs. Toplevel a becomes the imported parent of b, then b's import
+  is set as the parent of a at operation 18. No error is raised and
+  teardown completes. Gap `cyclicParent`.

@@ -19,10 +19,36 @@
     "title": "primary-selection: receiving an unadvertised MIME type has unspecified disposition",
     "severity": "low",
     "area": ["primary-selection"],
-    "programs": ["programs-all/03578.wlfz"],
+    "programs": ["programs-all/03578.wlfz", "generated/primary-selection/zwp_primary_selection_offer_v1.receive.unadvertised.wlfz"],
     "observed": "The recipient asks for app_id on an offer announcing text/plain and UTF8_STRING. No send event for app_id is recorded before a terminal error in an interval that also contains a short raw receive.",
     "expected": "Specify the compositor's response to receive requests for a MIME type absent from the advertisement.",
     "xml": "To transfer the contents of the primary selection clipboard, the client issues this request and indicates the mime type that it wants to receive.",
     "xml_ref": "primary-selection-unstable-v1.xml (zwp_primary_selection_offer_v1.receive)"
+  },
+  {
+    "key": "primary-selection/inactive-offer-receive",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "primary-selection: receive on a replaced offer has no specified disposition",
+    "severity": "low",
+    "area": ["primary-selection"],
+    "programs": ["generated/primary-selection/zwp_primary_selection_offer_v1.receive.inactive.wlfz", "generated/primary-selection/gap-inactive-and-unadvertised.wlfz"],
+    "observed": "The client replaces its primary selection (the first source is cancelled and a new offer is announced). receive on the replaced offer at op 60 produces no send on any source and no error through the following roundtrips.",
+    "expected": "Specify whether a request on an offer that is no longer valid is ignored, refused or an error.",
+    "xml": "The data_offer is valid until a new offer or NULL is received or until the client loses keyboard focus.",
+    "xml_ref": "wayland-protocols/unstable/primary-selection/primary-selection-unstable-v1.xml#L131 (zwp_primary_selection_device_v1.selection)"
+  },
+  {
+    "key": "primary-selection/cancelled-source-reuse",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "primary-selection: setting a cancelled source clears the selection",
+    "severity": "low",
+    "area": ["primary-selection"],
+    "programs": ["generated/primary-selection/zwp_primary_selection_source_v1.cancelled.invalid.wlfz"],
+    "observed": "After its first source was cancelled by a replacement, the client sets that cancelled source at op 60. The compositor cancels the current (second) source and sends selection(NULL), as if the source argument were NULL. No error.",
+    "expected": "Specify the disposition of set_selection with a source that has received cancelled.",
+    "xml": "This primary selection source is no longer valid.",
+    "xml_ref": "wayland-protocols/unstable/primary-selection/primary-selection-unstable-v1.xml#L218 (zwp_primary_selection_source_v1.cancelled)"
   }
 ]

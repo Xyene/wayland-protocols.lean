@@ -1,0 +1,8 @@
+# wlfz v1
+# Bind the layer-shell manager at version 2 and put its destroy opcode on the wire; the XML marks destroy since="3", so the request does not exist for this resource.
+# Target operation: 3
+connect c0
+bind c0 shell zwlr_layer_shell_v1 2
+roundtrip c0
+rawreq shell 1
+roundtrip c0

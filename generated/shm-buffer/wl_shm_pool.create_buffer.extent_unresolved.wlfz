@@ -1,0 +1,10 @@
+# wlfz v1
+# Create an rgb565 buffer at offset 2 with 64 rows of stride 64, which ends 2 bytes past the 4096-byte pool; the model cannot resolve the extent of this format.
+# Target operation: 5
+connect c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096:66 i:4096
+roundtrip c0
+req pool.create_buffer new:buf i:2 i:32 i:64 i:64 u:909199186
+roundtrip c0

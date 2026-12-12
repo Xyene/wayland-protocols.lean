@@ -19,7 +19,7 @@
     "title": "foreign-toplevel: rectangle validity is unspecified",
     "severity": "low",
     "area": ["foreign-toplevel"],
-    "programs": ["programs-all/01003.wlfz", "programs-all/01712.wlfz"],
+    "programs": ["programs-all/01003.wlfz", "programs-all/01712.wlfz", "generated/foreign-toplevel/zwlr_foreign_toplevel_handle_v1.set_rectangle.unspecified_dimensions.wlfz"],
     "observed": "The handle returns invalid_rectangle for dimensions (-5,-5) and (50,-1).",
     "expected": "The XML defines removal when both dimensions are zero and leaves other invalid dimensions unspecified.",
     "xml": "Setting width=height=0 removes the already-set rectangle.",
@@ -45,7 +45,7 @@
     "title": "foreign-toplevel: repeated stops receive repeated finished events",
     "severity": "low",
     "area": ["foreign-toplevel"],
-    "programs": ["programs-all/01406.wlfz"],
+    "programs": ["programs-all/01406.wlfz", "generated/foreign-toplevel/ext_foreign_toplevel_list_v1.stop.repeated.wlfz"],
     "observed": "Four stop requests sent before a roundtrip receive four finished events on the same list at op 15.",
     "expected": "The XML forbids toplevel events after finished. It leaves repeat stop and multiple finished notifications unspecified.",
     "xml": "The compositor must not send any more toplevel events after this event.",
@@ -76,5 +76,18 @@
     "expected": "The factory XML does not define whether the manager must ignore, reject or create an inert source for an already-closed handle argument.",
     "xml": "Creates a source object for a foreign toplevel handle.",
     "xml_ref": "wayland-protocols/staging/ext-image-capture-source/ext-image-capture-source-v1.xml ext_foreign_toplevel_image_capture_source_manager_v1/request/create_source"
+  },
+  {
+    "key": "foreign-toplevel/wlr-repeat-stop",
+    "class": "gap",
+    "component": "wlroots",
+    "title": "foreign-toplevel: a second wlr stop gets invalid_object",
+    "severity": "low",
+    "area": ["foreign-toplevel"],
+    "programs": ["generated/foreign-toplevel/zwlr_foreign_toplevel_manager_v1.stop.repeated.wlfz"],
+    "observed": "Two back-to-back stop requests on a version-3 wlr manager end the connection with wl_display.invalid_object (object 3, the manager) at the next roundtrip, and the client dispatches no finished event. Inferred, not observed: the compositor destroyed the manager after processing the first stop, as the finished description says it will.",
+    "expected": "The XML makes any request after stop a client error and names no error, so invalid_object from the server-side destruction is one possible outcome.",
+    "xml": "The client must not send any more requests after this one.",
+    "xml_ref": "wlroots/wlr-foreign-toplevel-management-unstable-v1.xml (zwlr_foreign_toplevel_manager_v1.stop)"
   }
 ]

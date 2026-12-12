@@ -25,3 +25,7 @@ The audit requires no precedence edges. The child batch completes on legacy `zxd
 The model checks completed batches and received event values over observed prefixes. It cannot use the end of a partial prefix to prove a required event was omitted. Exact-name comparisons require uncropped event strings. Incomplete captures can leave registry binding identity or publication evidence unavailable.
 
 At the output-only replay boundary, 17 of 20 clauses were reached. `zxdg_output_manager_v1.destroy.retire`, `zxdg_output_v1.done.accept_deprecated`, and `zxdg_output_v1.wl_output_done.publish` lacked a replay coverage hit there. The raw archives for `programs/0075.wlfz` and `programs/0082.wlfz` show v3 logical data followed by core `done`, beyond a prefix-loss boundary. No checked output event reached an invalid-event guard, and no checked request reached `output.constructorAfterRemoval`. The archive also lacks a captured v3 child update after its source was released.
+
+## Recorded named gaps (s4g)
+
+- `output.unknownBindVersion`: [generated/output/gap-unknown-bind-version.wlfz](../generated/output/gap-unknown-bind-version.wlfz) op 1. A `wl_output` bind above the advertised version gets the libwayland `wl_registry` error 0 ("invalid version for global wl_output (55): expected at most 4, got 5").

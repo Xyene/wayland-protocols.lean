@@ -1,0 +1,17 @@
+# wlfz v1
+# Send absolute motion with x beyond the declared 1280-wide extent; the XML gives the coordinate range but leaves an out-of-range value open.
+# Target operation: 5
+connect c0
+bind c0 seat wl_seat 7
+bind c0 pointer_manager zwlr_virtual_pointer_manager_v1 2
+req pointer_manager.create_virtual_pointer o:seat new:source
+roundtrip c0
+req source.motion_absolute u:0 u:1500 u:400 u:1280 u:800
+roundtrip c0
+req source.frame
+roundtrip c0
+req source.destroy
+req pointer_manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

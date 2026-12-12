@@ -100,3 +100,26 @@ mandatory. Error attribution within each explicit single-fault
 clause follows the XML enum. [Proofs](../model/Wayland/Proto/DataDeviceInvariants.lean) ·
 [Mask control](../targeted/data-device/source-actions-mask.wlfz) ·
 [Timing control](../targeted/data-device/source-actions-repeat.wlfz)
+
+## Named-gap recordings (phase 4, s4g)
+
+These headless recordings show how the compositor resolves the XML-open
+cases.
+
+- **Unlisted MIME type (`unofferedMime`).** `receive("image/png")` on a
+  text/plain selection offer is forwarded to the source as `send`.
+- **Expired offer (`expiredOffer`).** `receive` on an offer retired by
+  `selection(NULL)` is dropped silently.
+- **Cancelled source (`cancelledSource`).** `offer` on a version-3
+  source cancelled by a NULL clear is dropped silently.
+- **Source reuse (`usedSource`).** Setting that cleared source again
+  produces no selection and no error. This matches the earlier reuse
+  probe.
+- **Overlapping drag (`overlappingDrag`).** A second `start_drag` with
+  the same press serial, sent before any reply, is ignored. The first
+  drag proceeds.
+- **Role and grab faults (`dragRoleAndGrab`).** An enter serial with a
+  toplevel as icon raises the role error on `wl_surface` (code 0), so
+  the role check precedes the grab check.
+
+[Programs](../generated/data-device/README.md#named-model-gaps-phase-4-s4g)

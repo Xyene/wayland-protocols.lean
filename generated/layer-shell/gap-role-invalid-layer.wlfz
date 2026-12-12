@@ -1,0 +1,13 @@
+# wlfz v1
+# Give a surface the subsurface role, then create a layer surface for it with layer 4; the role error and invalid_layer both apply and the XML gives no order.
+# Target operation: 8
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 5
+bind c0 sub wl_subcompositor 1
+req comp.create_surface new:parent
+req comp.create_surface new:s
+req sub.get_subsurface new:ss o:s o:parent
+roundtrip c0
+req shell.get_layer_surface new:l o:s o:null u:4 s:panel
+roundtrip c0

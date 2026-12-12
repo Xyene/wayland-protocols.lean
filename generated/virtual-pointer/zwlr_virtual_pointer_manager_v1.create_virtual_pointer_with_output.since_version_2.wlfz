@@ -1,0 +1,11 @@
+# wlfz v1
+# Bind the virtual-pointer manager at version 1 and send the version-2 create_virtual_pointer_with_output on the wire; libwayland's version check requires wl_display.invalid_method.
+# Target operation: 6
+connect c0
+bind c0 seat wl_seat 7
+bind c0 out wl_output 3
+bind c0 pointer_manager zwlr_virtual_pointer_manager_v1 1
+roundtrip c0
+roundtrip c0
+rawreq pointer_manager 2 o:seat o:out new:vp:zwlr_virtual_pointer_v1:1
+roundtrip c0

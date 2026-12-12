@@ -32,7 +32,7 @@
     "title": "Virtual keyboard leaves the repeated key state and invalid states open",
     "severity": "low",
     "area": ["virtual-keyboard"],
-    "programs": [],
+    "programs": ["generated/virtual-keyboard/zwp_virtual_keyboard_v1.key.unresolved_state.wlfz"],
     "observed": "The XML names a core enum now containing a repeated pseudo-state since wl_keyboard version 10, while the extension remains version 1.",
     "expected": "Specify whether repeated can be submitted to a virtual keyboard and how out-of-domain key states are treated.",
     "xml": "State carries a value from the key_state enumeration.",

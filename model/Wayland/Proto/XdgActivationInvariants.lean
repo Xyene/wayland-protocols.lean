@@ -119,7 +119,7 @@ private def committed : AState :=
 theorem repeatedCommitReachable :
     Reachable committed ∧
     step committed commit = .unspecified {name := "xdgActivation.repeatCommit"} ∧
-    step committed ⟨4, token, .protocol .rejectLate⟩ = .protocolError ⟨4, token, 0⟩ := by
+    step committed ⟨4, token, .protocol (.rejectLate "commit")⟩ = .protocolError ⟨4, token, 0⟩ := by
   have h₁ : Reachable bound := .request .initial (request := bind) rfl
   have h₂ : Reachable created := .request h₁ (request := start) rfl
   have h₃ : Reachable committed := .request h₂ (request := commit) rfl

@@ -64,3 +64,23 @@ earlier `virtualKeyboard.keymapContents` diagnostic from the reference XKB
 load. Its raw recording shows the focused core keyboard receive format 0
 and the matching key pair. Full coverage stays at nine of thirteen, with
 no new divergent verdict. [Record summary](../runs/phase4/virtual-keyboard/record.tsv) · [Replay](../runs/phase4/virtual-keyboard/replay.tsv) · [Phase 4 observations](../gaps/virtual-keyboard.md#phase-4-controls)
+
+## Phase 4 session 4 programs
+
+- [Out-of-domain key state](../generated/virtual-keyboard/zwp_virtual_keyboard_v1.key.unresolved_state.wlfz)
+  is a witness for `virtual-keyboard/key-state-version`. After the
+  harness xkb keymap, `key(state=3)` at op 8 and the release that
+  follows are accepted with no error. With the current model build
+  (`model/.lake/build/bin/replay`, which resolves the harness keymap),
+  the replay stops at the target with `virtualKeyboard.keyState`
+  ([replay](../runs/phase4/virtual-keyboard/s4/replay-current-bin.tsv)).
+  The session-4 snapshot binary stops earlier, at the keymap
+  (`op=5: virtualKeyboard.keymapContents`,
+  [replay](../runs/phase4/virtual-keyboard/s4/replay.tsv)).
+- `zwp_virtual_keyboard_manager_v1.create_virtual_keyboard.unauthorized`
+  is not reachable. A client connected through a committed security
+  context (`connect cN sec`) is not advertised
+  `zwp_virtual_keyboard_manager_v1` at all (see the c1 registry in
+  `runs/phase4/security-context/generated/security-context/control-deferred-validation-proxy-retirement/repro.log`).
+  Ordinary clients are trusted, so no client can ask for a keyboard
+  and get the `unauthorized` error.

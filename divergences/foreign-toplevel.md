@@ -15,3 +15,25 @@ The full XDG-plus-capture slice hits a width bound in this recording. A wider re
 The [gap audit](../gaps/foreign-toplevel.md) records five gaps and their scopes. The archive shows error 0 for negative rectangle dimensions, absent ext initial title or app ID, repeated `finished` replies to repeated `stop`, and use of an ext handle after its list was destroyed. The interaction between a closed ext handle and the separate image capture source factory has no recorded invocation after observed close.
 
 The clause IDs with no confirmed evidence are both repeat-stop clauses, Wlr output leave, rectangle removal and the ambiguous rectangle branch. The last branch is reached as an inconclusive stop by [01003](../programs-all/01003.wlfz). The [XML inventory and findings](foreign-toplevel.json) preserve the recorded rectangle ambiguity as a gap.
+
+## Phase 4 session 4 programs
+
+[Record](../runs/phase4/foreign-toplevel/s4/record.tsv) · [Replay](../runs/phase4/foreign-toplevel/s4/replay.tsv)
+
+- [ext repeated stop](../generated/foreign-toplevel/ext_foreign_toplevel_list_v1.stop.repeated.wlfz):
+  two back-to-back stops get two `finished` events
+  (`foreign-toplevel/ext-repeat-stop`). The replay stops at op 4 with
+  `foreignToplevel.stopRepeated`.
+- **Gap.** [wlr repeated stop](../generated/foreign-toplevel/zwlr_foreign_toplevel_manager_v1.stop.repeated.wlfz)
+  (`foreign-toplevel/wlr-repeat-stop`): two back-to-back stops end the
+  connection with `wl_display.invalid_object` on object 3, the manager.
+  The client dispatches no `finished`. Presumably the compositor
+  destroyed the manager after the first stop, as the `finished`
+  description says it will; the recording doesn't show it. The XML
+  says, “The client must not send any more requests after this one.” It
+  names no error. The replay stops at op 4 with `foreignToplevel.stopRepeated`.
+- [Zero-width rectangle](../generated/foreign-toplevel/zwlr_foreign_toplevel_handle_v1.set_rectangle.unspecified_dimensions.wlfz):
+  `set_rectangle(0, 0, 0, 24)` on a live handle at op 37 is accepted with
+  no error (`foreign-toplevel/rectangle-validity`; the archive shows
+  `invalid_rectangle` for negative sizes). The replay stops at op 37 with
+  `foreignToplevel.invalidRectangleDefinition`.

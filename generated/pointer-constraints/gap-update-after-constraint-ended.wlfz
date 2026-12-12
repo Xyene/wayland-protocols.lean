@@ -1,0 +1,71 @@
+# wlfz v1
+# Oneshot confinement ends when its workspace is switched away; the client then sets a region on the ended child (XML gives no disposition for setters on an ended oneshot constraint).
+# Target operation: 47
+connect c1
+bind c1 vseat wl_seat 8
+bind c1 vpm zwlr_virtual_pointer_manager_v1 2
+req vpm.create_virtual_pointer o:vseat new:vp
+roundtrip c1
+wait 30
+roundtrip c1
+connect c0
+bind c0 seat wl_seat 8
+roundtrip c0
+req seat.get_pointer new:ptr
+roundtrip c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+bind c0 pc zwp_pointer_constraints_v1 1
+roundtrip c0
+bind c0 wm xdg_wm_base 5
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+roundtrip c0
+bind c0 vpr wp_viewporter 1
+roundtrip c0
+req vpr.get_viewport new:view o:s
+req view.set_destination i:1280 i:800
+req pixels.create_u32_rgba_buffer new:b u:0 u:0 u:0 u:4294967295
+roundtrip c0
+req s.attach o:b i:0 i:0
+req s.commit
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.commit
+roundtrip c0
+wait 25
+req vp.motion_absolute u:2 u:640 u:400 u:1280 u:800
+req vp.frame
+roundtrip c1
+roundtrip c0
+req pc.confine_pointer new:k o:s o:ptr o:null u:1
+roundtrip c0
+ctl "workspace number 2"
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+roundtrip c0
+req k.set_region o:null
+roundtrip c0
+req k.destroy
+req pc.destroy
+req t.destroy
+req x.destroy
+req view.destroy
+req s.destroy
+req b.destroy
+req vpr.destroy
+req pixels.destroy
+req wm.destroy
+req ptr.release
+req seat.release
+roundtrip c0
+disconnect c0
+req vp.destroy
+req vpm.destroy
+req vseat.release
+roundtrip c1
+disconnect c1

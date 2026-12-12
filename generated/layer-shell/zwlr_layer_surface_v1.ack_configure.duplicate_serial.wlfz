@@ -1,0 +1,14 @@
+# wlfz v1
+# Acknowledge the initial configure serial twice before committing; the XML allows several acks before a commit but gives no rule for repeating one.
+# Target operation: 9
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 5
+req comp.create_surface new:s
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+req l.set_size u:128 u:128
+req s.commit
+roundtrip c0
+req l.ack_configure u:$ev:l.configure.0
+req l.ack_configure u:$ev:l.configure.0
+roundtrip c0

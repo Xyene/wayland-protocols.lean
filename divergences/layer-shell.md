@@ -78,3 +78,28 @@ syncs. The corpus sweep also contains connection verdicts affected by other
 protocols and partial normalized traces. Only independently reproducible
 findings with archived evidence are classified as deviations here.
 [Indexed findings](layer-shell.json) · [Gap audit](../gaps/layer-shell.md)
+
+### Generated clause controls
+
+The phase 4 programs in `generated/layer-shell/` add one control per
+clause and extend the `programs` lists of the matching findings; no new
+keys. The divergences are `already_constructed` (op 12) under
+`layer-shell/early-attach` and `attach.before_configure` (op 11) under
+`layer-shell/attach-before-first-ack`. For both, a copy truncated after
+the confirming roundtrip still diverges. The other programs reach the
+gaps already listed here.
+[Programs and outcomes](../generated/layer-shell/README.md) ·
+[Replay](../runs/phase4/layer-shell/s4/replay.tsv)
+
+### Malformed changes after closed (model)
+
+The closed event says “Further changes to the surface will be ignored.”
+The model used to leave only an invalid anchor open after `closed`.
+Invalid keyboard interactivity, layer and exclusive-edge values reached
+`zwlr_layer_surface_v1.closed.ignore_changes`, which accepts them. A
+compositor that rejected them would have been reported as divergent. The
+same XML sentence covers all four requests, so they now share the gap
+`layerShell.malformedChangeAfterClosed` under the clause
+`zwlr_layer_surface_v1.closed.malformed_change`. The control sends keyboard
+mode 3 after `closed`. Sway ignores it, as it does for the anchor case
+documented in `layer-shell/malformed-change-after-closed`. [Program](../generated/layer-shell/gap-closed-malformed-interactivity.wlfz) · [Model](../model/Wayland/Proto/LayerShell.lean)

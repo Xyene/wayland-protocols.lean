@@ -1,0 +1,26 @@
+# wlfz v1
+# Map a layer surface, disable the only output so the surface gets closed, then send an out-of-range anchor; the XML says further changes are ignored but also defines invalid_anchor.
+# Target operation: 21
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 shell zwlr_layer_shell_v1 5
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+req comp.create_surface new:s
+roundtrip c0
+req shell.get_layer_surface new:l o:s o:null u:2 s:panel
+req l.set_size u:128 u:128
+req s.commit
+roundtrip c0
+req l.ack_configure u:$ev:l.configure.0
+roundtrip c0
+req s.attach o:buf i:0 i:0
+req s.commit
+roundtrip c0
+ctl "output HEADLESS-1 disable"
+roundtrip c0
+roundtrip c0
+req l.set_anchor u:16
+roundtrip c0

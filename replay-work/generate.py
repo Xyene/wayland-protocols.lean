@@ -278,6 +278,11 @@ def main():
         if protocol not in chosen:
             continue
         method = rest.partition(".")[0]
+        if interface not in manifest:
+            # Shared clause prefixes such as `data_control` span several wire
+            # interfaces; protocol-specific programs target them instead.
+            audit[protocol].append((clause, "clause prefix names no single wire interface"))
+            continue
         try:
             queries.append(Domain(manifest, globals_, protocol).query(clause, interface, method))
         except (DomainError, KeyError) as exc:

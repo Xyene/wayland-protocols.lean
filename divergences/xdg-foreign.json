@@ -11,7 +11,11 @@
     ],
     "programs": [
       "programs-all/02990.wlfz",
-      "generated/xdg-foreign/control-v1-export-xdg-base.wlfz"
+      "generated/xdg-foreign/control-v1-export-xdg-base.wlfz",
+      "generated/xdg-foreign/zxdg_exporter_v1.export.invalid_surface.wlfz",
+      "generated/xdg-foreign/zxdg_exporter_v1.export.retired_role.wlfz",
+      "generated/xdg-foreign/zxdg_imported_v1.set_parent_of.invalid_surface.wlfz",
+      "generated/xdg-foreign/zxdg_imported_v1.set_parent_of.retired_role.wlfz"
     ],
     "observed": "The archived bare-surface export reports fatal code 4294967295 on the live version 1 exporter. The focused control with an existing xdg_surface base reports the same undefined code at operation 7.",
     "expected": "Use a code defined by the reporting interface or a defined global error code.",
@@ -29,7 +33,9 @@
     ],
     "programs": [
       "programs-all/02990.wlfz",
-      "programs-all/01171.wlfz"
+      "programs-all/01171.wlfz",
+      "generated/xdg-foreign/zxdg_exporter_v1.export.invalid_surface.wlfz",
+      "generated/xdg-foreign/zxdg_imported_v1.set_parent_of.invalid_surface.wlfz"
     ],
     "observed": "The archived exporter and imported-reference requests fail with fatal errors. Neither version 1 interface defines a protocol-specific error enum.",
     "expected": "Specify the legal response to an export or parent assignment with an invalid surface.",
@@ -47,7 +53,11 @@
       "xdg-shell"
     ],
     "programs": [
-      "programs-all/01544.wlfz"
+      "programs-all/01544.wlfz",
+      "generated/xdg-foreign/zxdg_exporter_v1.export.retired_role.wlfz",
+      "generated/xdg-foreign/zxdg_exporter_v2.export_toplevel.retired_role.wlfz",
+      "generated/xdg-foreign/zxdg_imported_v1.set_parent_of.retired_role.wlfz",
+      "generated/xdg-foreign/zxdg_imported_v2.set_parent_of.retired_role.wlfz"
     ],
     "observed": "A version 2 re-export after role-object retirement results in invalid_surface on the exporter.",
     "expected": "Define whether export and parent assignment require a live toplevel role object.",
@@ -64,7 +74,9 @@
       "xdg-foreign"
     ],
     "programs": [
-      "programs/0018.wlfz"
+      "programs/0018.wlfz",
+      "generated/xdg-foreign/zxdg_imported_v1.set_parent_of.unavailable.wlfz",
+      "generated/xdg-foreign/zxdg_imported_v2.set_parent_of.unavailable.wlfz"
     ],
     "observed": "After destroyed arrives on imported reference 27 at operation 60, a set_parent_of using the same reference at operation 66 reaches the following sync without an error.",
     "expected": "Specify whether set_parent_of after destroyed is ignored or rejected and how argument errors interact with that disposition.",
@@ -81,7 +93,10 @@
       "xdg-foreign",
       "xdg-shell"
     ],
-    "programs": [],
+    "programs": [
+      "generated/xdg-foreign/zxdg_imported_v1.set_parent_of.cycle.wlfz",
+      "generated/xdg-foreign/zxdg_imported_v2.set_parent_of.cycle.wlfz"
+    ],
     "observed": "The XML imports stacking and positioning semantics from XDG Shell. The imported interface only names an invalid_surface error.",
     "expected": "Specify whether self and descendant parents produce an error, and determine its reporter and code.",
     "xml": "Calling this function sets up a surface to surface relation with the same stacking and positioning semantics as xdg_toplevel.set_parent.",

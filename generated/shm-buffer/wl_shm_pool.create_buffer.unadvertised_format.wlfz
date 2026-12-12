@@ -1,0 +1,10 @@
+# wlfz v1
+# Create a buffer with c8, a wl_shm format the compositor did not advertise; the XML requires one of the advertised formats.
+# Target operation: 5
+connect c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096:66 i:4096
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:16 i:16 i:64 u:538982467
+roundtrip c0

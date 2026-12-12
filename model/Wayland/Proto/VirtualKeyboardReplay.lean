@@ -30,7 +30,10 @@ private def choices (s : KeyboardState) (m : Message) : List Op :=
   match decode s m [] with
   | some (op@(.create seat id _)) => [op, .create seat id .unauthorized]
   | some (op@(.keymap format _)) =>
-    if format.toNat == xkb then [op, .keymap format .fileUnverified] else []
+    -- The harness keymap is a known xkb_v1 description with its exact size.
+    if format.toNat == xkb && (field m.raw "keymap").getStr?.toOption != some "harness" then
+      [op, .keymap format .fileUnverified]
+    else []
   | _ => []
 
 def protocol : Protocol Data Op where

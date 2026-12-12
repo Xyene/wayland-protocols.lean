@@ -1,0 +1,14 @@
+# wlfz v1
+# Resize a 4096-byte pool to 2048 bytes; the XML says resize can only make the pool bigger and leaves the disposition open.
+# Target operation: 5
+connect c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096:66 i:4096
+roundtrip c0
+req pool.resize i:2048
+roundtrip c0
+req pool.destroy
+req shm.release
+roundtrip c0
+disconnect c0

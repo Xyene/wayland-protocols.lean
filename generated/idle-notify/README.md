@@ -38,3 +38,8 @@ required disposition after inhibition onset or logical seat removal.
 [Gap inventory](../../gaps/idle-notify.md) ·
 [Replay triage](../../divergences/idle-notify.md) ·
 [Protocol XML](../../../../protocols/wayland-protocols/staging/ext-idle-notify/ext-idle-notify-v1.xml)
+
+## Named gaps without programs
+
+- `invalidConstructorArguments`: needs malformed constructor arguments (dead or wrong-typed seat, non-fresh id); the clause cites `wl_display.invalid_method`.
+

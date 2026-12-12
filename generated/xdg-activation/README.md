@@ -32,3 +32,31 @@ observe `done` at a barrier without establishing a universal deadline.
 Each program ran through `tools/run-program.sh` and the combined
 `replay --coverage` executable. The final recordings have no skipped or
 degraded operations, protocol errors or new divergences.
+
+## Post-commit clause programs (s4)
+
+Each program commits a token, observes `done` at a roundtrip, sends the
+late request and ends at the roundtrip that observes the response.
+Every recording completed every operation with `compositor ok`.
+[Programs](../../runs/phase4/xdg-activation/s4/programs.txt) · [Record](../../runs/phase4/xdg-activation/s4/record.tsv) · [Replay](../../runs/phase4/xdg-activation/s4/replay.tsv)
+
+| Program | Target op | Observed | Replay | Triage |
+| --- | ---: | --- | --- | --- |
+| [commit.after_commit](xdg_activation_token_v1.commit.after_commit.wlfz) | 5 | The second `commit` reports `xdg_activation_token_v1:0` (already_used). | consistent; `clause-error` row for `xdg_activation_token_v1.error.already_used` (5→6) | `xdg-activation/repeat-commit-disposition` |
+| [set_app_id.after_commit](xdg_activation_token_v1.set_app_id.after_commit.wlfz) | 5 | already_used on the token | consistent; `error.already_used` row (5→6) | `xdg-activation/setter-after-commit-disposition` |
+| [set_serial.after_commit](xdg_activation_token_v1.set_serial.after_commit.wlfz) | 6 | already_used on the token (bound seat, serial 0) | consistent; `error.already_used` row (6→7) | `xdg-activation/setter-after-commit-disposition` |
+| [set_surface.after_commit](xdg_activation_token_v1.set_surface.after_commit.wlfz) | 7 | already_used on the token (live surface) | consistent; `error.already_used` row (7→8) | `xdg-activation/setter-after-commit-disposition` |
+
+### Remaining clauses
+
+The four `*.after_commit` IDs still have no evidence of any kind. The
+programs reach their guard, and the compositor picks the permitted
+already_used error. The adapter explains that error only through the
+`rejectLate` action, whose decision is `Decision.ofClause alreadyUsed`
+(`XdgActivation.lean`, `rules`). Only `xdg_activation_token_v1.error.already_used`
+is credited. The `lateSetter`/`repeatCommit` clause IDs come up only on
+the open branch, which would need a compositor that accepts the request
+silently. This compositor never does. The after_commit IDs can only be
+credited if the model attaches them to the `rejectLate` decision too
+(for example with `withClauses`). That is a model change for the
+coordinator.

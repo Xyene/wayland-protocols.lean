@@ -53,3 +53,18 @@ subsequent child destroy in both programs is skipped by the recorder.
 The inert behavior is covered by the checked Lean trace.
 [01347 recording](../runs/pilot/programs-all/01347/repro.log) ·
 [01068 recording](../runs/pilot/programs-all/01068/repro.log)
+
+## Phase 4 session 4 programs
+
+[Record](../runs/phase4/content-type/s4/record.tsv) · [Replay](../runs/phase4/content-type/s4/replay.tsv)
+
+- [Unsupported bind version](../generated/content-type/wp_content_type_manager_v1.bind.unsupported_version.wlfz):
+  `bind!` at version 2 while the registry advertises version 1 ends with
+  `wl_registry:0`, “invalid version for global wp_content_type_manager_v1
+  (35): expected at most 1, got 2”. The replay covers the clause as a
+  `clause-gap` (`contentType.unsupportedBindVersion`; the model leaves the
+  reporter open), consistent with `content-type/unsupported-bind-error-identity`.
+- [Unlisted content type](../generated/content-type/wp_content_type_v1.set_content_type.unlisted_type.wlfz):
+  `set_content_type(7)` on a live surface at op 6 and the following
+  commit are accepted with no error (`content-type/unlisted-content-type`).
+  The replay stops at the target with `contentType.unlistedType`.

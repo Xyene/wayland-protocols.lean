@@ -33,3 +33,31 @@ request and the protocol preserves compositor discretion over its outcome.
 The four clause branches without full coverage are the open duplicate
 commit and the three open post-commit setter branches. Evidence of a
 particular error matches the separate `already_used` clause.
+
+## Phase 4 clause programs (s4)
+
+Four clause-named programs each commit a token, observe `done` at a
+roundtrip, then send the late request. The next roundtrip reports
+`xdg_activation_token_v1:0` (already_used), message “The activation
+token has already been used”, on the token. Each replay is consistent and
+credits `xdg_activation_token_v1.error.already_used`. The open
+`*.after_commit` branch gets no row. [Replay](../runs/phase4/xdg-activation/s4/replay.tsv)
+
+- `xdg-activation/repeat-commit-disposition` gains
+  [commit.after_commit](../generated/xdg-activation/xdg_activation_token_v1.commit.after_commit.wlfz).
+- `xdg-activation/setter-after-commit-disposition` gains
+  [set_serial.after_commit](../generated/xdg-activation/xdg_activation_token_v1.set_serial.after_commit.wlfz),
+  [set_app_id.after_commit](../generated/xdg-activation/xdg_activation_token_v1.set_app_id.after_commit.wlfz)
+  and [set_surface.after_commit](../generated/xdg-activation/xdg_activation_token_v1.set_surface.after_commit.wlfz).
+
+### Late request attribution
+
+The four `after_commit` controls send a setter or a second `commit` after
+`commit`, and the compositor answers each with `already_used`. Replay keeps
+both readings of a late request: the XML-open one and the `already_used`
+error the enum allows. The error reading used to credit only
+`xdg_activation_token_v1.error.already_used`, so the clause the request
+reached stayed at zero. The `rejectLate` operation now names the request it
+answers, and its decision carries that request's `after_commit` clause
+together with the error clause. All four clauses now have full evidence.
+This is a model finding. [Model](../model/Wayland/Proto/XdgActivation.lean) · [Replay adapter](../model/Wayland/Proto/XdgActivationReplay.lean) · [Programs](../generated/xdg-activation/)

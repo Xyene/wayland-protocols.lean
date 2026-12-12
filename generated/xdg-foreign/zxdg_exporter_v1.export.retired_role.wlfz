@@ -1,0 +1,15 @@
+# wlfz v1
+# Export a surface whose xdg_toplevel role object was destroyed (base still alive); the XML leaves toplevel equivalence after role-object destruction open.
+# Target operation: 10
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 exp zxdg_exporter_v1 1
+req comp.create_surface new:child
+req wm.get_xdg_surface new:child_base o:child
+req child_base.get_toplevel new:child_top
+roundtrip c0
+req child_top.destroy
+roundtrip c0
+req exp.export new:exported o:child
+roundtrip c0

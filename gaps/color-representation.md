@@ -74,3 +74,7 @@ the common subsurface queue. The adapter lacks a projection of the
 effective state of a pending child commit for this validation. Color
 conversion and actual display output remain outside the archive contract.
 [Proof audit](../runs/phase3-color-representation-worker/final-build.log)
+
+## Recorded named gaps (s4g)
+
+- `colorRepresentation.subsurfaceCommitState`: [generated/color-representation/gap-subsurface-commit-state.wlfz](../generated/color-representation/gap-subsurface-commit-state.wlfz) op 14. Identity/full coefficients staged on a synchronized subsurface with a single-pixel RGB buffer, then the subsurface and the parent commit. Accepted silently. Recording: `runs/phase4/color-representation/s4g/generated/color-representation/gap-subsurface-commit-state/repro.log`.

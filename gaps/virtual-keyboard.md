@@ -102,3 +102,7 @@ later core pseudo-state to the version-1 extension. `keymap.no_keymap_format`
 and `keymap.unverified_file` are open model cases. Observed receipt of a valid
 XKB keymap and normal input provides a positive file-loading control.
 Responses to unreadable XKB files remain open in the XML.
+
+## Recorded named gaps (s4g)
+
+- `virtualKeyboard.keyStateAndMissingMap`: [generated/virtual-keyboard/gap-key-state-and-missing-map.wlfz](../generated/virtual-keyboard/gap-key-state-and-missing-map.wlfz) op 5. `key` with state 3 before any `keymap`. Error `no_keymap` (0) on the virtual keyboard; the replay shows a `gap` COVERED row with the error (requires-error gap, verdict consistent). Recording: `runs/phase4/virtual-keyboard/s4g/generated/virtual-keyboard/gap-key-state-and-missing-map/repro.log`.

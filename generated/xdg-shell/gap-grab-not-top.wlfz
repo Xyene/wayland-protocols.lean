@@ -1,0 +1,55 @@
+# wlfz v1
+# Under mapped T, create popup P and its child Q, then ask P (no longer the topmost popup) to grab; the XML makes a new grab the topmost popup but does not reconcile a grab under an existing child.
+# Target operation: 49
+connect c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 wm xdg_wm_base 5
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+bind c0 seat wl_seat 8
+roundtrip c0
+req shm.create_pool new:pool h:shm:131072:66 i:131072
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:128 i:128 i:512 u:1
+roundtrip c0
+req pool.create_buffer new:pbuf i:65536 i:16 i:16 i:64 u:1
+roundtrip c0
+req pool.create_buffer new:qbuf i:69632 i:16 i:16 i:64 u:1
+roundtrip c0
+req comp.create_surface new:t
+roundtrip c0
+req wm.get_xdg_surface new:tx o:t
+roundtrip c0
+req tx.get_toplevel new:tr
+roundtrip c0
+req t.commit
+roundtrip c0
+req tx.ack_configure u:$ev!:tx.configure.0
+roundtrip c0
+req t.attach o:buf i:0 i:0
+roundtrip c0
+req t.commit
+roundtrip c0
+req wm.create_positioner new:pos
+roundtrip c0
+req pos.set_size i:16 i:16
+roundtrip c0
+req pos.set_anchor_rect i:0 i:0 i:1 i:1
+roundtrip c0
+req comp.create_surface new:p
+roundtrip c0
+req wm.get_xdg_surface new:px o:p
+roundtrip c0
+req px.get_popup new:pr o:tx o:pos
+roundtrip c0
+req comp.create_surface new:q
+roundtrip c0
+req wm.get_xdg_surface new:qx o:q
+roundtrip c0
+req qx.get_popup new:qr o:px o:pos
+roundtrip c0
+req pr.grab o:seat u:0
+roundtrip c0
+roundtrip c0

@@ -1,0 +1,61 @@
+# wlfz v1
+# Active input method sends commit_string then commit with serial 7 (not the done count); XML: proceed as normal but do not change the current state, effects on pending state left open.
+# Target operation: 39
+connect c0
+bind c0 seat wl_seat 8
+roundtrip c0
+bind c0 imgr zwp_input_method_manager_v2 1
+roundtrip c0
+bind c0 tmgr zwp_text_input_manager_v3 1
+roundtrip c0
+bind c0 comp wl_compositor 6
+roundtrip c0
+bind c0 wm xdg_wm_base 5
+roundtrip c0
+bind c0 pixels wp_single_pixel_buffer_manager_v1 1
+roundtrip c0
+req imgr.get_input_method o:seat new:im
+roundtrip c0
+req tmgr.get_text_input new:ti o:seat
+roundtrip c0
+req pixels.create_u32_rgba_buffer new:buf u:0 u:0 u:0 u:4294967295
+roundtrip c0
+req comp.create_surface new:app
+roundtrip c0
+req wm.get_xdg_surface new:base o:app
+roundtrip c0
+req base.get_toplevel new:top
+roundtrip c0
+req app.commit
+roundtrip c0
+req base.ack_configure u:$ev:base.configure.0
+roundtrip c0
+req app.attach o:buf i:0 i:0
+roundtrip c0
+req app.commit
+roundtrip c0
+req ti.enable
+roundtrip c0
+req ti.commit
+roundtrip c0
+req im.commit_string s:pending
+roundtrip c0
+req im.commit u:7
+roundtrip c0
+req ti.disable
+roundtrip c0
+req ti.commit
+roundtrip c0
+req ti.destroy
+req im.destroy
+req imgr.destroy
+req tmgr.destroy
+req top.destroy
+req base.destroy
+req app.destroy
+req buf.destroy
+req pixels.destroy
+req wm.destroy
+req seat.release
+roundtrip c0
+disconnect c0

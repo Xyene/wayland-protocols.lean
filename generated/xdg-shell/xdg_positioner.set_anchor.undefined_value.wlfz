@@ -1,0 +1,9 @@
+# wlfz v1
+# Set an anchor value (9) outside the anchor enum on a fresh positioner; the XML defines no disposition (model gap invalidAnchorValue).
+# Target operation: 4
+connect c0
+bind c0 wm xdg_wm_base 5
+req wm.create_positioner new:pos
+roundtrip c0
+req pos.set_anchor u:9
+roundtrip c0

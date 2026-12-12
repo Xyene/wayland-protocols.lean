@@ -1,0 +1,15 @@
+# wlfz v1
+# Create an xrgb8888 buffer whose stride (128) is shorter than a row (256 bytes); the XML does not define an error for overlapping rows.
+# Target operation: 5
+connect c0
+bind c0 shm wl_shm 2
+roundtrip c0
+req shm.create_pool new:pool h:shm:4096:66 i:4096
+roundtrip c0
+req pool.create_buffer new:buf i:0 i:64 i:2 i:128 u:1
+roundtrip c0
+req buf.destroy
+req pool.destroy
+req shm.release
+roundtrip c0
+disconnect c0

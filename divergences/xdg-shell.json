@@ -30,7 +30,9 @@
     ],
     "programs": [
       "targeted/double-role.wlfz",
-      "generated/xdg-shell/popup-duplicate-role.wlfz"
+      "generated/xdg-shell/popup-duplicate-role.wlfz",
+      "generated/xdg-shell/xdg_surface.get_toplevel.already_constructed.wlfz",
+      "generated/xdg-shell/xdg_surface.get_popup.already_constructed.wlfz"
     ],
     "observed": "A repeated get_toplevel with a live toplevel and a repeated get_popup with a live popup each report xdg_wm_base:0 (role). The popup control uses a complete positioner.",
     "expected": "The request asks for the currently assigned role. The base reports xdg_surface.already_constructed (2).",
@@ -64,7 +66,9 @@
       "xdg-shell"
     ],
     "programs": [
-      "targeted/grab-child-key.wlfz"
+      "targeted/grab-child-key.wlfz",
+      "generated/xdg-shell/xdg_popup.grab.parent_never_grabbed.wlfz",
+      "generated/xdg-shell/gap-no-parent-grab.wlfz"
     ],
     "observed": "The child uses a received key-press serial on the requested seat. Its parent made no grab request. Two roundtrips complete without a protocol error.",
     "expected": "A protocol error. The XML leaves its identity open.",
@@ -398,7 +402,9 @@
       "xdg-shell"
     ],
     "programs": [
-      "targeted/grab-child-key.wlfz"
+      "targeted/grab-child-key.wlfz",
+      "generated/xdg-shell/xdg_popup.grab.parent_never_grabbed.wlfz",
+      "generated/xdg-shell/gap-no-parent-grab.wlfz"
     ],
     "observed": "The probe completes with no error. Its separate missing-error deviation is nested-grab-no-error.",
     "expected": "Name the receiving object and code of the mandatory error.",
@@ -526,7 +532,8 @@
     "programs": [
       "generated/xdg-shell/popup-incomplete-and-live.wlfz",
       "generated/xdg-shell/popup-live-and-incompatible.wlfz",
-      "generated/xdg-shell/popup-incomplete-and-incompatible.wlfz"
+      "generated/xdg-shell/popup-incomplete-and-incompatible.wlfz",
+      "generated/xdg-shell/toplevel-live-popup-and-incompatible.wlfz"
     ],
     "observed": "The incomplete-and-live and incomplete-and-incompatible controls report xdg_wm_base.invalid_positioner (5). Live-and-incompatible reports xdg_wm_base.role (0). All three are consistent with the model's mandatory error of open identity.",
     "expected": "Specify the error order or permit either identity when multiple fatal constructor preconditions hold.",
@@ -571,7 +578,7 @@
     "title": "xdg-shell: undefined anchor enum has no specified disposition",
     "severity": "low",
     "area": ["xdg-shell"],
-    "programs": ["programs-all/00868.wlfz"],
+    "programs": ["programs-all/00868.wlfz", "generated/xdg-shell/xdg_positioner.set_anchor.undefined_value.wlfz"],
     "observed": "Connection c0 sends anchor 42 and reports xdg_positioner.invalid_input (0) at the following roundtrip.",
     "expected": "Specify how to handle an anchor outside the enum. The model leaves the outcome open.",
     "xml": "Defines the anchor point for the anchor rectangle.",
@@ -584,7 +591,7 @@
     "title": "xdg-shell: undefined adjustment bits have no specified disposition",
     "severity": "low",
     "area": ["xdg-shell"],
-    "programs": ["programs-all/00868.wlfz"],
+    "programs": ["programs-all/00868.wlfz", "generated/xdg-shell/xdg_positioner.set_constraint_adjustment.undefined_bits.wlfz"],
     "observed": "Connection c2 sends adjustment mask 999 and receives xdg_positioner.invalid_input (0).",
     "expected": "Specify how to handle bits outside the constraint adjustment mask. The model leaves the outcome open.",
     "xml": "The adjustment is set by constructing a bitmask describing the adjustment to be made when the surface is constrained on that axis.",

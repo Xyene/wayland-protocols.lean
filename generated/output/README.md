@@ -28,3 +28,12 @@ and a constructor with a retained binding after output removal.
 [Gap findings](../../divergences/output.md#phase-4-headless-controls) ·
 [Recorded summaries](../../runs/phase4/output/record.tsv) ·
 [Combined replay](../../runs/phase4/output/replay.tsv)
+
+
+## Named gap programs (s4g)
+
+Recordings and replay: `runs/phase4/output/s4g/`.
+
+| Program | Gap | Target op | Compositor behaviour |
+| --- | --- | --- | --- |
+| [gap-unknown-bind-version.wlfz](gap-unknown-bind-version.wlfz) | `output.unknownBindVersion` | 1 | `bind!` of `wl_output` at version 5 (advertised 4). `wl_registry` error 0, "invalid version for global wl_output (55): expected at most 4, got 5" (libwayland). |
