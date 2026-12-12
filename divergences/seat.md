@@ -65,3 +65,29 @@ the drag setup does not yield touch traffic.
   Recorded `wl_registry.global_remove` now retires the identity
   while permitting old bindings to remain live.
   [XML](../../../protocols/wayland/wayland.xml#L2109)
+- **Deviation, cursor role error interface.** A virtual pointer enters
+  a mapped layer surface, and the client passes the latest enter serial
+  and that same surface to `set_cursor` at op 41. The compositor
+  answers with `wl_display.error` on the `wl_surface` object, code 0
+  ("Cannot assign role wl_pointer-cursor to wl_surface@9, already has
+  role zwlr_layer_surface_v1"). The XML gives `wl_pointer` its own
+  `role` error for this case ("If the surface already has another role,
+  it raises a protocol error."). The replay diverges at the op 42 sync.
+  This is the pointer counterpart of
+  `tablet-v2/cursor-role-error-interface` and
+  `data-device/drag-icon-role-error-interface`.
+  [Program](../generated/seat/wl_pointer.set_cursor.role.wlfz)
+  · [Recording](../runs/phase4/s6/rec-gen/generated/seat/wl_pointer.set_cursor.role/repro.log)
+- **Corrected model bug, reserved cursor surface with a stale serial.**
+  With synthetic input, archived program 01159 continues past
+  `get_pointer`. At op 17 it calls `set_cursor` with serial 0 and a
+  surface that has an `xdg_surface` but no role yet. The compositor
+  reports a role conflict on `wl_surface`, code 0. The model counted
+  only an assigned role as a conflict, so it took the stale-serial
+  ignore branch and the replay diverged. `xdg_wm_base.get_xdg_surface`
+  says the surface "may only be assigned a role extending xdg_surface",
+  so the reservation meets the ignore rule with the same open
+  precedence as the gap above. The model now names
+  `seat.cursorRoleAndSerial` there.
+  [Program](../programs-all/01159.wlfz)
+  · [Recording](../runs/phase4/s6/rec/programs-all/01159/repro.log)

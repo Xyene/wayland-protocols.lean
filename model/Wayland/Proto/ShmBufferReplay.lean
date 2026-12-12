@@ -98,8 +98,12 @@ def protocol : Protocol Data Op where
   interfaces := interfaces
   rules
   decodeChoices
+  -- The commit-site gap can be merged with another protocol's required
+  -- error on the same commit, so it does not narrow the error's interface.
   gapErrorInterfaces reason :=
-    if reason.name.startsWith "shm." then [managerInterface, poolInterface, "wl_display"] else []
+    if reason.name.startsWith "shm." && reason.name != "shm.destroyedPendingBuffer" then
+      [managerInterface, poolInterface, "wl_display"]
+    else []
   beforeRequest s m :=
     if m.interface == "wl_surface" && m.name == "commit" && destroyedPending.test (s, m.object) then
       some (Decision.ofClause destroyedPending (s, m.object))

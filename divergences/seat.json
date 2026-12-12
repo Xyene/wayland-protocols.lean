@@ -50,5 +50,39 @@
     "expected": "When the recording announces global removal, allow a later global to reuse the seat name.",
     "xml": "Compositors may re-use the same seat name if the wl_seat global is destroyed and re-created later.",
     "xml_ref": "wayland/wayland.xml (wl_seat.name description)"
+  },
+  {
+    "key": "seat/cursor-role-error-interface",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "wl_pointer: a cursor role conflict is reported on wl_surface instead of wl_pointer",
+    "severity": "low",
+    "area": [
+      "seat"
+    ],
+    "programs": [
+      "generated/seat/wl_pointer.set_cursor.role.wlfz"
+    ],
+    "observed": "A virtual pointer enters a mapped layer surface. The client passes the latest wl_pointer.enter serial and that same layer surface to set_cursor at op 41. The compositor answers with wl_display.error on the wl_surface object, code 0 (\"Cannot assign role wl_pointer-cursor to wl_surface@9, already has role zwlr_layer_surface_v1\"). Checker status: the replay diverges at the op 42 sync.",
+    "expected": "Raise wl_pointer.error.role (0) on the wl_pointer.",
+    "xml": "If the surface already has another role, it raises a protocol error.",
+    "xml_ref": "wayland/wayland.xml (wl_pointer.set_cursor description; wl_pointer.error.role)"
+  },
+  {
+    "key": "seat/model-reserved-cursor-stale-serial",
+    "class": "model-bug",
+    "component": "model",
+    "title": "seat: a stale-serial set_cursor on an xdg_surface's wl_surface was decided as ignored",
+    "severity": "low",
+    "area": [
+      "seat"
+    ],
+    "programs": [
+      "programs-all/01159.wlfz"
+    ],
+    "observed": "With synthetic input the archived program 01159 continues past get_pointer. At op 17 it calls set_cursor with serial 0 (no pointer enter on that connection) and the wl_surface that got an xdg_surface at op 16 but no role yet. The compositor answers in the op 25 roundtrip with wl_surface:0 (\"Cannot assign role wl_pointer-cursor to wl_surface@10, already has role xdg_surface\"). The model only counted an assigned role as a conflict, so it took the stale-serial ignore branch, and the replay diverged at op 25.",
+    "expected": "The xdg_surface reservation (\"may only be assigned a role extending xdg_surface\") meets the stale-serial ignore rule, the same open precedence as seat/cursor-role-serial-overlap. The model now names seat.cursorRoleAndSerial for this case, and the prefix stops there.",
+    "xml": "While xdg_surface itself is not a role, the corresponding surface may only be assigned a role extending xdg_surface, such as xdg_toplevel or xdg_popup.",
+    "xml_ref": "xdg-shell.xml (xdg_wm_base.get_xdg_surface); wayland/wayland.xml (wl_pointer.set_cursor)"
   }
 ]
