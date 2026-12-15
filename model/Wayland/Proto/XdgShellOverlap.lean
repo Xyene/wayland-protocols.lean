@@ -186,6 +186,28 @@ theorem baseRoleAndBufferCompatible :
   let buffered := (runRequests configured requests).getD initial
   exact ⟨buffered, runRequests_reachable configuredReachable (requests := requests) rfl, rfl, rfl⟩
 
+-- Use the deferred validation branch. Changing the opposite limit can
+-- repair the pending pair without changing the published minimum.
+private def limit (side : Size.Side) (width : Int) : Request Op :=
+  request 7 "xdg_toplevel" (.limit side width 0 false)
+
+private def surfaceCommit := core 5 "wl_surface" .commit
+
+theorem repairBeforeCommit :
+    ∃ conflict repaired : XState, Reachable conflict ∧ Reachable repaired ∧
+      step conflict surfaceCommit = .protocolError ⟨7, "xdg_toplevel", 2⟩ ∧
+      runRequests conflict [limit .minimum 0] = some repaired ∧
+      (base repaired.world 6).map (·.hints.current.minimum) = some (64, 0) ∧
+      (base repaired.world 6).map (·.hints.pending) = some ⟨(0, 0), (32, 0)⟩ ∧
+      ∃ next events, step repaired surfaceCommit = .ok next events := by
+  let setup := getPopupPrefix.take 5 ++ [limit .minimum 64, surfaceCommit, limit .maximum 32]
+  let conflict := (runRequests initial setup).getD initial
+  have reached : Reachable conflict := runRequests_reachable .initial (requests := setup) rfl
+  let repaired := (runRequests conflict [limit .minimum 0]).getD initial
+  have fixed : Reachable repaired := runRequests_reachable reached (requests := [limit .minimum 0]) rfl
+  exact ⟨conflict, repaired, reached, fixed, rfl, rfl, rfl, rfl, _, _, rfl⟩
+
+#print axioms repairBeforeCommit
 #print axioms baseRoleAndBufferCompatible
 #print axioms runRequests_reachable
 #print axioms ready_reachable

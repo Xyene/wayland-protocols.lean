@@ -12,6 +12,27 @@ inductive Run (next : S → Expansion A S) (canStop : S → Bool) :
   | unknown : (next s).problem = some reason → Run next canStop t moves last →
     Run next canStop s (a :: moves) last
 
+-- Unlike Run this has no rule for an unmodeled transition. A witness
+-- must be supported even when a sibling branch made the scan incomplete.
+inductive Known (next : S → Expansion A S) (canStop : S → Bool) :
+    S → List A → S → Prop where
+  | stop : canStop s = true → Known next canStop s [] s
+  | step : (a, t) ∈ (next s).edges → Known next canStop t moves last →
+    Known next canStop s (a :: moves) last
+
+theorem Known.run (h : Known next canStop s moves last) : Run next canStop s moves last := by
+  induction h with
+  | stop stop => exact .stop stop
+  | step edge _ ih => exact .step edge ih
+
+theorem Known.allowed (h : Known next canStop s moves last) : canStop last = true := by
+  induction h with
+  | stop stop => exact stop
+  | step _ _ ih => exact ih
+
+#print axioms Known.run
+#print axioms Known.allowed
+
 private def merge (a b : Expansion A S) : Expansion A S :=
   ⟨a.edges ++ b.edges, a.problem.or b.problem⟩
 
@@ -89,15 +110,15 @@ private theorem joinComplete (closed : (join parts : Expansion A S).problem = no
     · exact ih there later
 
 private theorem stopSound (h : (moves, last) ∈ stops canStop s) :
-    Run next canStop s moves last := by
+    Known next canStop s moves last ∧ moves.length ≤ budget := by
   by_cases yes : canStop s = true
   · simp [stops, yes] at h
     rcases h with ⟨rfl, rfl⟩
-    exact .stop yes
+    exact ⟨.stop yes, Nat.zero_le _⟩
   · simp [stops, yes] at h
 
-theorem scan_sound (h : (moves, last) ∈ (scan next canStop budget s).edges) :
-    Run next canStop s moves last := by
+theorem scan_known (h : (moves, last) ∈ (scan next canStop budget s).edges) :
+    Known next canStop s moves last ∧ moves.length ≤ budget := by
   induction budget generalizing s moves last with
   | zero => exact stopSound h
   | succ budget ih =>
@@ -109,7 +130,14 @@ theorem scan_sound (h : (moves, last) ∈ (scan next canStop budget s).edges) :
       obtain ⟨⟨label, state⟩, valid, rfl⟩ := List.mem_map.mp belongs
       obtain ⟨⟨suffix, endpoint⟩, history, eq⟩ := List.mem_map.mp reached
       cases eq
-      exact .step (limitSubsets valid) (ih history)
+      obtain ⟨steps, bound⟩ := ih history
+      exact ⟨.step (limitSubsets valid) steps, Nat.succ_le_succ bound⟩
+
+theorem scan_sound (h : (moves, last) ∈ (scan next canStop budget s).edges) :
+    Run next canStop s moves last :=
+  (scan_known h).1.run
+
+#print axioms scan_known
 
 private theorem scanZeroComplete (closed : (scan next canStop 0 s).problem = none) :
     (next s).problem = none ∧ (next s).edges = [] := by

@@ -1,3 +1,0 @@
-RETIRED_EVENT	c0	op=10 xdg_toplevel.configure object=11 wire=11; delivery order, not necessarily send order
-MISSING_ERROR	c0	op=12 xdg_wm_base.get_xdg_surface object=4 wire=4; through sync op=13; expected xdg_wm_base:0 object=4
-SUMMARY	requests=8	event_sequences=0	errors=0

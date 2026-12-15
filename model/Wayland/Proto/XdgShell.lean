@@ -1,5 +1,4 @@
-import Wayland.Core
-import Wayland.Wire.XdgShell
+import Wayland.Proto.XdgSize
 
 namespace Wayland.XdgShell
 open Wire
@@ -67,6 +66,10 @@ structure Xdg where
   initialCommit : Bool := false
   offered : List Serial := [] -- oldest first, not sorted by numeric value
   acked : Bool := false
+  hints : Size.Hints := {}
+  -- Only a fresh setter triggers the effective-geometry check. We do not
+  -- model rendering or re-clamp an applied rectangle on buffer changes.
+  geometry : Option Size.Rectangle := none
   deriving Repr
 
 inductive Anchor where
@@ -107,6 +110,9 @@ structure Data where
   resources : List (Id × Resource) := []
   stacks : Id → GrabStack := fun _ => ⟨[], trivial⟩
   clock : Nat := 0
+  -- Conservative even after teardown: child state can be synchronized and
+  -- viewport changes can wait for a commit. Keys are surface incarnations.
+  compositeBounds : List Id := []
 
 abbrev XWorld := World Data
 abbrev XState := State Data
@@ -167,7 +173,9 @@ inductive Op where
   | getPopup (newId : Id) (parent : Option Id) (positioner : Id)
   | posSize (w h : Int) | posAnchor (w h : Int)
   | posAnchorValue (value : Nat) | posGravity (value : Nat) | posConstraints (value : Nat)
-  | ack (serial : Serial) | geometry (w h : Int)
+  | ack (serial : Serial) | geometry (x y w h : Int)
+  | limit (side : Size.Side) (w h : Int) (early : Bool)
+  | resize (seat : Id) (serial : Serial) (edges : Nat)
   -- No positive grab acknowledgement exists. Admission is compositor policy;
   -- validity here means a corresponding user action was observed on the seat.
   | grab (seat : Id) (serial : Serial) (valid admit : Bool)
@@ -302,7 +310,7 @@ private def unknownPositionerConstraints : Clause Nat XDecision where
   guard := Guard.ofDecidable (· > 63)
   effect _ := gap .unknownConstraintBits
 private def resetBase (x : Xdg) : Xdg :=
-  {x with initialCommit := false, offered := [], acked := false}
+  {x with initialCommit := false, offered := [], acked := false, hints := {}, geometry := none}
 
 private def finishRole (w : XWorld) (id xId : Id) (x : Xdg) : XWorld :=
   let w := putResource (killResource w id) xId (.xdg (resetBase x))
@@ -377,7 +385,7 @@ private def firstCommit : Clause (XWorld × Id × Id × Surface × Xdg × Id × 
     .accept (putResource (w.put id (.surface next)) baseId (.xdg {x with initialCommit := true}))
       [configure role baseId iface]
 
-private def commitSurface (w : XWorld) (id baseId : Id) (s : Surface) (x : Xdg) : XDecision := Id.run do
+private def commitRole (w : XWorld) (id baseId : Id) (s : Surface) (x : Xdg) : XDecision := Id.run do
   -- “wl_surface.commit makes the pending wl_buffer the new surface contents”.
   let next := s.commit
   let buffer := next.buffer
@@ -413,8 +421,40 @@ private def commitSurface (w : XWorld) (id baseId : Id) (s : Surface) (x : Xdg) 
     return .accept (putResource (w.put id (.surface {next with mapped := false})) baseId (.xdg (resetBase x)))
   let context := (updated, id, baseId, next, x, role, obj.iface)
   if firstCommit.test context then return Decision.ofClause firstCommit context
-  -- “(3) the client has committed a buffer to the surface”. Geometry and pixels omitted.
+  -- “(3) the client has committed a buffer to the surface”. Pixels omitted.
   return .accept (updated.put id (.surface {next with mapped := buffer}))
+
+private def extent (w : XWorld) (id : Id) (next : Surface) : Option (Nat × Nat) := do
+  guard (!w.data.compositeBounds.contains id && next.buffer)
+  let buffer ← next.bufferId
+  let (width, height) ← w.bufferExtent buffer
+  next.localExtent width height
+
+private def commitSurface (w : XWorld) (id baseId : Id) (s : Surface) (x : Xdg) : XDecision := Id.run do
+  let some role := s.roleObject | return commitRole w id baseId s x
+  let some (.top _) := resource w role | do
+    if x.geometry.isSome then return .gap {name := "xdgSize.popupBounds"}
+    return commitRole w id baseId s x
+  let next := s.commit
+  -- “When applied, the effective window geometry will be the set window
+  -- geometry clamped to the bounding rectangle of the combined geometry of
+  -- the surface of the xdg_surface and the associated subsurfaces.”
+  let geometry := x.geometry.bind fun rect => (extent w id next).map (rect, ·)
+  if x.geometry.isSome && geometry.isNone then
+    return .gap {name := "xdgSize.unknownBounds"}
+  let unmap := s.mapped && !next.buffer
+  if unmap && x.hints.pending.invalid then return .gap {name := "xdgSize.invalidAtUnmap"}
+  if let some fault := Size.check ⟨role, baseId, x.hints, geometry⟩ then return fault
+  if Size.resetLimits.test unmap then
+    let result := commitRole w id baseId s {x with hints := Size.resetLimits.effect unmap}
+    return match result with
+      | .accept .. => result.withClauses [Size.resetLimits.id]
+      | _ => result
+  -- “The effective geometry will not be recalculated unless a new call to
+  -- set_window_geometry is done and the new pending surface state is
+  -- subsequently applied.” Consume this setter, not the persistent limits.
+  let x := {x with hints := x.hints.publish, geometry := none}
+  return commitRole (putResource w baseId (.xdg x)) id baseId s x
 
 private def missingParentGrab : Clause Popup XDecision where
   id := "xdg_popup.grab.parent_never_grabbed"
@@ -505,6 +545,14 @@ private def invalidGeometry : Clause (Id × Int × Int) XDecision where
   phase := .arguments
   guard := Guard.ofDecidable fun (_, width, height) => width ≤ 0 ∨ height ≤ 0
   effect c := xErr c.1 .invalid_size
+
+private def pendingGeometry : Clause (XWorld × Id × Xdg × Size.Rectangle) XDecision where
+  id := "xdg_surface.set_window_geometry.pending"
+  xml := xdgAnchor "xdg_surface" "request/set_window_geometry"
+    "The window geometry is double-buffered state, see wl_surface.commit."
+  phase := .effect
+  guard := Guard.ofDecidable fun (_, _, _, rect) => rect.width > 0 ∧ rect.height > 0
+  effect := fun (w, id, x, rect) => .accept (putResource w id (.xdg {x with geometry := some rect}))
 
 def defunctRole : Clause (Id × Bool) XDecision where
   id := "xdg_surface.destroy.defunct_role_object"
@@ -619,10 +667,35 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     if invalidAck.test context then return Decision.ofClause invalidAck context
     let some rest := context.2 | return badObject
     return Decision.ofClause consumeAck (w, id, x, rest)
-  | .xdg x, .protocol (.geometry a b) =>
+  | .xdg x, .protocol (.geometry left top a b) =>
     if (w.roleOf x.surface).isNone then return xErr id .not_constructed
     let context := (id, a, b)
-    return if invalidGeometry.test context then Decision.ofClause invalidGeometry context else .accept w
+    if invalidGeometry.test context then return Decision.ofClause invalidGeometry context
+    return Decision.ofClause pendingGeometry (w, id, x, ⟨left, top, a, b⟩)
+  | .top baseId, .protocol (.limit side a b early) =>
+    let some x := base w baseId | return badObject
+    let context := (x.hints, side, (a, b))
+    let setter := if Size.stageMinimum.test context then Size.stageMinimum else Size.stageMaximum
+    let hints := setter.effect context
+    -- XML names the error but does not order validation of a transient
+    -- conflict against a second setter in the same double-buffered update.
+    if early then
+      if let some fault := Size.check ⟨id, baseId, hints, none⟩ then return fault
+    return .accept (putResource w baseId (.xdg {x with hints})) [] none [setter.id]
+  | .top baseId, .protocol (.resize seat serial edges) =>
+    let some x := base w baseId | return badObject
+    let some key := w.seatKey seat | return badObject
+    -- “This request must be used in response to some sort of user action
+    -- like a button press, key press, or touch down event.” Require positive
+    -- evidence, not an assumption of validity for a stale or invented serial.
+    if !(w.surface x.surface).any (·.mapped) || !s.input.presses.any (fun press =>
+        press.seat == key && press.serial == serial && press.surface == some x.surface) then
+      return .gap {name := "xdgSize.resizeInput"}
+    if let some fault := resolveClauseFaults "xdgSize.edgeOverlap" [Size.invalidEdge]
+        .arguments (id, edges) then return fault
+    -- “The server may ignore resize requests depending on the state of
+    -- the surface (e.g. fullscreen or maximized).” No prediction of admission.
+    return .accept w
   | .popup p, .protocol (.grab seat _ valid admit) =>
     let some key := w.seatKey seat | return badObject
     return grabPopup w id p key valid admit

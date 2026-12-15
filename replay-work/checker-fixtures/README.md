@@ -38,5 +38,17 @@ indices identify fixture rows. The linked archived runs supply sway evidence.
   configure could have authorized the acknowledgement serial. That case
   requires an inconclusive result.
 
+- The `limits-*` controls stage a conflict with a previously committed
+  maximum. They admit early or commit-time rejection, allow the pending
+  pair to be repaired, and reject a wrong object or a completed sync
+  after committing the conflict. `geometry-*` distinguishes a one-pixel
+  intersection from edge contact, tests last-setter replacement and
+  the viewport coverage boundary, and checks that simultaneous mandatory
+  faults can leave the identity open but not admit success.
+- `orphan-skips` checks the number of verdicts as well as their values.
+  The suite compares ordinary and coverage replay for each fixture and
+  checks the first impossible observation on divergences. `--reference`
+  also runs the native complete-path enumerator.
+
 The suite checks verdicts over finite observation prefixes. Deferred obligations
 and undisclosed compositor decisions can remain open at the end of a prefix.

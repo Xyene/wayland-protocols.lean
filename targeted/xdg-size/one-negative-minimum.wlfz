@@ -1,0 +1,10 @@
+# Compare the 'and' wording for minimum with 'or' for maximum.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req t.set_min_size i:0 i:-1
+req s.commit
+roundtrip c0

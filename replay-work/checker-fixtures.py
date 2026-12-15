@@ -10,8 +10,6 @@ import sys
 
 
 MODEL = Path(__file__).resolve().parents[1] / "model"
-REFERENCE = MODEL.parent / "replay-work/checker-fixtures/Reference.lean"
-LEAN = MODEL.parents[2] / "tools/lean.sh"
 
 
 class Trace:
@@ -245,32 +243,84 @@ def fixtures():
     add("configure-capture-truncated", "inconclusive",
         "A lost configure could have authorized the ack serial.", trace)
 
+    # Enforce the error by commit without imposing a setter-time deadline.
+    for outcome in ("early", "deferred", "silent", "wrong-object", "repaired"):
+        trace = Trace()
+        trace.xdg_toplevel()
+        trace.request("xdg_toplevel", 7, "set_max_size", 32, 0)
+        trace.request("wl_surface", 5, "commit")
+        trace.sync()
+        trace.request("xdg_toplevel", 7, "set_min_size", 64, 0)
+        if outcome != "early":
+            trace.sync()
+            if outcome == "repaired":
+                trace.request("xdg_toplevel", 7, "set_max_size", 0, 0)
+            trace.request("wl_surface", 5, "commit")
+        if outcome in {"silent", "repaired"}:
+            trace.sync()
+        elif outcome == "wrong-object":
+            trace.error("xdg_surface", 6, 2)
+        else:
+            trace.error("xdg_toplevel", 7, 2)
+        verdict = "divergence" if outcome in {"silent", "wrong-object"} else "consistent"
+        add("limits-" + outcome, verdict, "A new minimum exceeds the committed maximum.", trace)
+
+    for stale in (False, True):
+        trace = Trace()
+        trace.xdg_toplevel()
+        trace.request("xdg_toplevel", 7, "set_min_size", 64, 0)
+        trace.map_toplevel()
+        trace.request("wl_surface", 5, "attach", None, 0, 0)
+        trace.request("wl_surface", 5, "commit")
+        trace.sync()
+        trace.request("xdg_toplevel", 7, "set_max_size", 32, 0)
+        trace.request("wl_surface", 5, "commit")
+        if stale:
+            trace.error("xdg_toplevel", 7, 2)
+            add("limits-stale", "divergence", "The old minimum cannot cause invalid_size after unmap.", trace)
+        else:
+            trace.sync()
+            add("limits-reset", "consistent", "A lower maximum is legal in the next map cycle.", trace)
+
+    for outcome, verdict in (("clipped", "consistent"), ("miss", "divergence"),
+                             ("hit", "consistent"), ("viewport", "inconclusive"),
+                             ("replaced", "consistent"), ("overlap", "consistent"),
+                             ("overlap-silent", "divergence")):
+        trace = Trace()
+        trace.xdg_toplevel()
+        trace.map_toplevel()
+        if outcome == "viewport":
+            trace.bind("wp_viewporter", 11, 1)
+            trace.request("wp_viewporter", 11, "get_viewport", 12, 5)
+            trace.request("wp_viewport", 12, "set_destination", 256, 256)
+        trace.request("xdg_surface", 6, "set_window_geometry", 127 if outcome == "hit" else 128, 0, 16, 16)
+        if outcome == "replaced":
+            trace.request("xdg_surface", 6, "set_window_geometry", 0, 0, 1, 1)
+        if outcome.startswith("overlap"):
+            trace.request("xdg_toplevel", 7, "set_max_size", -1, 0)
+            trace.sync()  # isolate the competing faults at commit
+        trace.request("wl_surface", 5, "commit")
+        if outcome in {"clipped", "overlap"}:
+            trace.error("xdg_surface", 6, 5)
+        else:
+            trace.sync()
+        add("geometry-" + outcome, verdict, "Clip positive window geometry against a 128x128 buffer.", trace)
+
+    trace = Trace()
+    trace.add("skipped", client=None, sent=False, command="req", reason="skip:unknown_name")
+    trace.add("skipped", client="c3", sent=False, command="bind", reason="skip:no_client")
+    trace.sync()
+    add("orphan-skips", "consistent", "Unsent operations cannot create additional connections.", trace)
+
     return controls
 
 
-def run(binary, fixture):
-    result = subprocess.run([str(binary), "--normalized", "-"], cwd=MODEL, input=fixture.jsonl(),
+def run(binary, fixture, *flags):
+    result = subprocess.run([str(binary), *flags, "--normalized", "-"], cwd=MODEL, input=fixture.jsonl(),
                             capture_output=True, text=True, check=False)
-    verdicts = [line.split("\t")[2] for line in result.stdout.splitlines()
-                if line.startswith("VERDICT\tc0\t")]
+    verdicts = [line.split("\t")[2] if line.startswith("VERDICT\tc0\t") else "unexpected client"
+                for line in result.stdout.splitlines() if line.startswith("VERDICT\t")]
     return result, verdicts
-
-
-def reference(controls, selected):
-    payload = "".join(
-        json.dumps({"name": name, "records": controls[name].records}, separators=(",", ":")) + "\n"
-        for name in selected
-    )
-    result = subprocess.run([str(LEAN), "jobs/lean-xdg/model", "lake", "env", "lean",
-                             "--run", str(REFERENCE)], cwd=MODEL, input=payload,
-                            capture_output=True, text=True, check=False)
-    if result.returncode != 0:
-        sys.stdout.write(result.stdout)
-        sys.stderr.write(result.stderr)
-        return {}
-    return {name: verdict for name, verdict in
-            (line.split("\t")[1:3] for line in result.stdout.splitlines()
-             if line.startswith("REFERENCE\t"))}
 
 
 def main():
@@ -297,21 +347,36 @@ def main():
         parser.error(f"replay executable does not exist: {binary}")
     failed = 0
     selected = args.fixtures or controls
-    slow = reference(controls, selected) if args.reference else {}
     for name in selected:
         fixture = controls[name]
         result, verdicts = run(binary, fixture)
         passed = result.returncode == 0 and verdicts == [fixture.verdict]
+        covered, observed = run(binary, fixture, "--coverage")
+        passed = passed and covered.returncode == 0 and observed == [fixture.verdict]
+        if fixture.verdict == "divergence":
+            # In the popup cases the *first* response after the last
+            # reposition is impossible. Elsewhere it is the final observation.
+            failed_at = fixture.records[-1]
+            if name.startswith("reposition-"):
+                last_request = max(r["op"] for r in fixture.records if r.get("name") == "reposition")
+                failed_at = fixture.records[last_request + 1]
+            expected = f"first-unexplained={failed_at['op']}:{failed_at['kind']}"
+            passed = passed and any(expected in line.split("\t") for line in covered.stdout.splitlines())
         reference_verdict = ""
         if args.reference:
-            reference_verdict = "\treference=" + slow.get(name, "no verdict")
-            passed = passed and slow.get(name) == fixture.verdict
+            # Use the native exhaustive enumerator, including the same stream
+            # partition as the bounded checker. lean.sh does not forward stdin.
+            slow, observed = run(binary, fixture, "--reference")
+            reference_verdict = "\treference=" + (','.join(observed) or "no verdict")
+            passed = passed and slow.returncode == 0 and observed == [fixture.verdict]
+            if slow.returncode:
+                sys.stderr.write(slow.stderr)
         print(f"{'PASS' if passed else 'FAIL'}\t{name}\texpected={fixture.verdict}\t"
               f"observed={','.join(verdicts) or 'no verdict'}{reference_verdict}")
         if not passed:
             failed += 1
-            sys.stdout.write(result.stdout)
-            sys.stderr.write(result.stderr)
+            sys.stdout.write(result.stdout + covered.stdout)
+            sys.stderr.write(result.stderr + covered.stderr)
     return 1 if failed else 0
 
 

@@ -54,7 +54,10 @@ private def decode (_ : XState) (m : Message) (_ : List Message) : Option Op :=
   | "xdg_positioner", "set_gravity" => some (.posGravity (a 0))
   | "xdg_positioner", "set_constraint_adjustment" => some (.posConstraints (a 0))
   | "xdg_surface", "ack_configure" => some (.ack (a 0))
-  | "xdg_surface", "set_window_geometry" => some (.geometry (i 2) (i 3))
+  | "xdg_surface", "set_window_geometry" => some (.geometry (i 0) (i 1) (i 2) (i 3))
+  | "xdg_toplevel", "set_min_size" => some (.limit .minimum (i 0) (i 1) false)
+  | "xdg_toplevel", "set_max_size" => some (.limit .maximum (i 0) (i 1) false)
+  | "xdg_toplevel", "resize" => some (.resize (a 0) (a 1) (a 2))
   | "xdg_popup", "reposition" => some (.reposition (a 0) (a 1))
   | _, _ => none
 
@@ -63,7 +66,22 @@ def protocol : Protocol Data Op where
   interfaces := ["xdg_wm_base", "xdg_positioner", "xdg_surface", "xdg_toplevel", "xdg_popup"]
   rules
   decode
-  decodeChoices := decodeGrabChoices
+  decodeChoices s m := Id.run do
+    if m.interface != "xdg_toplevel" then return decodeGrabChoices s m
+    let some (.limit side a b _) := decode s m [] | return []
+    let some (.top id) := resource s.world m.object | return []
+    let some x := base s.world id | return []
+    if !(x.hints.stage side (a, b)).pending.invalid then return []
+    return [.limit side a b false, .limit side a b true]
+  observeRequest w m := Id.run do
+    -- These successful constructors can change the bounds used by XDG.
+    -- They need not occur after get_xdg_surface.
+    let surface := match m.interface, m.name with
+      | "wl_subcompositor", "get_subsurface" => some (num (m.arg 2))
+      | "wp_viewporter", "get_viewport" => some (num (m.arg 1))
+      | _, _ => none
+    let some id := surface | return w
+    return {w with data := {w.data with compositeBounds := id :: w.data.compositeBounds}}
   observe w m :=
     match m.interface, m.name with
     | "xdg_surface", "configure" => observeWorld w (.configure m.object (num (m.arg 0)))

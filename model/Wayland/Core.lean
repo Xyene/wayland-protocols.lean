@@ -30,11 +30,13 @@ inductive BufferFormat where
   deriving BEq, DecidableEq, Repr
 
 inductive SurfaceProperty.Kind where
-  | bufferScale | alphaMultiplier | contentType | presentationHint | colorAlpha | colorCoefficients | chromaLocation
+  | bufferScale | bufferTransform | alphaMultiplier | contentType | presentationHint
+  | colorAlpha | colorCoefficients | chromaLocation
   deriving BEq, DecidableEq, Repr
 
 inductive SurfaceProperty where
   | bufferScale (value : Nat)
+  | bufferTransform (value : Nat)
   | alphaMultiplier (value : Nat)
   | contentType (value : Nat)
   | presentationHint (value : Nat)
@@ -45,6 +47,7 @@ inductive SurfaceProperty where
 
 def SurfaceProperty.kind : SurfaceProperty → SurfaceProperty.Kind
   | .bufferScale _ => .bufferScale
+  | .bufferTransform _ => .bufferTransform
   | .alphaMultiplier _ => .alphaMultiplier
   | .contentType _ => .contentType
   | .presentationHint _ => .presentationHint
@@ -79,6 +82,22 @@ def Surface.bufferScale (s : Surface) : Nat :=
   | some (.bufferScale scale) => scale
   | _ => 1
 
+def Surface.bufferTransform (s : Surface) : Nat :=
+  match s.property .bufferTransform with
+  | some (.bufferTransform transform) => transform
+  | _ => 0 -- “A newly created surface has its buffer transformation set to normal.”
+
+-- wayland.xml wl_surface.attach: “The new size of the surface is calculated based on the buffer
+-- size transformed by the inverse buffer_transform and the inverse buffer_scale.”
+-- set_buffer_transform: “if the transform value includes 90 or 270 degree rotation,
+-- the width of the buffer will become the surface height and the height of the buffer
+-- will become the surface width.” This is before viewporter and subsurface composition.
+def Surface.localExtent (s : Surface) (width height : Nat) : Option (Nat × Nat) := do
+  let scale := s.bufferScale
+  guard (scale > 0 && width % scale == 0 && height % scale == 0)
+  if [1, 3, 5, 7].contains s.bufferTransform then return (height / scale, width / scale)
+  return (width / scale, height / scale)
+
 def Surface.commit (s : Surface) : Surface :=
   {s with
     pendingBuffer := none
@@ -95,6 +114,17 @@ theorem commit_appliesLastProperty (s : Surface) (entry : SurfaceProperty) :
     (s.setPendingProperty entry).commit.property entry.kind = some entry := by
   cases entry <;> rfl
 
+theorem commit_lastTransform (s : Surface) (first last : Nat) :
+    ((s.setPendingProperty (.bufferTransform first)).setPendingProperty
+      (.bufferTransform last)).commit.bufferTransform = last := rfl
+
+theorem scaleAndRotate :
+    let s : Surface := {version := 6}
+    let scaled := s.setPendingProperty (.bufferScale 2)
+    (scaled.setPendingProperty (.bufferTransform 5)).commit.localExtent 128 64 = some (32, 64) := rfl
+
+#print axioms commit_lastTransform
+#print axioms scaleAndRotate
 #print axioms pendingProperty_preservesCurrent
 #print axioms commit_appliesLastProperty
 
@@ -470,6 +500,15 @@ private def pendingScale : Clause (World σ × Id × Surface × Nat) (Decision �
   effect := fun (w, id, surface, scale) =>
     .accept (w.put id (.surface (surface.setPendingProperty (.bufferScale scale))))
 
+private def pendingTransform : Clause (World σ × Id × Surface × Nat) (Decision σ) where
+  id := "wl_surface.set_buffer_transform.pending"
+  xml := surfaceAnchor "request/set_buffer_transform"
+    "wl_surface.set_buffer_transform changes the pending buffer transformation."
+  phase := .effect
+  guard := Guard.ofDecidable fun (_, _, _, transform) => transform ≤ 7
+  effect := fun (w, id, surface, transform) =>
+    .accept (w.put id (.surface (surface.setPendingProperty (.bufferTransform transform))))
+
 def invalidCommitSize : Clause (Id × Nat × (Nat × Nat)) (Decision σ) where
   id := "wl_surface.commit.invalid_size"
   xml := surfaceAnchor "request/attach"
@@ -530,8 +569,10 @@ def coreDecision (s : State σ) (id : Id) (obj : Object) (op : CoreOp) : Decisio
     if let some fault := resolveClauseFaults "wl_surface.set_buffer_scale.overlap" [invalidScale] .arguments (id, v) then
       return fault
     return Decision.ofClause pendingScale (w, id, wl, v.toNat)
-  | .surface _, .transform v =>
-    return (resolveClauseFaults "wl_surface.set_buffer_transform.overlap" [invalidTransform] .arguments (id, v)).getD (.accept w)
+  | .surface wl, .transform v =>
+    if let some fault := resolveClauseFaults "wl_surface.set_buffer_transform.overlap" [invalidTransform] .arguments (id, v) then
+      return fault
+    return Decision.ofClause pendingTransform (w, id, wl, v.toNat)
   | .surface wl, .offset _ _ =>
     -- <request name="offset" since="5">. Rendered offsets are projected out.
     return if wl.version < 5 then badMethod else .accept w

@@ -106,6 +106,14 @@ For a protocol-specific sweep, add `--match 'iface_one|iface_two'`, use `--targe
 
 Use `python3 -I replay-work/suite.py replay --all-recorded` for the milestone sweep. It reads both corpora from `runs/pilot` and visits `targeted/` recursively. For targeted inputs it tries the pilot archive first, then other cached directories in path order, and identifies missing, abnormal and stale traces in the output. Archived traces must agree with the program's logged operation headers. Matching headers provide only a partial check of input identity.
 
+`--batch-size 16` with `--coverage` amortizes native process startup. Each
+normalized file gets a fresh checker and connection map, in program order.
+The suite retries each file separately on failure or a framing mismatch.
+Coverage divergences include `first-unexplained=OP:TAG`: the observation
+that eliminated the last explanation, **not necessarily the offending
+request**. An unsent harness skip without a client incarnation stays in the
+normalized log but does not create a connection verdict.
+
 ### Recorded evidence
 
 The normalized trace identifies connection and proxy incarnations and carries wire IDs for diagnostics. `sent` and `skipped` distinguish executed and omitted commands. `argument_sources` links event-derived arguments to captured rows. `source_line` and `trace_row` locate positive evidence. If event history is incomplete or a reference or incarnation cannot be resolved, the decoder emits an opaque record. A known null argument remains distinct from an unresolved argument. Object IDs may be recycled after the relevant `delete_id` processing. The decoder estimates allocation from explicit roundtrips only while history supports that estimate and abandons contradicted estimates. It sees dispatched events and client-side retirement, so an event dispatched after a destroy may have been sent earlier. A confirmed `sync` bounds preceding request processing on that connection. It does not fix a deadline for deferred outputs such as the initial XDG configure.
@@ -117,6 +125,17 @@ The normalized trace identifies connection and proxy incarnations and carries wi
 `Schedule.Run` is the relation of hidden processing steps and `Schedule.scan_sound` and `scan_complete` connect it to bounded enumeration. `Conformance.ExplainsPrefix` quantifies over a semantic run and a related observed prefix. `witness_sound` proves the positive verdict and `divergence_sound` proves impossibility in this projection. These theorems depend on the versioned protocol transitions and the recorder contract. Triage each proposed compositor deviation against the applicable XML and recorded evidence. `--reference` invokes the slower complete-path enumeration for small fixtures. It shares the local hidden scheduling bounds. The fixture commands are in `replay-work/checker-fixtures/README.md`.
 
 Triage discrepancies with an input, operation index, log path, and the relevant XML file and line. Fix model bugs and rerun their controls. For protocol gaps show the smallest sequence that demonstrates the open choice. For sway or wlroots deviations give the exact violated sentence and observed response, with the completed roundtrips where the conclusion rests on silence. Count distinct findings separately from replay occurrences. After shared changes the integrator rebuilds, checks the affected protocols, and replays the full recorded corpus.
+
+For positive results, use `witness_supported` and `coverage_supported`.
+`SupportedRun` relates the actual segments and observations in lockstep.
+It cannot appeal to an opaque step, a hidden `Schedule.Run.unknown` step,
+or an arbitrary output allowed by an expansion problem. It bounds the
+hidden requests in each segment by 64 even when pruning elsewhere lost
+paths. `SupportedStep.barrier` requires a confirmed sync, drained queue
+and no terminal fault; `SupportedStep.error` checks all three fields of
+a fully attributed concrete fault. An open identity is *not* a concrete
+fault. For negative results `divergence_sound` still rules out the more
+permissive relation: a missing implementation is not grounds for rejection.
 
 ## Measure recorded coverage
 
@@ -137,11 +156,31 @@ object incarnation are all known. Partial error matches and named
 interpretation gaps have separate rows. A matching error with an open
 identity covers its mandatory clause with a weaker evidence label.
 `lastExplained_verdict` establishes verdict parity with ordinary replay.
+`lastExplained_run` proves that **each** retained path, even from an
+inconclusive trace, explains the prefix of its own length. On divergence,
+`firstUnexplained_sound` proves that adding just the observation at that
+index makes the prefix impossible. These statements concern normalized
+observations, not the decoder, printed row attribution or XML interpretation.
 
 ```sh
 python3 -I replay-work/suite.py replay --all-recorded --coverage > runs/coverage.tsv
 python3 -I replay-work/coverage-report.py runs/coverage.tsv > coverage.md
 ```
+
+The checked-in 5,021-program snapshot uses the **same archive** as the
+5,008-program phase-4 rollup plus 13 `targeted/xdg-size/` recordings.
+For that archive, pass `--runs runs/phase4/s6/rec-all` to `--all-recorded`;
+the pilot tree alone does not reproduce the rollup. Separately run
+`--targeted-only --targeted generated --runs runs/phase4/s6/rec-gen`.
+Both passes use `--coverage --batch-size 16` at width 128. For generated
+inputs with frontier loss retry at width 8192, except for the two
+`generated/data-device/` programs `wl_data_offer.finish.untimely` and
+`wl_data_offer.set_actions.ask_outside_source_mask` (width 32768).
+Also retry `generated/primary-selection/zwp_primary_selection_source_v1.cancelled.retire_contents`
+at 8192 to recover alternative coverage. Use `phase4-rollup.py`'s
+`update_rows` on the generated blocks to add evidence and replace only
+inconclusive verdicts. Append those blocks to the archived ones **once**;
+do not count the retries or the second XDG recordings as more inputs.
 
 The clause inventory reads the registered protocol models. When a rule
 constructs IDs from a finite family of interfaces or requests, include

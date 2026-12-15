@@ -1,6 +1,8 @@
 #!/usr/bin/python3
 """Run the job's corpus from its root. Capture artifacts under runs/ only."""
 import argparse
+import contextlib
+import itertools
 import os
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -24,6 +26,8 @@ def main():
                      help="visit only the programs under --targeted, recursively")
     cli.add_argument("--skipped", type=Path, default=Path("skipped.txt"))
     cli.add_argument("--jobs", type=int, default=3, help="maximum concurrent programs")
+    cli.add_argument("--batch-size", type=int, default=1,
+                     help="share native startup across N independent --coverage inputs")
     cli.add_argument("--replay-bin", type=Path, help="replay executable for this protocol")
     cli.add_argument("--all-recorded", action="store_true",
                      help="replay both corpora and recursively find targeted recordings")
@@ -35,6 +39,8 @@ def main():
     args = cli.parse_args()
     if args.coverage and args.mode != "replay":
         cli.error("--coverage requires replay")
+    if args.batch_size < 1 or (args.batch_size != 1 and not args.coverage):
+        cli.error("--batch-size requires --coverage and a positive integer")
     if args.width is not None and (args.width < 1 or args.mode != "replay"):
         cli.error("--width requires replay and a positive integer")
     if args.jobs < 1:
@@ -120,7 +126,7 @@ def main():
         from decode import RecordingMismatch, normalized, protocol_metadata
         protocol_metadata()
 
-    def replay(p):
+    def prepare(p):
         if str(p) in skipped:
             return p, None, "ABNORMAL"
         directory = args.runs / p.with_suffix("")
@@ -147,21 +153,43 @@ def main():
                     stale.append(f"{directory}: {exc}")
                     continue
                 return p, subprocess.CompletedProcess(cmd, 1, "", f"{directory}: {exc}\n"), None
-            # `docker exec` without -i drops stdin, so pass the trace as a file.
-            traces = model.parent / "runs" / ".traces"
-            traces.mkdir(parents=True, exist_ok=True)
-            with tempfile.NamedTemporaryFile("w", dir=traces, suffix=".trace") as stream:
-                stream.write(trace)
-                stream.flush()
-                return p, subprocess.run(cmd + ["--normalized", os.path.relpath(stream.name, model)],
-                                         check=False, capture_output=True, text=True), None
+            return p, trace, None
         if stale:
             return p, None, "STALE_RECORDING\t" + " | ".join(stale)
         return p, None, "ABNORMAL"
 
+    # `docker exec` without -i drops stdin. Keep traces in separate files,
+    # even in a batch; a failed batch cannot shift results between inputs.
+    traces = model.parent / "runs" / ".traces"
+    traces.mkdir(parents=True, exist_ok=True)
+
+    def replay(batch):
+        rows = [prepare(p) for p in batch]
+        with contextlib.ExitStack() as files:
+            paths = {}
+            for index, (_, trace, _) in enumerate(rows):
+                if isinstance(trace, str):
+                    stream = files.enter_context(tempfile.NamedTemporaryFile("w", dir=traces, suffix=".trace"))
+                    stream.write(trace)
+                    stream.flush()
+                    paths[index] = os.path.relpath(stream.name, model)
+            if len(paths) > 1:
+                report = subprocess.run(cmd + ["--batch-normalized", *paths.values()],
+                                        capture_output=True, text=True)
+                header, *blocks = report.stdout.split("BEGIN-TRACE\n")
+                if not report.returncode and not header and not report.stderr and len(blocks) == len(paths):
+                    for index, block in zip(paths, blocks):
+                        rows[index] = rows[index][0], subprocess.CompletedProcess(cmd, 0, block, ""), None
+                    return rows
+            for index, path in paths.items():
+                result = subprocess.run(cmd + ["--normalized", path], capture_output=True, text=True)
+                rows[index] = rows[index][0], result, None
+        return rows
+
     failures = 0
+    batches = (corpus[i:i + args.batch_size] for i in range(0, len(corpus), args.batch_size))
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        for p, result, status in pool.map(replay, corpus):
+        for p, result, status in itertools.chain.from_iterable(pool.map(replay, batches)):
             if result is None:
                 kind, separator, detail = status.partition("\t")
                 print(f"{kind}\t{p}{separator}{detail}", flush=True)

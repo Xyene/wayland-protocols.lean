@@ -1,0 +1,13 @@
+# Both axes independent: min width survives a commit; height max=0 is unset.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req t.set_min_size i:64 i:32
+req s.commit
+roundtrip c0
+req t.set_max_size i:32 i:0
+req s.commit
+roundtrip c0

@@ -52,7 +52,9 @@ private def render (cmd : Command) : Option String :=
   | .protocol (.posAnchor w h) => req "set_anchor_rect" s!" i:0 i:0 i:{w} i:{h}"
   | .protocol (.posAnchorValue value) => req "set_anchor" s!" u:{value}"
   | .protocol (.ack serial) => req "ack_configure" s!" u:{serial}"
-  | .protocol (.geometry w h) => req "set_window_geometry" s!" i:0 i:0 i:{w} i:{h}"
+  | .protocol (.geometry x y w h) => req "set_window_geometry" s!" i:{x} i:{y} i:{w} i:{h}"
+  | .protocol (.limit .minimum w h _) => req "set_min_size" s!" i:{w} i:{h}"
+  | .protocol (.limit .maximum w h _) => req "set_max_size" s!" i:{w} i:{h}"
   | .protocol (.grab seat serial false _) => req "grab" s!" {objectArg seat} u:{serial}"
   | .protocol (.reposition pos token) => req "reposition" s!" {objectArg pos} u:{token}"
   | _ => none
@@ -146,7 +148,7 @@ private def xdgSurfaceDomain (s : XState) : List Command := Id.run do
     return makeBase receiver surface :: buf
   let baseRequests := [makeBase anotherBase surface, core surface "wl_surface" (.attach true 0 0),
     destroy surface "wl_surface", destroy receiver "xdg_surface", destroy manager "xdg_wm_base",
-    request receiver "xdg_surface" (.ack 0), request receiver "xdg_surface" (.geometry 0 1)]
+    request receiver "xdg_surface" (.ack 0), request receiver "xdg_surface" (.geometry 0 0 0 1)]
   if present s top then return baseRequests ++ [makeTop anotherRole receiver, destroy top "xdg_toplevel"]
   if s.world.fresh top then return baseRequests ++ [makeTop top receiver]
   return baseRequests

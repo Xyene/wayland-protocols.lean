@@ -1,2 +1,0 @@
-EXTRA_ERROR	c0	op=29 saw xdg_popup:0 object=15 wire=15; last=op=29 xdg_popup.reposition object=15 wire=15
-SUMMARY	requests=22	event_sequences=2	errors=0

@@ -267,15 +267,44 @@ private def cover (p : Protocol σ α) (s : Session σ) (m : Message) :
      problem := schedule.problem.or (schedule.edges.findSome? (fun item => (output p item.2 m).problem))}
   else transport s m
 
-private theorem cover_sound (h : (moves, target) ∈ (cover p s m).edges) :
-    localStep p s m moves target := by
+-- Positive certificates cannot appeal to either of the open-world cases
+-- in localStep (Run.unknown or allows via a problem). The depth bound is
+-- per observation, not a bound on the length of the recorded connection.
+def SupportedStep (p : Protocol σ α) (s : Session σ) (m : Message)
+    (moves : List Move) (target : Session σ) : Prop :=
+  if scheduled p m then
+    ∃ internal mid last,
+      Schedule.Known (nextRequest p) (canDeliver m) s internal mid ∧
+      internal.length ≤ 64 ∧ (last, target) ∈ (output p mid m).edges ∧ moves = internal ++ [last]
+  else (moves, target) ∈ (transport s m).edges
+
+inductive SupportedRun (p : Protocol σ α) :
+    Session σ → List Segment → List Message → Session σ → Prop where
+  | empty : SupportedRun p s [] [] s
+  | step : SupportedStep p s m moves t → SupportedRun p t rest trace u →
+    SupportedRun p s (⟨m, moves⟩ :: rest) (m :: trace) u
+
+private theorem cover_supported (h : (moves, target) ∈ (cover p s m).edges) :
+    SupportedStep p s m moves target := by
   by_cases obs : scheduled p m = true
-  · simp only [cover, localStep, obs, ite_true, List.mem_flatMap, List.mem_map] at h ⊢
+  · simp only [cover, SupportedStep, obs, ite_true, List.mem_flatMap, List.mem_map] at h ⊢
     obtain ⟨⟨prefixMoves, mid⟩, sched, ⟨last, finish⟩, actual, eq⟩ := h
     cases eq
-    exact ⟨prefixMoves, mid, last, Schedule.scan_sound sched, .inl actual, rfl⟩
-  · simp only [cover, localStep, obs] at h ⊢
-    exact .inl h
+    obtain ⟨steps, bound⟩ := Schedule.scan_known sched
+    exact ⟨prefixMoves, mid, last, steps, bound, actual, rfl⟩
+  · simpa [cover, SupportedStep, obs] using h
+
+private theorem cover_sound (h : (moves, target) ∈ (cover p s m).edges) :
+    localStep p s m moves target := by
+  have positive := cover_supported h
+  unfold SupportedStep at positive
+  unfold localStep
+  split at positive <;> rename_i obs
+  · rw [ite_eq_left obs]
+    obtain ⟨internal, mid, last, steps, _, actual, eq⟩ := positive
+    exact ⟨internal, mid, last, steps.run, .inl actual, eq⟩
+  · rw [ite_eq_right obs]
+    exact .inl positive
 
 private theorem cover_complete (complete : (cover p s m).problem = none)
     (legal : localStep p s m moves target) : (moves, target) ∈ (cover p s m).edges := by
@@ -318,6 +347,77 @@ def machine (p : Protocol σ α) : Machine (Session σ) Segment Message where
 
 #print axioms cover_sound
 #print axioms cover_complete
+
+private theorem edges_supported (h : EdgeRun (machine p) s witness trace t) :
+    SupportedRun p s witness trace t := by
+  induction h with
+  | empty => exact .empty
+  | step edge _ ih =>
+    obtain ⟨⟨moves, reached⟩, member, eq⟩ := List.mem_map.mp edge
+    cases eq
+    exact .step (cover_supported member) ih
+
+theorem witness_supported (h : check (machine p) width trace = .consistent witness) :
+    ∃ t, SupportedRun p (machine p).initial witness trace t := by
+  obtain ⟨t, path⟩ := witness_edges h
+  exact ⟨t, edges_supported path⟩
+
+theorem coverage_supported (h : w ∈ (lastExplained (machine p) width trace).2) :
+    ∃ t, SupportedRun p (machine p).initial w (trace.take w.length) t := by
+  obtain ⟨t, path⟩ := lastExplained_edges h
+  exact ⟨t, edges_supported path⟩
+
+theorem SupportedStep.notOpaque (h : SupportedStep p s m moves t) : m.tag ≠ "opaque" := by
+  intro tag
+  simp [SupportedStep, scheduled, transport, tag] at h
+
+theorem SupportedStep.barrier (h : SupportedStep p s m moves t) (tag : m.tag = "sync") :
+    confirmed m = true ∧ t.queued = [] ∧ t.terminal = none ∧
+    ∃ internal, moves = internal ++ [.fence m.op] := by
+  cases ok : confirmed m with
+  | false => simp [SupportedStep, scheduled, transport, tag, ok] at h
+  | true =>
+    have obs : scheduled p m = true := by simp [scheduled, tag, ok]
+    rw [SupportedStep, ite_eq_left obs] at h
+    obtain ⟨internal, mid, last, steps, _, actual, eq⟩ := h
+    have drained := steps.allowed
+    simp [canDeliver, tag] at drained
+    cases err : mid.terminal with
+    | some => simp [output, tag, err] at actual
+    | none =>
+      simp [output, tag, err] at actual
+      obtain ⟨rfl, rfl⟩ := actual
+      exact ⟨rfl, drained, err, internal, eq⟩
+
+-- An open-identity mandatory error remains open. A fully attributed match
+-- to a *specific* rejection cannot substitute another resource or code.
+theorem SupportedStep.error (h : SupportedStep p s m moves t) (tag : m.tag = "error") :
+    t.errored = true ∧ ∃ internal expected,
+      moves = internal ++ [.error m.op (fullyAttributed m)] ∧ t.terminal = some expected ∧
+      ∀ fault, expected = some fault → fullyAttributed m = true →
+        m.object = fault.object ∧ m.interface = fault.interface ∧ num (field m.raw "code") = fault.code := by
+  have obs : scheduled p m = true := by simp [scheduled, tag]
+  rw [SupportedStep, ite_eq_left obs] at h
+  obtain ⟨internal, mid, last, _, _, actual, eq⟩ := h
+  cases term : mid.terminal with
+  | none => simp [output, tag, term] at actual; split at actual <;> simp at actual
+  | some expected =>
+    simp [output, tag, term] at actual
+    split at actual <;> rename_i matched
+    · simp only [List.mem_singleton, Prod.mk.injEq] at actual
+      obtain ⟨rfl, rfl⟩ := actual
+      refine ⟨rfl, internal, expected, eq, rfl, ?_⟩
+      rintro fault rfl full
+      simp [fullyAttributed] at full
+      simp [optFault, full.1.1, full.1.2, full.2] at matched
+      exact ⟨matched.1.2.1.1, matched.1.2.1.2, matched.1.2.2⟩
+    · simp at actual
+
+#print axioms witness_supported
+#print axioms coverage_supported
+#print axioms SupportedStep.notOpaque
+#print axioms SupportedStep.barrier
+#print axioms SupportedStep.error
 
 private def coverageRows (segments : List Segment) : List (String × String × Nat × Nat) := Id.run do
   let mut accepted : List (String × Nat) := []
@@ -363,6 +463,10 @@ def replay (p : Protocol σ α) (lines : String) (maxWidth : Nat := 128)
   for m in records do
     let client := str (field m.raw "client")
     if client.isEmpty && m.tag == "environment" then continue
+    -- The harness also skips operations without a resolvable proxy/client.
+    -- Keep them in normalized evidence, not as a fictitious connection 0.
+    -- Never drop an opaque record (it may be the only trace of loss).
+    if m.tag == "skipped" && (client.isEmpty || !incarnations.contains client) then continue
     if m.tag == "connect" then
       incarnations := incarnations.insert client m.op
     let incarnation := (nullable (field m.raw "connection")).getD ((incarnations.get? client).getD 0)
@@ -379,7 +483,13 @@ def replay (p : Protocol σ α) (lines : String) (maxWidth : Nat := 128)
       let rendered := (Json.arr (moves.toArray.map (Json.str ∘ reprStr))).compress
       IO.println s!"VERDICT\t{client}\tconsistent\tconnection={incarnation}\twitness={rendered}"
     | .divergence =>
-      IO.println s!"VERDICT\t{client}\tdivergence\tconnection={incarnation}"
+      -- The observation eliminating the last explanation need not be the
+      -- offending request: e.g. it may be a sync many operations later.
+      let boundary := (do
+        let longest ← paths.head?
+        let failed ← observations[longest.length]?
+        some s!"\tfirst-unexplained={failed.op}:{failed.tag}").getD ""
+      IO.println s!"VERDICT\t{client}\tdivergence\tconnection={incarnation}{boundary}"
     | .inconclusive reason =>
       IO.println s!"VERDICT\t{client}\tinconclusive\tconnection={incarnation}\t{reason}"
     if reportCoverage then

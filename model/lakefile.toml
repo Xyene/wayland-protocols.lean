@@ -42,6 +42,7 @@ globs = [
   "Wayland.Proto.TextInput",
   "Wayland.Proto.TextInputInvariants",
   "Wayland.Proto.TextInputReplay",
+  "Wayland.Proto.XdgSize",
   "Wayland.Proto.XdgShell",
   "Wayland.Proto.XdgShellInvariants",
   "Wayland.Proto.XdgShellOverlap",
