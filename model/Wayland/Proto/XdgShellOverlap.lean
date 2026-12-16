@@ -88,7 +88,7 @@ theorem constructionControl : ∃ next events, step ready (getPopup 13 8) = .ok 
 existing role is the requested role, so a role mismatch does not contribute. -/
 theorem getPopupOverlapReachable :
     ∃ s : XState, Reachable s ∧
-      resource s.world 9 = some (.pos {}) ∧
+      resource s.world 9 = some (.pos {version := 5}) ∧
       s.world.roleOf 10 = some 12 ∧
       s.roles 10 = some "xdg_popup" ∧
       s.world.fresh 13 = true ∧

@@ -35,6 +35,7 @@ globs = [
   "Wayland.Proto.SessionLockReplay",
   "Wayland.Proto.Subsurface",
   "Wayland.Proto.SubsurfaceInvariants",
+  "Wayland.Proto.RegionInvariants",
   "Wayland.Proto.SubsurfaceReplay",
   "Wayland.Proto.TabletV2",
   "Wayland.Proto.TabletV2Invariants",

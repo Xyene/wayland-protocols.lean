@@ -9,6 +9,7 @@ import Wayland.Proto.SessionLockReplay
 import Wayland.Proto.DecorationReplay
 import Wayland.Proto.XdgShellInvariants
 import Wayland.Proto.SubsurfaceInvariants
+import Wayland.Proto.RegionInvariants
 import Wayland.Composition
 import Wayland.Proto.OutputPowerReplay
 import Wayland.Proto.GammaControlReplay

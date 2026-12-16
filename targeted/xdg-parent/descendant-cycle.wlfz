@@ -1,0 +1,33 @@
+# Reject a mapped descendant as a parent.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:65536:66 i:65536
+req pool.create_buffer new:b i:0 i:128 i:128 i:512 u:1
+req comp.create_surface new:s1
+req wm.get_xdg_surface new:x1 o:s1
+req x1.get_toplevel new:t1
+req s1.commit
+roundtrip c0
+roundtrip c0
+req x1.ack_configure u:$ev!:x1.configure.0
+req s1.attach o:b i:0 i:0
+req s1.commit
+roundtrip c0
+roundtrip c0
+req comp.create_surface new:s2
+req wm.get_xdg_surface new:x2 o:s2
+req x2.get_toplevel new:t2
+req s2.commit
+roundtrip c0
+roundtrip c0
+req x2.ack_configure u:$ev!:x2.configure.0
+req s2.attach o:b i:0 i:0
+req s2.commit
+roundtrip c0
+roundtrip c0
+req t2.set_parent o:t1
+roundtrip c0
+req t1.set_parent o:t2
+roundtrip c0

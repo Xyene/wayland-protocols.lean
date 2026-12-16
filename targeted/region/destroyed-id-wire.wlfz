@@ -1,0 +1,9 @@
+# Core invalid_object control: send add against the retired wire ID.
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_region new:r
+roundtrip c0
+req r.destroy
+roundtrip c0
+rawreq c0#4 1 i:0 i:0 i:10 i:10
+roundtrip c0

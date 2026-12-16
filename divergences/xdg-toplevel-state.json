@@ -1,0 +1,44 @@
+[
+  {
+    "key": "xdg-shell/fullscreen-noop-missing-configure",
+    "class": "deviation",
+    "component": "sway",
+    "title": "A same-mode fullscreen request does not schedule a configure",
+    "severity": "low",
+    "area": ["xdg-shell"],
+    "programs": [
+      "targeted/xdg-state/set-already-fullscreen.wlfz",
+      "targeted/xdg-state/unset-already-windowed.wlfz"
+    ],
+    "observed": "No configure after the same-mode request (op 41 or 28), through the final sync in each of two runs. Actual mode changes do configure.",
+    "expected": "Schedule a configure even when policy leaves fullscreen mode unchanged.",
+    "xml": "After requesting that the surface should be fullscreened, the compositor will respond by emitting a configure event. / After requesting that the surface should be unfullscreened, the compositor will respond by emitting a configure event.",
+    "xml_ref": "xdg-shell.xml (xdg_toplevel.set_fullscreen and xdg_toplevel.unset_fullscreen)"
+  },
+  {
+    "key": "xdg-shell/unsupported-maximize-configure",
+    "class": "deviation",
+    "component": "sway",
+    "title": "The unsupported maximize request schedules a configure",
+    "severity": "low",
+    "area": ["xdg-shell"],
+    "programs": ["targeted/xdg-state/maximize-capabilities.wlfz"],
+    "observed": "The maximize request at op 28 produces a configure pair at op 29 in both runs. Sway advertises only fullscreen; the idle control emits no such configure.",
+    "expected": "Ignore the unsupported request.",
+    "xml": "The compositor will ignore requests it doesn't support.",
+    "xml_ref": "xdg-shell.xml (xdg_toplevel.wm_capabilities)"
+  },
+  {
+    "key": "xdg-shell/unsupported-menu-not-constructed",
+    "class": "deviation",
+    "component": "wlroots",
+    "title": "The unsupported window menu request faults before acknowledgement",
+    "severity": "low",
+    "area": ["xdg-shell"],
+    "programs": ["targeted/xdg-state/window-menu-before-ack.wlfz"],
+    "observed": "A menu request with an observed press serial at op 53 raises xdg_surface:1 at op 54 in both runs. The otherwise equivalent acknowledgement control continues through sync.",
+    "expected": "Ignore the unsupported request.",
+    "xml": "The compositor will ignore requests it doesn't support.",
+    "xml_ref": "xdg-shell.xml (xdg_toplevel.wm_capabilities)"
+  }
+]

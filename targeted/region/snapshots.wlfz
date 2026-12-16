@@ -1,0 +1,23 @@
+# Copy both kinds, mutate the source, destroy it, then publish the copies.
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_surface new:s
+req comp.create_region new:r
+req r.add i:-20 i:-10 i:100 i:100
+req r.subtract i:10 i:10 i:20 i:20
+req s.set_input_region o:r
+req s.set_opaque_region o:r
+req r.add i:10 i:10 i:20 i:20
+req r.destroy
+roundtrip c0
+req s.commit
+roundtrip c0
+req comp.create_region new:empty
+req s.set_input_region o:empty
+req s.commit
+req empty.destroy
+roundtrip c0
+req s.set_input_region o:null
+req s.set_opaque_region o:null
+req s.commit
+roundtrip c0

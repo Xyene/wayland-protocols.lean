@@ -50,6 +50,7 @@ structure Protocol (σ α : Type) where
   gapErrorInterfaces : GapReason → List String := fun _ => []
   coverage : Message → Option String := fun _ => none
   cancelOn : Message → Event → Bool := fun _ _ => false
+  cancelAfterRequest : State σ → Message → State σ → Event → Bool := fun _ _ _ _ => false
 
 -- Surface overrides are routed by a declared shared-core predicate. All
 -- other receivers are routed by interface, including registry binds.
@@ -158,6 +159,9 @@ def Protocol.product (a : Protocol σ α) (b : Protocol τ β) :
   gapErrorInterfaces reason := a.gapErrorInterfaces reason ++ b.gapErrorInterfaces reason
   coverage msg := (a.coverage msg).or (b.coverage msg)
   cancelOn msg event := a.cancelOn msg event || b.cancelOn msg event
+  cancelAfterRequest before msg after event :=
+    a.cancelAfterRequest (before.withData before.world.data.1) msg (after.withData after.world.data.1) event ||
+    b.cancelAfterRequest (before.withData before.world.data.2) msg (after.withData after.world.data.2) event
 
 def globalObject (m : Message) : Object :=
   match m.interface with
@@ -184,7 +188,7 @@ def observeCoreEvent (w : World σ) (m : Message) : World σ :=
   else w
 
 def Protocol.tracked (p : Protocol σ α) (iface : String) : Bool :=
-  ["wl_compositor", "wl_surface", "wl_seat"].contains iface || p.interfaces.contains iface
+  ["wl_compositor", "wl_surface", "wl_seat", "wl_region"].contains iface || p.interfaces.contains iface
 
 def roleProducer (iface name : String) (args : Array Json) : Option CoreOp := do
   let role ← match iface, name with
@@ -206,6 +210,12 @@ def toCoreOp (m : Message) : Option CoreOp :=
   match m.interface, m.name with
   | "wl_display", "get_registry" => (o 0).map CoreOp.getRegistry
   | "wl_compositor", "create_surface" => some (.createSurface (a 0))
+  | "wl_compositor", "create_region" => (o 0).map CoreOp.createRegion
+  | "wl_region", "add" | "wl_region", "subtract" =>
+    some (.editRegion ⟨⟨i 0, i 1, i 2, i 3⟩, m.name == "add"⟩)
+  | "wl_region", "destroy" => some .destroy
+  | "wl_surface", "set_input_region" => some (.setInputRegion (o 0))
+  | "wl_surface", "set_opaque_region" => some (.setOpaqueRegion (o 0))
   | "wl_surface", "attach" => some (.attach (o 0).isSome (i 1) (i 2))
   | "wl_surface", "commit" => some .commit
   | "wl_surface", "offset" => some (.offset (i 0) (i 1))

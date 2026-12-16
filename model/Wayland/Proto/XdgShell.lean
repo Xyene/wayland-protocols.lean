@@ -66,6 +66,7 @@ structure Xdg where
   initialCommit : Bool := false
   offered : List Serial := [] -- oldest first, not sorted by numeric value
   acked : Bool := false
+  configuredOnce : Bool := false
   hints : Size.Hints := {}
   -- Only a fresh setter triggers the effective-geometry check. We do not
   -- model rendering or re-clamp an applied rectangle on buffer changes.
@@ -77,8 +78,11 @@ inductive Anchor where
   deriving Repr, BEq
 
 structure Positioner where
+  version : Nat := 0
   size : Bool := false
   anchor : Anchor := .zero
+  parentConfigure : Option Serial := none
+  offset : Int × Int := (0, 0)
   deriving Repr
 
 structure Popup where
@@ -89,6 +93,7 @@ structure Popup where
   grabSeat : Option Id := none -- retained after dismissal for the child-grab rule
   dismissed : Bool := false
   everMapped : Bool := false
+  placement : Positioner := {}
   deriving Repr
 
 inductive Resource where
@@ -110,6 +115,10 @@ structure Data where
   resources : List (Id × Resource) := []
   stacks : Id → GrabStack := fun _ => ⟨[], trivial⟩
   clock : Nat := 0
+  topParents : List (Id × Id) := []
+  -- Trace annotations, keyed by role incarnation. Nonempty bytes give no
+  -- member identities; absence means we have not seen an advertisement.
+  topCapabilities : List (Id × Bool) := [] -- true = known empty
   -- Conservative even after teardown: child state can be synchronized and
   -- viewport changes can wait for a commit. Keys are surface incarnations.
   compositeBounds : List Id := []
@@ -166,6 +175,10 @@ private def markPopupCommitted (w : XWorld) (role : Id) : XWorld :=
   | some link => w.putPopup role {link with initialCommitted := true}
   | none => w
 
+inductive WindowMode where
+  | maximize | unmaximize | fullscreen (output : Option Id) | unfullscreen
+  deriving Repr
+
 inductive Op where
   | positioner (newId : Id)
   | getXdg (newId surface : Id)
@@ -173,6 +186,10 @@ inductive Op where
   | getPopup (newId : Id) (parent : Option Id) (positioner : Id)
   | posSize (w h : Int) | posAnchor (w h : Int)
   | posAnchorValue (value : Nat) | posGravity (value : Nat) | posConstraints (value : Nat)
+  | posParentConfigure (serial : Serial) | posOffset (x y : Int)
+  | setParent (parent : Option Id)
+  | windowMode (request : WindowMode) (supported : Bool)
+  | minimize | showWindowMenu (seat : Id) (serial : Serial) (x y : Int)
   | ack (serial : Serial) | geometry (x y w h : Int)
   | limit (side : Size.Side) (w h : Int) (early : Bool)
   | resize (seat : Id) (serial : Serial) (edges : Nat)
@@ -272,12 +289,38 @@ def positionerRectClause : Clause (Id × Int × Int) XDecision where
   guard := Guard.ofDecidable (fun c => c.2.1 < 0 ∨ c.2.2 < 0)
   effect c := posErr c.1
 
-private def createPositioner : Clause (XWorld × Id) XDecision where
+private def createPositioner : Clause (XWorld × Id × Nat) XDecision where
   id := "xdg_wm_base.create_positioner.create"
   xml := xdgAnchor "xdg_wm_base" "request/create_positioner" "Create a positioner object."
   phase := .effect
-  guard := Guard.ofBool fun (w, id) => w.fresh id
-  effect := fun (w, id) => .accept (putResource w id (.pos {}))
+  guard := Guard.ofBool fun (w, id, _) => w.fresh id
+  effect := fun (w, id, version) => .accept (putResource w id (.pos {version}))
+
+def positionerParentConfigure : Clause (XWorld × Id × Positioner × Serial) XDecision where
+  id := "xdg_positioner.set_parent_configure.store_serial"
+  xml := xdgAnchor "xdg_positioner" "request/set_parent_configure"
+    "Set the serial of an xdg_surface.configure event this positioner will be used in response to."
+  phase := .effect
+  guard := Guard.ofDecidable fun (_, _, p, _) => 3 ≤ p.version
+  effect := fun (w, id, p, serial) =>
+    .accept (putResource w id (.pos {p with parentConfigure := some serial}))
+
+private def positionerParentConfigureVersion : Clause Positioner XDecision where
+  id := "xdg_positioner.set_parent_configure.version"
+  xml := xdgAnchor "xdg_positioner" "request/set_parent_configure" "since=\"3\""
+  phase := .receiver
+  guard := Guard.ofDecidable fun p => p.version < 3
+  -- wayland.xml, wl_display.error.invalid_method: “method doesn't exist on the
+  -- specified interface or malformed request”.
+  effect _ := badMethod
+
+private def positionerOffset : Clause (XWorld × Id × Positioner × Int × Int) XDecision where
+  id := "xdg_positioner.set_offset.store_offset"
+  xml := xdgAnchor "xdg_positioner" "request/set_offset"
+    "Specify the surface position offset relative to the position of the anchor on the anchor rectangle and the anchor on the surface."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, id, p, x, y) => .accept (putResource w id (.pos {p with offset := (x, y)}))
 
 private def positionerFault (wm : Id) (p : Positioner) : Option XDecision :=
   -- “a non-zero size set by set_size, and a non-zero anchor rectangle set by
@@ -309,11 +352,171 @@ private def unknownPositionerConstraints : Clause Nat XDecision where
   phase := .arguments
   guard := Guard.ofDecidable (· > 63)
   effect _ := gap .unknownConstraintBits
+-- Follow at most one edge per stored association. The extra step also
+-- checks the last node, including a self-parent request in an empty graph.
+def onParentPath (parents : List (Id × Id)) (child : Id) : Nat → Id → Bool
+  | 0, _ => false
+  | fuel + 1, p => p == child || (parents.lookup p).any (onParentPath parents child fuel)
+
+def invalidToplevelParent : Clause (XWorld × Id × Id) XDecision where
+  id := "xdg_toplevel.set_parent.invalid_parent"
+  xml := xdgAnchor "xdg_toplevel" "request/set_parent"
+    "The parent toplevel must not be one of the child toplevel's descendants, and the parent must be different from the child toplevel, otherwise the invalid_parent protocol error is raised."
+  phase := .state
+  guard := Guard.ofBool fun (w, id, parent) =>
+    onParentPath w.data.topParents id (w.data.topParents.length + 1) parent
+  effect := fun (_, id, _) => err id "xdg_toplevel" xdg_toplevel.Enum_error.invalid_parent.value
+
+def setToplevelParent (w : XWorld) (id : Id) (parent : Option Id) : XWorld :=
+  let rest := w.data.topParents.filter (·.1 != id)
+  w.withData {w.data with topParents := parent.elim rest (fun p => (id, p) :: rest)}
+
+private def assignToplevelParent : Clause (XWorld × Id × Id) XDecision where
+  id := "xdg_toplevel.set_parent.mapped_parent"
+  xml := xdgAnchor "xdg_toplevel" "request/set_parent" "Only mapped surfaces can have child surfaces."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, id, parent) => .accept (setToplevelParent w id (some parent))
+
+private def clearToplevelParent : Clause (XWorld × Id × Bool) XDecision where
+  id := "xdg_toplevel.set_parent.clear"
+  xml := xdgAnchor "xdg_toplevel" "request/set_parent"
+    "Setting a null parent for a child surface unsets its parent."
+  phase := .effect
+  guard := Guard.ofBool fun (_, _, explicit) => explicit
+  effect := fun (w, id, _) => .accept (setToplevelParent w id none)
+
+private def unmappedToplevelParent : Clause (XWorld × Id × Bool) XDecision where
+  id := "xdg_toplevel.set_parent.unmapped_parent"
+  xml := xdgAnchor "xdg_toplevel" "request/set_parent"
+    "Setting a parent which is not mapped is equivalent to setting a null parent."
+  phase := .effect
+  guard := Guard.ofBool fun (_, _, mapped) => !mapped
+  effect := fun (w, id, _) => .accept (setToplevelParent w id none)
+
+private def unmappedSelfParent : Clause Id XDecision where
+  id := "xdg_toplevel.set_parent.unmapped_self"
+  xml := xdgAnchor "xdg_toplevel" "request/set_parent"
+    "Setting a parent which is not mapped is equivalent to setting a null parent."
+  phase := .state
+  guard := Guard.ofBool fun _ => true
+  effect _ := .gap {name := "xdgShell.unmappedSelfParent"}
+
+def spliceToplevelParent (parents : List (Id × Id)) (id : Id) : List (Id × Id) :=
+  parents.filterMap fun (child, parent) =>
+    if child == id then none
+    else if parent == id then (parents.lookup id).map (child, ·)
+    else some (child, parent)
+
+private def reparentOnUnmap : Clause (XWorld × Id) XWorld where
+  id := "xdg_toplevel.unmap.reparent_children"
+  xml := xdgAnchor "xdg_toplevel" "request/set_parent"
+    "If a surface becomes unmapped, its children's parent is set to the parent of the now-unmapped surface. If the now-unmapped surface has no parent, its children's parent is unset."
+  phase := .effect
+  guard := Guard.ofBool fun (w, id) => w.data.topParents.any (fun (child, parent) => child == id || parent == id)
+  effect := fun (w, id) => w.withData {w.data with topParents := spliceToplevelParent w.data.topParents id}
+
+abbrev ModeContext := XWorld × Id × Id × Bool
+
+def windowModeReply (role baseId : Id) : Event :=
+  {(configure role baseId "xdg_toplevel") with
+    description := "xdg_toplevel window-state configure"}
+
+private def replyToMode : ModeContext → XDecision := fun (w, role, baseId, initialCommit) =>
+  -- Before the initial commit, the setup configure is the first sequence
+  -- that can reflect the request. Do not predict an additional sequence.
+  .accept w (if initialCommit then [windowModeReply role baseId] else [])
+
+def maximizeReply : Clause ModeContext XDecision where
+  id := "xdg_toplevel.set_maximized.configure"
+  xml := xdgAnchor "xdg_toplevel" "request/set_maximized"
+    "After requesting that the surface should be maximized, the compositor will respond by emitting a configure event."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := replyToMode
+
+def unmaximizeReply : Clause ModeContext XDecision where
+  id := "xdg_toplevel.unset_maximized.configure"
+  xml := xdgAnchor "xdg_toplevel" "request/unset_maximized"
+    "After requesting that the surface should be unmaximized, the compositor will respond by emitting a configure event."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := replyToMode
+
+def fullscreenReply : Clause ModeContext XDecision where
+  id := "xdg_toplevel.set_fullscreen.configure"
+  xml := xdgAnchor "xdg_toplevel" "request/set_fullscreen"
+    "After requesting that the surface should be fullscreened, the compositor will respond by emitting a configure event."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := replyToMode
+
+def unfullscreenReply : Clause ModeContext XDecision where
+  id := "xdg_toplevel.unset_fullscreen.configure"
+  xml := xdgAnchor "xdg_toplevel" "request/unset_fullscreen"
+    "After requesting that the surface should be unfullscreened, the compositor will respond by emitting a configure event."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := replyToMode
+
+def modeReply : WindowMode → Clause ModeContext XDecision
+  | .maximize => maximizeReply
+  | .unmaximize => unmaximizeReply
+  | .fullscreen _ => fullscreenReply
+  | .unfullscreen => unfullscreenReply
+
+private def unsupportedMode : Clause XWorld XDecision where
+  id := "xdg_toplevel.wm_capabilities.ignore_unsupported"
+  xml := xdgAnchor "xdg_toplevel" "event/wm_capabilities" "The compositor will ignore requests it doesn't support."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect w := .accept w
+
+private def minimizeHint : Clause XWorld XDecision where
+  id := "xdg_toplevel.set_minimized.hint"
+  xml := xdgAnchor "xdg_toplevel" "request/set_minimized"
+    "Request that the compositor minimize your surface. There is no way to know if the surface is currently minimized, nor is there any way to unset minimization on this surface."
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect w := .accept w
+
+def menuInput : Clause (XState × Id × Serial) XDecision where
+  id := "xdg_toplevel.show_window_menu.user_action"
+  xml := xdgAnchor "xdg_toplevel" "request/show_window_menu"
+    "This request must be used in response to some sort of user action like a button press, key press, or touch down event."
+  phase := .state
+  guard := Guard.ofBool fun (s, key, serial) => s.input.sawPress key serial
+  effect := fun (s, _, _) => .accept s.world
+
+private def menuInputUnobserved : Clause XWorld XDecision where
+  id := "xdg_toplevel.show_window_menu.unobserved_action"
+  xml := xdgAnchor "xdg_toplevel" "request/show_window_menu"
+    "This request must be used in response to some sort of user action like a button press, key press, or touch down event."
+  phase := .state
+  guard := Guard.ofBool fun _ => true
+  effect _ := .gap {name := "xdgShell.windowMenuInput"}
+
+def nonnegativeConfigure : Clause (Int × Int) Unit where
+  id := "xdg_toplevel.configure.nonnegative_dimensions"
+  xml := xdgAnchor "xdg_toplevel" "event/configure" "The width and height must be greater than or equal to zero."
+  phase := .arguments
+  guard := Guard.ofDecidable fun (width, height) => 0 ≤ width ∧ 0 ≤ height
+  effect _ := ()
+
+def firstConfigureCapabilities : Clause (XWorld × Id) Unit where
+  id := "xdg_toplevel.wm_capabilities.before_first_configure"
+  xml := xdgAnchor "xdg_toplevel" "event/wm_capabilities"
+    "Compositors must send this event once before the first xdg_surface.configure event."
+  phase := .state
+  guard := Guard.ofBool fun (w, role) => (w.data.topCapabilities.lookup role).isSome
+  effect _ := ()
+
 private def resetBase (x : Xdg) : Xdg :=
   {x with initialCommit := false, offered := [], acked := false, hints := {}, geometry := none}
 
 private def finishRole (w : XWorld) (id xId : Id) (x : Xdg) : XWorld :=
-  let w := putResource (killResource w id) xId (.xdg (resetBase x))
+  let w := putResource (killResource w id) xId
+    (.xdg {resetBase x with configuredOnce := false})
   match w.surface x.surface with
   | some s => w.put x.surface (.surface {s with mapped := false, roleObject := none})
   | none => w
@@ -418,7 +621,10 @@ private def commitRole (w : XWorld) (id baseId : Id) (s : Surface) (x : Xdg) : X
   -- “the client must perform the initial commit again before attaching a buffer”.
   if s.mapped && !buffer then
     if activeChild w role then return gap .parentEnds
+    let (w, clauses) := if obj.iface == "xdg_toplevel" && reparentOnUnmap.test (w, role) then
+      (reparentOnUnmap.effect (w, role), [reparentOnUnmap.id]) else (w, [])
     return .accept (putResource (w.put id (.surface {next with mapped := false})) baseId (.xdg (resetBase x)))
+      [] none clauses
   let context := (updated, id, baseId, next, x, role, obj.iface)
   if firstCommit.test context then return Decision.ofClause firstCommit context
   -- “(3) the client has committed a buffer to the surface”. Pixels omitted.
@@ -601,8 +807,8 @@ private def decideAttach (s : XState) (id baseId : Id) (obj : Object) (wl : Surf
 private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XDecision := Id.run do
   let w := s.world
   match obj, op with
-  | .wm _, .protocol (.positioner n) =>
-    return if createPositioner.test (w, n) then Decision.ofClause createPositioner (w, n) else badObject
+  | .wm version, .protocol (.positioner n) =>
+    return if createPositioner.test (w, n, version) then Decision.ofClause createPositioner (w, n, version) else badObject
   | .wm version, .protocol (.getXdg n surface) =>
     let some wl := w.surface surface | return badObject
     let context := (s, id, surface)
@@ -639,8 +845,10 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
       | some (.popup up) => node := .child n up.node
       | _ => return gap .rolelessParent
     let linked := w.putPopup n {surface := x.surface, usesNullParent := parent.isNone}
+    -- xdg_positioner description: “At the time of the request, the compositor
+    -- makes a copy of the rules specified by the xdg_positioner.”
     return Decision.ofClause startPopup (linked, x, n,
-      {xdg := id, node, version := x.version, order := w.data.clock})
+      {xdg := id, node, version := x.version, order := w.data.clock, placement := p})
   | .pos p, .protocol (.posSize a b) =>
     if positionerSizeClause.test (id, a, b) then
       return Decision.ofClause positionerSizeClause (id, a, b)
@@ -658,6 +866,11 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     return if invalidPositionerGravity.test context then Decision.ofClause invalidPositionerGravity context else .accept w
   | .pos _, .protocol (.posConstraints value) =>
     return if unknownPositionerConstraints.test value then Decision.ofClause unknownPositionerConstraints value else .accept w
+  | .pos p, .protocol (.posParentConfigure serial) =>
+    if positionerParentConfigureVersion.test p then return Decision.ofClause positionerParentConfigureVersion p
+    return Decision.ofClause positionerParentConfigure (w, id, p, serial)
+  | .pos p, .protocol (.posOffset x y) =>
+    return Decision.ofClause positionerOffset (w, id, p, x, y)
   | .xdg x, .protocol (.ack serial) =>
     -- “A role must be assigned before any other requests are made to the xdg_surface object.”
     if (w.roleOf x.surface).isNone then return xErr id .not_constructed
@@ -672,6 +885,34 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     let context := (id, a, b)
     if invalidGeometry.test context then return Decision.ofClause invalidGeometry context
     return Decision.ofClause pendingGeometry (w, id, x, ⟨left, top, a, b⟩)
+  | .top _, .protocol (.setParent none) =>
+    return Decision.ofClause clearToplevelParent (w, id, true)
+  | .top _, .protocol (.setParent (some parent)) =>
+    let some (.top baseId) := resource w parent | return badObject
+    let some x := base w baseId | return badObject
+    let some surf := w.surface x.surface | return badObject
+    let context := (w, id, parent)
+    if invalidToplevelParent.test context then
+      if !surf.mapped then return Decision.ofClause unmappedSelfParent id
+      return Decision.ofClause invalidToplevelParent context
+    if !surf.mapped then return Decision.ofClause unmappedToplevelParent (w, id, false)
+    return Decision.ofClause assignToplevelParent context
+  | .top baseId, .protocol (.windowMode mode supported) =>
+    let some x := base w baseId | return badObject
+    if let .fullscreen (some output) := mode then
+      if !(w.get output).any (·.iface == "wl_output") then return badObject
+    if w.data.topCapabilities.lookup id == some true then return Decision.ofClause unsupportedMode w
+    -- A size-only capabilities observation does not prove that the ignored
+    -- request was unsupported. Do not report clause coverage for that choice.
+    if !supported then return .accept w
+    return Decision.ofClause (modeReply mode) (w, id, baseId, x.initialCommit)
+  | .top _, .protocol .minimize =>
+    return Decision.ofClause minimizeHint w
+  | .top _, .protocol (.showWindowMenu seat serial _ _) =>
+    let some key := w.seatKey seat | return badObject
+    let ctx := (s, key, serial)
+    return if menuInput.test ctx then Decision.ofClause menuInput ctx
+      else Decision.ofClause menuInputUnobserved w
   | .top baseId, .protocol (.limit side a b early) =>
     let some x := base w baseId | return badObject
     let context := (x.hints, side, (a, b))
@@ -710,7 +951,8 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     if !(w.surface x.surface).any (·.mapped) then return gap .repositionUnmapped
     if let some fault := positionerFault x.wm positioner then return fault
     -- “a xdg_popup.repositioned followed by xdg_popup.configure and xdg_surface.configure”.
-    return .accept w [repositioned id p.xdg token]
+    -- “The rules for the new popup position are taken from the passed xdg_positioner.”
+    return .accept (putResource w id (.popup {p with placement := positioner})) [repositioned id p.xdg token]
   | .xdg x, .core .destroy =>
     -- “only be destroyed after its role object has been destroyed”.
     let context := (id, (w.roleOf x.surface).isSome)
@@ -728,6 +970,9 @@ private def decide (s : XState) (id : Id) (obj : Resource) (op : Action Op) : XD
     -- “This request destroys the role surface and unmaps the surface”. Child fate is unstated.
     if activeChild w id then return gap .parentEnds
     let some x := base w baseId | return badObject
+    if reparentOnUnmap.test (w, id) then
+      return .accept (finishRole (reparentOnUnmap.effect (w, id)) id baseId x)
+        [] none [reparentOnUnmap.id]
     return .accept (finishRole w id baseId x)
   | .popup p, .core .destroy =>
     let some x := base w p.xdg | return badObject
@@ -770,6 +1015,7 @@ def step := Wayland.step rules
 
 inductive Seen where
   | configure (xdg : Id) (serial : Serial)
+  | capabilities (role : Id) (empty : Bool)
   | popupDone (popup : Id)
 
 -- Server-chosen serials are supplied by the configure event. The request
@@ -777,8 +1023,11 @@ inductive Seen where
 def observeWorld (w : XWorld) : Seen → XWorld
   | .configure id serial =>
     match base w id with
-    | some x => putResource w id (.xdg {x with offered := x.offered ++ [serial]})
+    | some x => putResource w id (.xdg {x with offered := x.offered ++ [serial], configuredOnce := true})
     | none => w
+  | .capabilities role empty =>
+    w.withData {w.data with topCapabilities :=
+      (role, empty) :: w.data.topCapabilities.filter (·.1 != role)}
   | .popupDone id =>
     -- “When the popup is dismissed, a popup_done event will be sent out, and
     -- at the same time the surface will be unmapped.” Keeps the protocol object alive.

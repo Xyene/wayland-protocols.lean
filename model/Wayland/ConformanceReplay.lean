@@ -85,9 +85,7 @@ private def isDestructor (m : Message) : Bool :=
 private def inertRequest (m : Message) : Bool :=
   match m.interface, m.name with
   | "wl_surface", "damage" | "wl_surface", "damage_buffer"
-  | "wl_surface", "set_opaque_region" | "wl_surface", "set_input_region"
-  | "wl_surface", "frame" | "wl_compositor", "create_region"
-  | "wl_region", "add" | "wl_region", "subtract" | "wl_region", "destroy"
+  | "wl_surface", "frame"
   | "wl_shm", "create_pool" | "wl_shm_pool", "create_buffer"
   | "wl_shm_pool", "destroy" | "wl_shm_pool", "resize" | "wl_buffer", "destroy"
   | "xdg_wm_base", "pong" | "xdg_toplevel", "set_title" | "xdg_toplevel", "set_app_id" => true
@@ -143,7 +141,9 @@ private def processOne (p : Protocol σ α) (s : Session σ) (m : Message) :
     | .ok next events =>
       let (state, observedClauses) := finishRequestTagged p s.state m action next
       let source := ⟨m.op, label m⟩
-      let pending := if isDestructor m then s.pending.filter (!concerns m.object ·.event) else s.pending
+      let pending := s.pending.filter fun d =>
+        !(isDestructor m && concerns m.object d.event) &&
+          !p.cancelAfterRequest s.state m state d.event
       let variants := events.foldl (fun prev event =>
         prev.flatMap (fun (history, past) =>
           (successors source past event).map fun (dropped, added) => (history ++ dropped, added)))
@@ -239,7 +239,7 @@ private def projectedOutput (p : Protocol σ α) (m : Message) : Bool :=
   | "wl_registry", "global" => !p.registryGlobals.contains (str (m.arg 1))
   | "xdg_wm_base", "ping"
   | "wl_surface", "preferred_buffer_scale" | "wl_surface", "preferred_buffer_transform"
-  | "xdg_toplevel", "wm_capabilities" | "xdg_toplevel", "configure_bounds" => true
+  | "xdg_toplevel", "configure_bounds" | "xdg_toplevel", "wm_capabilities" => true
   | _, _ => false
 
 private def confirmed (m : Message) : Bool :=
@@ -279,7 +279,8 @@ private def output (p : Protocol σ α) (s : Session σ) (m : Message) :
         ⟨[], some (partialAt m s!"error outside modeled interfaces: {m.interface}")⟩
       else {edges := []}
 
-private def transport (s : Session σ) (m : Message) : Expansion (List Move) (Session σ) :=
+private def transport (p : Protocol σ α) (s : Session σ) (m : Message) :
+    Expansion (List Move) (Session σ) :=
   match m.tag with
   | "opaque" => ⟨[], some (partialAt m (str (field m.raw "reason")))⟩
   | "bind" | "request" | "unprojected" =>
@@ -291,7 +292,16 @@ private def transport (s : Session σ) (m : Message) : Expansion (List Move) (Se
     let state := {s.state with world := observeConnect s.state.world m}
     {edges := [([.inert m.op], {s with state})]}
   | "disconnect" | "skipped" => {edges := [([.inert m.op], s)]}
-  | "event" => {edges := [([.inert m.op], s)]}
+  | "event" =>
+    -- Capabilities provide ordered delivery evidence, not an extra cut in
+    -- request processing. The normalized event already identifies the role
+    -- incarnation. XDG checks it when that incarnation's base configures:
+    -- “Compositors must send this event once before the first
+    -- xdg_surface.configure event.” No response debt is paid here.
+    if m.interface == "xdg_toplevel" && m.name == "wm_capabilities" && p.tracked m.interface then
+      let state := {s.state with world := p.observe s.state.world m}
+      {edges := [([.inert m.op], {s with state})]}
+    else {edges := [([.inert m.op], s)]}
   | "sync" => ⟨[], some (partialAt m "roundtrip processing unconfirmed")⟩
   | kind => ⟨[], some (partialAt m s!"unsupported record kind {kind}")⟩
 
@@ -306,7 +316,7 @@ private def localStep (p : Protocol σ α) (s : Session σ) (m : Observation)
     ∃ internal mid last,
       Schedule.Run (nextRequest p m) (canDeliver m) s internal mid ∧
       allows (output p mid m) last target ∧ moves = internal ++ [last]
-  else allows (transport s m) moves target
+  else allows (transport p s m) moves target
 
 private def cover (p : Protocol σ α) (s : Session σ) (m : Observation) :
     Expansion (List Move) (Session σ) :=
@@ -315,7 +325,7 @@ private def cover (p : Protocol σ α) (s : Session σ) (m : Observation) :
     {edges := schedule.edges.flatMap fun (internal, server) =>
        (output p server m).edges.map fun (last, target) => (internal ++ [last], target)
      problem := schedule.problem.or (schedule.edges.findSome? (fun item => (output p item.2 m).problem))}
-  else transport s m
+  else transport p s m
 
 -- Positive certificates cannot appeal to either of the open-world cases
 -- in localStep (Run.unknown or allows via a problem). The depth bound is
@@ -326,7 +336,7 @@ def SupportedStep (p : Protocol σ α) (s : Session σ) (m : Observation)
     ∃ internal mid last,
       Schedule.Known (nextRequest p m) (canDeliver m) s internal mid ∧
       internal.length ≤ 64 ∧ (last, target) ∈ (output p mid m).edges ∧ moves = internal ++ [last]
-  else (moves, target) ∈ (transport s m).edges
+  else (moves, target) ∈ (transport p s m).edges
 
 inductive SupportedRun (p : Protocol σ α) :
     Session σ → List Segment → List Observation → Session σ → Prop where

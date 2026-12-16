@@ -11,6 +11,81 @@ inductive Reachable : XState → Prop where
   | request : Reachable s → step s r = .ok next events → Reachable next
   | event : Reachable s → Reachable (observe s ev)
 
+theorem selfParentRejectedOnMappedBranch (w : XWorld) (id : Id) :
+    invalidToplevelParent.test (w, id, id) = true := by
+  simp [invalidToplevelParent, Clause.test, Guard.ofBool, onParentPath]
+
+theorem spliceDropsDepartingToplevel (parents : List (Id × Id)) (id : Id)
+    (noSelf : parents.lookup id ≠ some id) (h : (child, parent) ∈ spliceToplevelParent parents id) :
+    child ≠ id ∧ parent ≠ id := by
+  obtain ⟨⟨c, p⟩, _, fromEdge⟩ := List.mem_filterMap.mp h
+  simp only at fromEdge
+  by_cases hc : c = id
+  · simp [hc] at fromEdge
+  · by_cases hp : p = id
+    · cases next : parents.lookup id with
+      | none => simp [hc, hp, next] at fromEdge
+      | some nextId =>
+        simp [hc, hp, next] at fromEdge
+        obtain ⟨rfl, rfl⟩ := fromEdge
+        exact ⟨hc, fun eq => noSelf (eq ▸ next)⟩
+    · simp [hc, hp] at fromEdge
+      obtain ⟨rfl, rfl⟩ := fromEdge
+      exact ⟨hc, hp⟩
+
+theorem clearingParentRemovesEdge (w : XWorld) (id : Id) :
+    (setToplevelParent w id none).data.topParents.lookup id = none := by
+  change (w.data.topParents.filter (·.1 != id)).lookup id = none
+  generalize w.data.topParents = edges
+  induction edges with
+  | nil => rfl
+  | cons head tail ih =>
+    obtain ⟨child, parent⟩ := head
+    by_cases eq : child = id
+    · simp [eq, ih]
+    · have notSame : (id == child) = false := beq_eq_false_iff_ne.mpr (Ne.symm eq)
+      simp [List.lookup, eq, notSame, ih]
+
+theorem parentConfigureStoresHint (w : XWorld) (id : Id) (p : Positioner)
+    (serial : Serial) (h : positionerParentConfigure.effect (w, id, p, serial) = .accept next es g cs) :
+    resource next id = some (.pos {p with parentConfigure := some serial}) ∧ es = [] := by
+  cases h
+  simp [positionerParentConfigure, resource, putResource]
+
+#print axioms selfParentRejectedOnMappedBranch
+#print axioms spliceDropsDepartingToplevel
+#print axioms clearingParentRemovesEdge
+#print axioms parentConfigureStoresHint
+
+theorem modeReplyEndsAtBase (w : XWorld) (role baseId : Id) (mode : WindowMode) :
+    ∃ event, (modeReply mode).effect (w, role, baseId, true) = .accept w [event] ∧
+      event.messages = [⟨role, "xdg_toplevel", "configure", []⟩,
+        ⟨baseId, "xdg_surface", "configure", []⟩] ∧ event.coalesce = none := by
+  cases mode <;> exact ⟨_, rfl, rfl, rfl⟩
+
+theorem modeSetupHasNoExtraReply (w : XWorld) (role baseId : Id) (mode : WindowMode) :
+    (modeReply mode).effect (w, role, baseId, false) = .accept w := by
+  cases mode <;> rfl
+
+theorem acceptedMenuActionHasSeatPress (s : XState) (seat : Id) (serial : Serial)
+    (h : menuInput.test (s, seat, serial) = true) :
+    ∃ press ∈ s.input.presses, press.seat = seat ∧ press.serial = serial := by
+  change s.input.sawPress seat serial = true at h
+  obtain ⟨press, hm, hfields⟩ := List.any_eq_true.mp h
+  exact ⟨press, hm, (beq_iff_eq.mp (Bool.and_eq_true_iff.mp hfields).1),
+    (beq_iff_eq.mp (Bool.and_eq_true_iff.mp hfields).2)⟩
+
+theorem capabilityAnnotationLeavesResources (w : XWorld) (role : Id) (empty : Bool) :
+    (observeWorld w (.capabilities role empty)).data.topCapabilities.lookup role = some empty ∧
+    (observeWorld w (.capabilities role empty)).data.resources = w.data.resources ∧
+    (observeWorld w (.capabilities role empty)).live = w.live := by
+  simp [observeWorld, World.withData]
+
+#print axioms modeReplyEndsAtBase
+#print axioms modeSetupHasNoExtraReply
+#print axioms acceptedMenuActionHasSeatPress
+#print axioms capabilityAnnotationLeavesResources
+
 abbrev Edge (parent child : Node) := ParentEdge child parent
 
 inductive Ancestor : Node → Node → Prop where

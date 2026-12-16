@@ -302,3 +302,29 @@ when a popup is reinitialized.
 
 `set_anchor` takes an anchor enum and `set_constraint_adjustment` takes a bitmask. Neither description specifies the response to an undefined value. The recording for `00868` reports `xdg_positioner.invalid_input` for anchor 42 on c0 and mask 999 on c2. The same archive provides the explicit `set_gravity` invalid-input control on c1. The checker keeps the first two as inconclusive and predicts the error the XML names for gravity.
 [Program](../programs-all/00868.wlfz) · [Recording](../runs/pilot/programs-all/00868/repro.log) · [Positioner XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L205)
+
+## Toplevel parents and placement hints
+
+`xdg_toplevel.set_parent` says both “Setting a parent which is not mapped
+is equivalent to setting a null parent” and “the parent must be different
+from the child toplevel, otherwise the invalid_parent protocol error is
+raised.” The model does not order the two clauses for an unmapped self
+parent. The `unmapped-self` probe records `xdg_toplevel:1` twice; the
+XML does not say whether to test the supplied parent or the effective
+null parent in this overlap. The mapped self and mapped descendant probes
+exclude the overlap. A descendant can only have ancestors reached through
+mapped targets; an unmapped caller can still name a mapped parent.
+[XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L663) ·
+[Probes](../targeted/xdg-parent/) ·
+[Run A](../runs/c4/parent-a/targeted/xdg-parent/unmapped-self/repro.log) ·
+[Run B](../runs/c4/parent-b/targeted/xdg-parent/unmapped-self/repro.log)
+
+`xdg_positioner.set_parent_configure` says the compositor “may use this
+information together with set_parent_size” and names no error for a
+foreign, stale or invented serial. The stored hint does not acknowledge
+or consume any configure. The parent is not even specified until the
+positioner is used. The checker does not infer geometry or an error from
+the hint, or enforce visual stacking based on the toplevel parent graph.
+The version-2 control deliberately uses a raw opcode; it tests the wire
+method gate, not configure-serial validity.
+[XML](../../../protocols/wayland-protocols/stable/xdg-shell/xdg-shell.xml#L397)

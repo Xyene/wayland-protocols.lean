@@ -1,0 +1,48 @@
+# Acknowledge the transition, then request fullscreen again without further changes.
+connect c0
+bind c0 comp wl_compositor 6
+bind c0 wm xdg_wm_base 5
+bind c0 out wl_output 4
+bind c0 shm wl_shm 1
+req shm.create_pool new:pool h:shm:4194304:66 i:4194304
+req pool.create_buffer new:b i:0 i:1024 i:1024 i:4096 u:1
+req comp.create_surface new:s
+req wm.get_xdg_surface new:x o:s
+req x.get_toplevel new:t
+req s.commit
+roundtrip c0
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.attach o:b i:0 i:0
+req s.commit
+roundtrip c0
+wait 100
+roundtrip c0
+wait 100
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.commit
+roundtrip c0
+wait 100
+roundtrip c0
+wait 100
+roundtrip c0
+req t.set_fullscreen o:null
+roundtrip c0
+wait 100
+roundtrip c0
+wait 100
+roundtrip c0
+req x.ack_configure u:$ev!:x.configure.0
+req s.commit
+roundtrip c0
+wait 100
+roundtrip c0
+wait 100
+roundtrip c0
+req t.set_fullscreen o:null
+roundtrip c0
+wait 100
+roundtrip c0
+wait 100
+roundtrip c0

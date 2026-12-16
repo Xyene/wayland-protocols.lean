@@ -29,12 +29,35 @@ inductive BufferFormat where
   | singlePixelRgba
   deriving BEq, DecidableEq, Repr
 
+structure RegionRect where
+  x : Int
+  y : Int
+  width : Int
+  height : Int
+  deriving Repr
+
+def RegionRect.contains (r : RegionRect) (x y : Int) : Bool :=
+  r.x <= x && x < r.x + r.width && r.y <= y && y < r.y + r.height
+
+structure RegionEdit where
+  rectangle : RegionRect
+  add : Bool
+  deriving Repr
+
+abbrev Region := List RegionEdit -- newest rectangle first
+
+def regionContains (edits : Region) (x y : Int) : Bool :=
+  ((edits.find? (fun edit => edit.rectangle.contains x y)).map (·.add)).getD false
+
 inductive SurfaceProperty.Kind where
+  | inputRegion | opaqueRegion
   | bufferScale | bufferTransform | alphaMultiplier | contentType | presentationHint
   | colorAlpha | colorCoefficients | chromaLocation
   deriving BEq, DecidableEq, Repr
 
 inductive SurfaceProperty where
+  | inputRegion (value : Option Region) -- none is infinite, some [] is empty
+  | opaqueRegion (value : Region)
   | bufferScale (value : Nat)
   | bufferTransform (value : Nat)
   | alphaMultiplier (value : Nat)
@@ -46,6 +69,8 @@ inductive SurfaceProperty where
   deriving Repr
 
 def SurfaceProperty.kind : SurfaceProperty → SurfaceProperty.Kind
+  | .inputRegion _ => .inputRegion
+  | .opaqueRegion _ => .opaqueRegion
   | .bufferScale _ => .bufferScale
   | .bufferTransform _ => .bufferTransform
   | .alphaMultiplier _ => .alphaMultiplier
@@ -76,6 +101,17 @@ def Surface.setPendingProperty (s : Surface) (property : SurfaceProperty) : Surf
 
 def Surface.property (s : Surface) (kind : SurfaceProperty.Kind) : Option SurfaceProperty :=
   s.properties.find? (·.kind == kind)
+
+-- These are surface-local shapes before clipping to the surface extent.
+def Surface.inputRegion (s : Surface) : Option Region :=
+  match s.property .inputRegion with
+  | some (.inputRegion region) => region
+  | _ => none
+
+def Surface.opaqueRegion (s : Surface) : Region :=
+  match s.property .opaqueRegion with
+  | some (.opaqueRegion region) => region
+  | _ => []
 
 def Surface.bufferScale (s : Surface) : Nat :=
   match s.property .bufferScale with
@@ -151,6 +187,7 @@ structure World (σ : Type) where
   bufferFormats : List (Id × BufferFormat) := []
   outputGlobals : List (Id × Nat) := []
   removedOutputs : List Id := []
+  regions : List (Id × Region) := []
 
 def World.get (w : World σ) (id : Id) : Option Object := w.live.lookup id
 
@@ -165,7 +202,13 @@ def World.kill (w : World σ) (id : Id) : World σ :=
     live := w.live.filter (fun entry => entry.1 != id)
     dead := id :: w.dead
     popups := w.popups.filter (·.1 != id)
-    selections := fun key => (w.selections key).filter (· != id)}
+    selections := fun key => (w.selections key).filter (· != id)
+    regions := w.regions.filter (·.1 != id)}
+
+def World.region (w : World σ) (id : Id) : Option Region := w.regions.lookup id
+
+def World.putRegion (w : World σ) (id : Id) (value : Region) : World σ :=
+  {w with regions := (id, value) :: w.regions.filter (·.1 != id)}
 
 def World.fresh (w : World σ) (id : Id) : Bool :=
   id != 0 && !(w.get id).isSome && !w.dead.contains id
@@ -347,6 +390,8 @@ inductive CoreOp where
   | bind (obj : Object) (version : Nat)
   | getRegistry (newId : Id)
   | createSurface (newId : Id)
+  | createRegion (newId : Id) | editRegion (edit : RegionEdit)
+  | setInputRegion (region : Option Id) | setOpaqueRegion (region : Option Id)
   | attach (nonNull : Bool) (x y : Int) | commit
   | offset (x y : Int)
   | scale (value : Int) | transform (value : Int)
@@ -550,6 +595,57 @@ def createRegistry : Clause (World σ × Id) (Decision σ) where
   guard := Guard.ofBool fun (w, registry) => w.fresh registry
   effect := fun (w, registry) => .accept (w.put registry (.foreign "wl_registry"))
 
+def createRegionClause : Clause (World σ × Id) (Decision σ) where
+  id := "wl_compositor.create_region.create"
+  xml := ⟨"wayland/wayland.xml", "wl_compositor", "request/create_region",
+    "Ask the compositor to create a new region."⟩
+  phase := .effect
+  guard := Guard.ofBool fun (w, id) => w.fresh id
+  effect := fun (w, id) => .accept ((w.put id (.foreign "wl_region")).putRegion id [])
+
+private def regionEditFits (e : RegionEdit) : Bool := 0 ≤ e.rectangle.width && 0 ≤ e.rectangle.height
+
+def addRegionClause : Clause (World σ × Id × Region × RegionEdit) (Decision σ) where
+  id := "wl_region.add.union"
+  xml := ⟨"wayland/wayland.xml", "wl_region", "request/add", "Add the specified rectangle to the region."⟩
+  phase := .effect
+  guard := Guard.ofBool fun (_, _, _, edit) => edit.add && regionEditFits edit
+  effect := fun (w, id, region, edit) => .accept (w.putRegion id (edit :: region))
+
+def subtractRegionClause : Clause (World σ × Id × Region × RegionEdit) (Decision σ) where
+  id := "wl_region.subtract.difference"
+  xml := ⟨"wayland/wayland.xml", "wl_region", "request/subtract", "Subtract the specified rectangle from the region."⟩
+  phase := .effect
+  guard := Guard.ofBool fun (_, _, _, edit) => !edit.add && regionEditFits edit
+  effect := fun (w, id, region, edit) => .accept (w.putRegion id (edit :: region))
+
+def destroyRegionClause : Clause (World σ × Id) (Decision σ) where
+  id := "wl_region.destroy.invalidate_id"
+  xml := ⟨"wayland/wayland.xml", "wl_region", "request/destroy", "Destroy the region.  This will invalidate the object ID."⟩
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, id) => .accept (w.kill id)
+
+def stageInputRegion : Clause (World σ × Id × Surface × Option Region) (Decision σ) where
+  id := "wl_surface.set_input_region.copy_pending"
+  xml := ⟨"wayland/wayland.xml", "wl_surface", "request/set_input_region",
+    "Setting the pending input region has copy semantics, and the wl_region object can be destroyed immediately. A NULL wl_region causes the input region to be set to infinite."⟩
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, id, surface, region) => .accept (w.put id (.surface (surface.setPendingProperty (.inputRegion region))))
+
+def stageOpaqueRegion : Clause (World σ × Id × Surface × Option Region) (Decision σ) where
+  id := "wl_surface.set_opaque_region.copy_pending"
+  xml := ⟨"wayland/wayland.xml", "wl_surface", "request/set_opaque_region",
+    "Setting the pending opaque region has copy semantics, and the wl_region object can be destroyed immediately. A NULL wl_region causes the pending opaque region to be set to empty."⟩
+  phase := .effect
+  guard := Guard.ofBool fun _ => true
+  effect := fun (w, id, surface, region) => .accept (w.put id (.surface (surface.setPendingProperty (.opaqueRegion (region.getD [])))))
+
+private def regionArgument (w : World σ) : Option Id → Option (Option Region)
+  | none => some none
+  | some id => (w.region id).map some
+
 def coreDecision (s : State σ) (id : Id) (obj : Object) (op : CoreOp) : Decision σ := Id.run do
   let w := s.world
   match obj, op with
@@ -558,6 +654,23 @@ def coreDecision (s : State σ) (id : Id) (obj : Object) (op : CoreOp) : Decisio
   | .compositor v, .createSurface n =>
     -- “create a new surface”
     return if w.fresh n then .accept (w.put n (.surface {version := v})) else badObject
+  | .compositor _, .createRegion n =>
+    return if createRegionClause.test (w, n) then Decision.ofClause createRegionClause (w, n) else badObject
+  | .foreign "wl_region", .editRegion edit =>
+    let some old := w.region id | return badObject
+    let ctx := (w, id, old, edit)
+    if addRegionClause.test ctx then return Decision.ofClause addRegionClause ctx
+    if subtractRegionClause.test ctx then return Decision.ofClause subtractRegionClause ctx
+    -- add/subtract specify a “rectangle width” and “rectangle height” but
+    -- do not specify a disposition for negative extents.
+    return .gap {name := "wl_region.negativeExtent"}
+  | .foreign "wl_region", .destroy => return Decision.ofClause destroyRegionClause (w, id)
+  | .surface wl, .setInputRegion region =>
+    let some copy := regionArgument w region | return badObject
+    return Decision.ofClause stageInputRegion (w, id, wl, copy)
+  | .surface wl, .setOpaqueRegion region =>
+    let some copy := regionArgument w region | return badObject
+    return Decision.ofClause stageOpaqueRegion (w, id, wl, copy)
   | .surface wl, .attach b x y =>
     if let some fault := attachError id wl x y then return fault
     -- “wl_surface.attach assigns the given wl_buffer as the pending wl_buffer”

@@ -60,7 +60,8 @@ class Trace:
         self.request("xdg_surface", 6, "get_toplevel", 7)
         self.request("wl_surface", 5, "commit")
 
-    def configure_toplevel(self):
+    def configure_toplevel(self, capabilities="array[4]"):
+        self.event("xdg_toplevel", 7, "wm_capabilities", capabilities)
         self.event("xdg_toplevel", 7, "configure", 0, 0, "array[0]")
         configured = self.event("xdg_surface", 6, "configure", 20)
         self.sync()
@@ -142,6 +143,76 @@ def fixtures():
 
     def add(name, verdict, description, trace):
         controls[name] = Fixture(verdict, description, trace.records)
+
+    trace = Trace()
+    trace.xdg_toplevel()
+    trace.event("xdg_toplevel", 7, "configure", 0, 0, "array[0]")
+    trace.event("xdg_surface", 6, "configure", 20)
+    add("xdg-initial-capabilities-missing", "divergence",
+        "A v5 toplevel must send capabilities before the first base configure.", trace)
+
+    trace = Trace()
+    trace.xdg_toplevel()
+    trace.event("xdg_toplevel", 7, "wm_capabilities", "array[0]")
+    trace.event("xdg_toplevel", 7, "configure", -1, 0, "array[0]")
+    add("xdg-negative-configure-dimensions", "divergence", "Zero is legal, negative is not.", trace)
+
+    trace = Trace()
+    trace.xdg_toplevel()
+    trace.configure_toplevel(capabilities="array[0]")
+    trace.request("xdg_toplevel", 7, "set_fullscreen", None)
+    trace.sync()
+    add("xdg-empty-capabilities", "consistent", "A known empty advertisement permits ignoring fullscreen.", trace)
+
+    trace = Trace()
+    trace.xdg_toplevel()
+    trace.map_toplevel()
+    trace.request("wl_compositor", 3, "create_surface", 11)
+    trace.request("xdg_wm_base", 4, "get_xdg_surface", 12, 11)
+    trace.request("xdg_surface", 12, "get_toplevel", 13)
+    trace.request("xdg_toplevel", 13, "set_parent", 7)
+    trace.sync()
+    trace.request("wl_surface", 11, "commit")
+    trace.event("xdg_toplevel", 13, "wm_capabilities", "array[0]")
+    trace.event("xdg_toplevel", 13, "configure", 0, 0, "array[0]")
+    trace.event("xdg_surface", 12, "configure", 21)
+    trace.sync()
+    trace.bind("wl_seat", 14, 8, seat=53, **{"global": 53})
+    trace.event("wl_seat", 14, "capabilities", 2, seat=53, version=8)
+    trace.sync()
+    trace.request("wl_seat", 14, "get_keyboard", 15, seat=53, version=8)
+    trace.event("wl_keyboard", 15, "repeat_info", 25, 600, seat=53, version=8)
+    trace.event("wl_keyboard", 15, "enter", 30, 5, "array[0]", seat=53, version=8)
+    key = trace.event("wl_keyboard", 15, "key", 31, 0, 30, 1, seat=53, version=8)
+    trace.sync()
+    trace.request("xdg_toplevel", 13, "show_window_menu", 14, key["args"][0], 0, 0,
+                  argument_sources=[None, trace.event_source(key), None, None])
+    trace.error("xdg_surface", 12, 1)
+    add("xdg-menu-fatal-before-ack", "divergence",
+        "The unsupported menu request carries a visible user action and cannot fault for a missing ack.", trace)
+
+    trace = Trace()
+    trace.bind("xdg_wm_base", 4, 2)
+    trace.request("xdg_wm_base", 4, "create_positioner", 5)
+    trace.request("xdg_positioner", 5, "set_parent_configure", 42)
+    trace.error("wl_display", 1, 1)
+    add("xdg-parent-configure-v2", "consistent", "The v3 opcode on v2 gets a wire-method error.", trace)
+
+    trace = Trace()
+    trace.bind("wl_compositor", 3, 6)
+    trace.request("wl_compositor", 3, "create_region", 4)
+    trace.request("wl_region", 4, "destroy")
+    trace.sync()
+    trace.request("wl_region", 4, "add", 0, 0, 1, 1)
+    trace.error("wl_display", 1, 0)
+    add("region-retired-object", "consistent", "A destroyed region cannot receive a typed request.", trace)
+
+    trace = Trace()
+    trace.bind("wl_compositor", 3, 6)
+    trace.request("wl_compositor", 3, "create_region", 4)
+    trace.request("wl_region", 4, "subtract", 0, 0, -1, 1)
+    trace.sync()
+    add("region-negative-extent", "inconclusive", "Negative extents have no specified region disposition.", trace)
 
     def mapped_popup():
         trace = Trace()

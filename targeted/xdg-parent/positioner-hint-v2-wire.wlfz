@@ -1,0 +1,7 @@
+# Opcode 9 is unavailable on a version 2 positioner; headless wire control.
+connect c0
+bind c0 wm xdg_wm_base 2
+req wm.create_positioner new:p
+roundtrip c0
+rawreq p 9 u:42
+roundtrip c0

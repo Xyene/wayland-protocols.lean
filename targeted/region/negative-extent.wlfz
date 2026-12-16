@@ -1,0 +1,7 @@
+# The XML does not say what to do with negative extents.
+connect c0
+bind c0 comp wl_compositor 6
+req comp.create_region new:r
+roundtrip c0
+req r.subtract i:0 i:0 i:-3 i:7
+roundtrip c0

@@ -20,15 +20,14 @@ private def decode (_ : ConstraintState) (m : Message) (_ : List Message) : Opti
     some (.setHint (integer (m.arg 0), integer (m.arg 1)))
   | _, _ => none
 
--- These core requests currently project out region geometry. Capture the
--- revision copied into a constraint so edits or destruction of the region
--- proxy do not retroactively change pending or committed constraint state.
+-- Derive the constraint's revision from the accepted core region edit.
+-- A pending or committed constraint keeps the revision it already copied.
 private def observeRequest (w : ConstraintWorld) (m : Message) : ConstraintWorld :=
   match m.interface, m.name with
   | "wl_compositor", "create_region" =>
     (nullable (m.arg 0)).elim w (fun id => w.withData (w.data.noteRegion id (some 0)))
   | "wl_region", "add" | "wl_region", "subtract" =>
-    let revision := (w.data.regionRevision m.object).map (· + 1)
+    let revision := (w.region m.object).map List.length
     w.withData (w.data.noteRegion m.object revision)
   | "wl_region", "destroy" =>
     w.withData (w.data.noteRegion m.object none)

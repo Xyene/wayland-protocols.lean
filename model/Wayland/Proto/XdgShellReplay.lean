@@ -53,13 +53,34 @@ private def decode (_ : XState) (m : Message) (_ : List Message) : Option Op :=
   | "xdg_positioner", "set_anchor" => some (.posAnchorValue (a 0))
   | "xdg_positioner", "set_gravity" => some (.posGravity (a 0))
   | "xdg_positioner", "set_constraint_adjustment" => some (.posConstraints (a 0))
+  | "xdg_positioner", "set_parent_configure" => some (.posParentConfigure (a 0))
+  | "xdg_positioner", "set_offset" => some (.posOffset (i 0) (i 1))
   | "xdg_surface", "ack_configure" => some (.ack (a 0))
   | "xdg_surface", "set_window_geometry" => some (.geometry (i 0) (i 1) (i 2) (i 3))
   | "xdg_toplevel", "set_min_size" => some (.limit .minimum (i 0) (i 1) false)
   | "xdg_toplevel", "set_max_size" => some (.limit .maximum (i 0) (i 1) false)
   | "xdg_toplevel", "resize" => some (.resize (a 0) (a 1) (a 2))
+  | "xdg_toplevel", "set_parent" => some (.setParent (o 0))
+  | "xdg_toplevel", "set_maximized" => some (.windowMode .maximize true)
+  | "xdg_toplevel", "unset_maximized" => some (.windowMode .unmaximize true)
+  | "xdg_toplevel", "set_fullscreen" => some (.windowMode (.fullscreen (o 0)) true)
+  | "xdg_toplevel", "unset_fullscreen" => some (.windowMode .unfullscreen true)
+  | "xdg_toplevel", "set_minimized" => some .minimize
+  | "xdg_toplevel", "show_window_menu" => some (.showWindowMenu (a 0) (a 1) (i 2) (i 3))
   | "xdg_popup", "reposition" => some (.reposition (a 0) (a 1))
   | _, _ => none
+
+private def capabilityOrderCheck (w : XWorld) (m : Message) : Option (XWorld × Id) := do
+  guard (m.interface == "xdg_surface" && m.name == "configure")
+  let x ← base w m.object
+  let role ← w.roleOf x.surface
+  let .top _ ← resource w role | none
+  guard (x.version >= 5 && !x.configuredOnce)
+  return (w, role)
+
+private def configureDimensions (m : Message) : Option (Int × Int) := do
+  guard (m.interface == "xdg_toplevel" && m.name == "configure")
+  return (← (m.arg 0).getInt?.toOption, ← (m.arg 1).getInt?.toOption)
 
 def protocol : Protocol Data Op where
   initial := {}
@@ -68,11 +89,19 @@ def protocol : Protocol Data Op where
   decode
   decodeChoices s m := Id.run do
     if m.interface != "xdg_toplevel" then return decodeGrabChoices s m
-    let some (.limit side a b _) := decode s m [] | return []
     let some (.top id) := resource s.world m.object | return []
     let some x := base s.world id | return []
-    if !(x.hints.stage side (a, b)).pending.invalid then return []
-    return [.limit side a b false, .limit side a b true]
+    match decode s m [] with
+    | some (.limit side a b _) =>
+      if !(x.hints.stage side (a, b)).pending.invalid then return []
+      return [.limit side a b false, .limit side a b true]
+    | some (.windowMode mode _) =>
+      -- Arrays in this recorder carry their byte count only. A v5 nonempty
+      -- advertisement does not prove membership of either capability.
+      if x.version < 5 || s.world.data.topCapabilities.lookup m.object == some true ||
+          !x.initialCommit then return []
+      return [.windowMode mode true, .windowMode mode false]
+    | _ => return []
   observeRequest w m := Id.run do
     -- These successful constructors can change the bounds used by XDG.
     -- They need not occur after get_xdg_surface.
@@ -85,13 +114,32 @@ def protocol : Protocol Data Op where
   observe w m :=
     match m.interface, m.name with
     | "xdg_surface", "configure" => observeWorld w (.configure m.object (num (m.arg 0)))
+    | "xdg_toplevel", "wm_capabilities" =>
+      observeWorld w (.capabilities m.object (str (m.arg 0) == "array[0]"))
     | "xdg_popup", "popup_done" => observeWorld w (.popupDone m.object)
     | _, _ => w
+  observeClauses w m :=
+    (if (capabilityOrderCheck w m).any firstConfigureCapabilities.test then
+      [firstConfigureCapabilities.id] else []) ++
+    (if (configureDimensions m).any nonnegativeConfigure.test then [nonnegativeConfigure.id] else [])
+  refuteEvent s m :=
+    (capabilityOrderCheck s.world m).any (!firstConfigureCapabilities.test ·) ||
+      (configureDimensions m).any (!nonnegativeConfigure.test ·)
   coverage m :=
     if m.interface == "zwlr_layer_surface_v1" && m.name == "get_popup" then
       some "parent supplied by layer-shell, outside the XDG parent projection"
     else none
   cancelOn m e :=
     m.interface == "xdg_popup" && m.name == "popup_done" && subject e == some m.object
+  cancelAfterRequest before m after e :=
+    -- xdg_toplevel description: “All active operations (e.g., move, resize)
+    -- are canceled and all attributes (e.g. title, state, stacking, ...)
+    -- are discarded for an xdg_toplevel surface when it is unmapped.” A later
+    -- map cycle cannot discharge the old cycle's window-state response.
+    m.interface == "wl_surface" && m.name == "commit" &&
+      (before.world.surface m.object).any (·.mapped) &&
+      (after.world.surface m.object).any (!·.mapped) &&
+      e.description == "xdg_toplevel window-state configure" &&
+      subject e == before.world.roleOf m.object
 
 end Wayland.XdgShell
