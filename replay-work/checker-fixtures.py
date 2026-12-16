@@ -164,6 +164,15 @@ def fixtures():
         trace.sync()
         add(name, verdict, description, trace)
 
+    trace = Trace()
+    trace.xdg_toplevel()
+    trace.configure_toplevel()
+    trace.request("xdg_surface", 6, "ack_configure", 20)
+    trace.request("xdg_toplevel", 7, "set_title", "queued after the fault")
+    trace.sync()
+    add("ack-terminal-before-fence", "divergence",
+        "A completed sync rules out the duplicate ack's fatal outcome, even with requests still queued.", trace)
+
     trace = mapped_popup()
     trace.reposition(12)
     trace.event("xdg_popup", 14, "configure", 0, 0, 128, 128)
@@ -312,6 +321,31 @@ def fixtures():
     trace.sync()
     add("orphan-skips", "consistent", "Unsent operations cannot create additional connections.", trace)
 
+    for case, verdict in (("observed", "divergence"), ("unknown", "consistent"),
+                          ("queued", "consistent"), ("release", "divergence"),
+                          ("different", "consistent"), ("legacy", "divergence")):
+        trace = Trace()
+        trace.bind("wl_shm", 3, 2 if case == "legacy" else 3)
+        trace.request("wl_shm", 3, "create_pool", 4, None, 4096)
+        trace.sync()
+        if case == "queued":  # processing before advertisement remains possible
+            trace.request("wl_shm_pool", 4, "create_buffer", 5, 0, 32, 32, 128, 1)
+        if case == "different":
+            trace.bind("wl_shm", 6, 3)
+        for i in range(3):
+            trace.event("wl_shm", 6 if case == "different" and i else 3, "format", i)
+        if case == "release":
+            trace.request("wl_shm", 3, "release")
+            trace.sync()
+        if case != "queued":
+            trace.request("wl_shm_pool", 4, "create_buffer", 5, 0, 32, 32, 128,
+                          3 if case == "unknown" else 1)
+        if case == "different":
+            trace.sync()
+        else:
+            trace.error("wl_shm_pool", 4, 0)
+        add("format-" + case, verdict, "Format delivery constrains subsequent processing only.", trace)
+
     return controls
 
 
@@ -361,7 +395,19 @@ def main():
                 last_request = max(r["op"] for r in fixture.records if r.get("name") == "reposition")
                 failed_at = fixture.records[last_request + 1]
             expected = f"first-unexplained={failed_at['op']}:{failed_at['kind']}"
-            passed = passed and any(expected in line.split("\t") for line in covered.stdout.splitlines())
+            for output in (result.stdout, covered.stdout):
+                fields = next((line.split("\t") for line in output.splitlines()
+                               if line.startswith("VERDICT\t")), [])
+                passed = passed and expected in fields
+                if failed_at["kind"] == "event":
+                    passed = passed and f"event={failed_at['iface']}.{failed_at['name']}" in fields
+                if name == "ack-terminal-before-fence":
+                    causes = next((field.split("=", 1)[1] for field in fields
+                                   if field.startswith("fatal-requests=")), "[]")
+                    passed = passed and "event=wl_callback.done" in fields and json.loads(causes) == [{
+                        "op": failed_at["op"] - 2, "request": "xdg_surface.ack_configure",
+                        "clauses": ["xdg_surface.ack_configure.invalid_serial"], "fault": "xdg_surface:4",
+                    }]
         reference_verdict = ""
         if args.reference:
             # Use the native exhaustive enumerator, including the same stream

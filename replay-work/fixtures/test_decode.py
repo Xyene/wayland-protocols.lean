@@ -14,10 +14,10 @@ from decode import decode
 
 class TraceEvidence(unittest.TestCase):
     def synthetic(self, ops, captured, *, first=0, last=None, footer=True,
-                  interfaces=frozenset(), **result_fields):
+                  interfaces=frozenset(), prefix=(), **result_fields):
         if last is None:
             last = len(ops) - 1
-        lines = []
+        lines = list(prefix)
         for i in range(first, last + 1):
             verb = ops[i].split()[0]
             lines.append(f"[{i}] line {i + 1}: {verb}")
@@ -85,6 +85,62 @@ class TraceEvidence(unittest.TestCase):
         sync, = [r for r in records if r["kind"] == "sync"]
         self.assertTrue(sync["processing_confirmed"])
         self.assertFalse(sync["capture_complete"])
+
+    def test_cut_in_connect_is_local_and_does_not_guess_slots(self):
+        records = self.synthetic([
+            "connect c1", "connect c0", "bind c0 s wl_seat@0 9", "roundtrip c0",
+            "bind c0 t wl_seat@1 9",
+        ], {2: ["    bound wl_seat v6 as s#3"], 4: ["    bound wl_seat v9 as t#4"]},
+            first=2, prefix=['er", 1)', '  [ev c0] wl_registry#2.global(56, "wl_seat", 9)'],
+            interfaces={"wl_registry"})
+        self.assertEqual([(r["client"], r["boundary"]) for r in records if "boundary" in r],
+                         [("c1", "prefix"), ("c0", "registry")])
+        self.assertEqual([r["op"] for r in records if r["kind"] == "opaque" and r["client"] == "c0"], [4])
+        seat = next(r for r in records if r["kind"] == "bind")
+        self.assertEqual((seat["seat"], seat["global"], seat["advertised_version"]), (None, None, None))
+        self.assertEqual((seat["wire"], seat["version"], seat["trace_row"]), (3, 6, 4))
+        sync, = [r for r in records if r["kind"] == "sync"]
+        self.assertTrue(sync["processing_confirmed"])
+        self.assertFalse(sync["capture_complete"])
+
+    def test_recovery_requires_this_connect_and_its_own_globals(self):
+        global_row = '  [ev c0] wl_registry#2.global(55, "wl_output", 4)'
+        for first, prefix in [(2, [global_row]), (1, [global_row.replace("c0", "c1")]),
+                              (1, [global_row, "registry roundtrip timed out"]),
+                              (1, [global_row, "  [ev c0] wl_registry#2.global_remove(55)"]),
+                              (1, ['ut", 4)'])]:
+            with self.subTest(prefix=prefix, first=first):
+                records = self.synthetic(["connect c0", "roundtrip c0", "roundtrip c0"], {},
+                                         first=first, prefix=prefix)
+                self.assertTrue(any(r.get("boundary") == "prefix" for r in records))
+
+    def test_cut_registry_stops_at_dependent_evidence(self):
+        for iface, logged in [("wl_fixes", True), ("ext_transient_seat_manager_v1", True),
+                              ("wl_compositor", False), ("wl_output", True)]:
+            with self.subTest(iface=iface):
+                records = self.synthetic(["connect c0", f"bind c0 x {iface} 1", "roundtrip c0"], {
+                    1: [f"    bound {iface} v1 as x#3"] if logged else [],
+                    2: ["  [ev c0] wl_registry#2.global_remove(55)"],
+                }, first=1, prefix=['  [ev c0] wl_registry#2.global(55, "wl_output", 4)'])
+                blocked = next(r for r in records if r["kind"] == "opaque")
+                self.assertEqual(blocked["op"], 2 if iface == "wl_output" else 1)
+
+    def test_explicit_bind_after_registry_cut_requires_matching_advertisement(self):
+        for key, iface, expected in [(43, "wl_compositor", "opaque"),
+                                     (55, "wl_compositor", "opaque"),
+                                     (55, "wl_output", "bind")]:
+            with self.subTest(key=key, iface=iface):
+                records = self.synthetic([
+                    "connect c0", f"req c0_registry.bind u:{key} new:x:{iface}:1", "roundtrip c0",
+                ], {}, first=1, interfaces={"wl_output", "wl_compositor"},
+                    prefix=['  [ev c0] wl_registry#2.global(55, "wl_output", 4)'])
+                bind, = [r for r in records if r["op"] == 1]
+                self.assertEqual(bind["kind"], expected)
+                if expected == "bind":
+                    self.assertEqual((bind["global"], bind["advertised_version"]), (55, 4))
+                else:
+                    self.assertIn("no matching registry advertisement", bind["reason"])
+                self.assertTrue(next(r for r in records if r["kind"] == "sync")["processing_confirmed"])
 
     def test_reused_wire_preserves_delivery_and_retirement(self):
         records = self.synthetic([

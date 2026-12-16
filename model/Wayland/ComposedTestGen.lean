@@ -45,10 +45,11 @@ def Command.ofJson (json : Json) : Command :=
     (field json "required").getBool?.toOption.getD false, ((field json "observations").getArr?.toOption.getD #[]).toList.map
     Message.ofJson⟩
 
-private def Command.steps (p : Protocol σ α) (command : Command) (start : Session σ) :
+private def Command.steps (p : Protocol σ α) (command : Command) (start : Session σ)
+    (formats : List Nat := []) :
     List (List Segment × Session σ) :=
   if !command.uses.all (fun id => (start.state.world.get id).isSome) then []
-  else command.observations.foldl (fun paths obs =>
+  else (indexTrace p command.observations formats).foldl (fun paths obs =>
     (paths.flatMap fun (earlier, state) =>
       ((machine p).expand state obs).edges.map fun (segment, next) =>
         (earlier ++ [segment], next)).take 128)
@@ -67,6 +68,7 @@ private def reaches (ident : String) (ops : List Nat) (segments : List Segment) 
 private structure SearchState (σ : Type) where
   session : Session σ
   nextIndex : Nat
+  formats : List Nat
 
 private def Command.receiver (command : Command) : Id :=
   command.observations.head?.map (·.object) |>.getD 0
@@ -93,25 +95,26 @@ private def expand (p : Protocol σ α) (setup : Array Command) (target : Comman
   let remaining := setup.toList.drop state.nextIndex
   let firstRequired := remaining.findIdx? (·.required)
   let last := if firstRequired.isSome then [] else
-    (target.steps p state.session).filterMap fun (segments, next) =>
+    (target.steps p state.session state.formats).filterMap fun (segments, next) =>
       if next.errored || (cleanup p destructors destructors.length next).isSome then
         some ⟨target, none, segments.flatMap fun segment => segment.moves.flatMap clauses⟩
       else none
   let selectable := firstRequired.elim remaining (fun index => remaining.take (index + 1))
   last ++ (selectable.zipIdx.flatMap fun (command, offset) =>
-    (command.steps p state.session).map fun (_, next) =>
-      ⟨command, some ⟨next, state.nextIndex + offset + 1⟩, []⟩)
+    (command.steps p state.session state.formats).map fun (_, next) =>
+      let seen := command.observations.foldl (recordFormat p) state.formats
+      ⟨command, some ⟨next, state.nextIndex + offset + 1, seen⟩, []⟩)
 
-private def observations (commands : List Command) : List Message :=
-  commands.flatMap (·.observations)
+private def observations (p : Protocol σ α) (commands : List Command) : List Observation :=
+  indexTrace p (commands.flatMap (·.observations)) []
 
 def verify (p : Protocol σ α) (commands : List Command) : Bool :=
-  match check (machine p) 128 (observations commands) with
+  match check (machine p) 128 (observations p commands) with
   | .consistent _ => true
   | _ => false
 
 theorem verify_sound (accepted : verify p commands = true) :
-    ExplainsPrefix (machine p) (observations commands) := by
+    ExplainsPrefix (machine p) (observations p commands) := by
   unfold verify at accepted
   split at accepted
   · apply witness_sound
@@ -122,18 +125,18 @@ theorem verify_sound (accepted : verify p commands = true) :
 
 private def verifiedTarget (p : Protocol σ α) (commands : List Command)
     (ident : String) (target : Command) (destructors : List Command) : Bool :=
-  ((frontierAfter (machine p) 128 (observations commands)).edges).any fun (segments, state) =>
+  ((frontierAfter (machine p) 128 (observations p commands)).edges).any fun (segments, state) =>
     reaches ident (target.observations.map (·.op)) segments &&
       (state.errored || retired destructors state)
 
 private theorem verifiedTarget_sound
     (accepted : verifiedTarget p commands ident target destructors = true) :
     ∃ segments state, SpecRun (machine p) (machine p).initial segments state ∧
-      ObservedPrefix (machine p) segments (observations commands) ∧
+      ObservedPrefix (machine p) segments (observations p commands) ∧
       reaches ident (target.observations.map (·.op)) segments = true ∧
       (state.errored || retired destructors state) = true := by
   obtain ⟨⟨segments, state⟩, member, checks⟩ := List.any_eq_true.mp accepted
-  obtain ⟨run, observed⟩ := frontier_sound (machine p) 128 (observations commands) member
+  obtain ⟨run, observed⟩ := frontier_sound (machine p) 128 (observations p commands) member
   obtain ⟨reached, finished⟩ := Bool.and_eq_true_iff.mp checks
   exact ⟨segments, state, run, observed, reached, finished⟩
 
@@ -149,7 +152,7 @@ private def result (p : Protocol σ α) (request : Json) : Json := Id.run do
   let [(_, initial)] := connect.steps p (machine p).initial | return fail "invalid connection"
   let setup := commands "setup"
   let cleanupCandidates := (commands "cleanup").toList
-  let search := TestGen.shortest ⟨initial, 0⟩ (expand p setup target cleanupCandidates)
+  let search := TestGen.shortest ⟨initial, 0, connect.observations.foldl (recordFormat p) []⟩ (expand p setup target cleanupCandidates)
     ident (setup.size + 1) 4096
   let .found selected visited := search | return fail (match search with
     | .unreachable _ => "finite candidate domain exhausted"
@@ -157,7 +160,7 @@ private def result (p : Protocol σ α) (request : Json) : Json := Id.run do
     | .nodeBound _ => "node bound"
     | .found .. => "")
   let full := connect :: selected
-  let endings := (frontierAfter (machine p) 128 (observations full)).edges
+  let endings := (frontierAfter (machine p) 128 (observations p full)).edges
   let some ending := endings.findSome? fun (segments, state) => do
     if !reaches ident (target.observations.map (·.op)) segments then none
     else

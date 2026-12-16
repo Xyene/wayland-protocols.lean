@@ -1,5 +1,6 @@
 import Wayland.Replay
 import Wayland.ReplaySchedule
+import Wayland.Proto.ShmBuffer
 
 open Lean Wayland Replay
 
@@ -32,8 +33,29 @@ inductive Move where
   | inert (operation : Nat)
   deriving Repr
 
+-- Format delivery is positive evidence at *processing* time, not at
+-- enqueue time. It depends only on the observed prefix, not on which
+-- requests have been processed. Never read this index from the input.
+structure Observation extends Message where
+  formats : List Nat := []
+  hold : Bool := false
+
+local instance : Coe Observation Message := ⟨Observation.toMessage⟩
+
+private def formatValue (p : Protocol σ α) (m : Message) : Option Nat := do
+  guard (m.tag == "event" && m.interface == ShmBuffer.managerInterface &&
+    m.name == "format" && p.tracked m.interface)
+  nullable (m.arg 0)
+
+def recordFormat (p : Protocol σ α) (seen : List Nat) (m : Message) : List Nat :=
+  (formatValue p m).elim seen (· :: seen)
+
+def indexTrace (p : Protocol σ α) : List Message → List Nat → List Observation
+  | [], _ => []
+  | m :: ms, seen => ⟨m, seen, false⟩ :: indexTrace p ms (recordFormat p seen m)
+
 structure Segment where
-  record : Message
+  record : Observation
   moves : List Move
 
 private def known (m : Message) (name : String) (byDefault : Bool) : Bool :=
@@ -138,9 +160,26 @@ private def processOne (p : Protocol σ α) (s : Session σ) (m : Message) :
           {s with terminal := some none, terminalInterfaces := p.gapErrorInterfaces reason})]}
       else ⟨[], some (partialAt m reason.name)⟩
 
-private def nextRequest (p : Protocol σ α) (s : Session σ) : Expansion Move (Session σ) :=
+-- Core evidence: wayland/wayland.xml, wl_shm_pool,
+-- request/create_buffer: “The format is the pixel format of the buffer and
+-- must be one of those advertised through the wl_shm.format event.”
+-- Only the negative assumption is contradicted by a delivery. Test the
+-- selected clause even in a legacy or multiple-fault error. Absence of
+-- delivery never rules out the advertised alternative.
+private def excludedFormat (req : Message) (move : Move) : Option Nat := do
+  guard (req.interface == ShmBuffer.poolInterface && req.name == "create_buffer")
+  let .process _ _ _ _ ids := move | none
+  guard (ids.contains ShmBuffer.invalidBufferFormat.id)
+  nullable (req.arg 5)
+
+private def nextRequest (p : Protocol σ α) (m : Observation) (s : Session σ) :
+    Expansion Move (Session σ) :=
+  if m.hold then {edges := []} else
   match s.queued, s.terminal with
-  | req :: tail, none => processOne p {s with queued := tail} req
+  | req :: tail, none =>
+    let choices := processOne p {s with queued := tail} req
+    {choices with edges := choices.edges.filter fun e =>
+      !(excludedFormat req e.1).any m.formats.contains}
   | _, _ => {edges := []}
 
 private def canDeliver (m : Message) (s : Session σ) : Bool :=
@@ -209,10 +248,21 @@ private def confirmed (m : Message) : Bool :=
 private def scheduled (p : Protocol σ α) (m : Message) : Bool :=
   (m.tag == "sync" && confirmed m) || m.tag == "error" || (m.tag == "event" && !projectedOutput p m)
 
+-- A format neither discharges a response nor changes another protocol's
+-- state. Keep the same lifetime checks as receive; its only effect is
+-- indexed by indexTrace, including after the manager is released.
+private def advertise (s : Session σ) (id op : Nat) : Expansion Move (Session σ) :=
+  if s.errored then {edges := []}
+  else if s.state.world.dead.contains id then
+    ⟨[], some s!"op={op}: delivery timing after object retirement"⟩
+  else if s.state.world.liveRecipient ⟨id, ShmBuffer.managerInterface, "format", []⟩ then
+    {edges := [(.observe op none [ShmBuffer.observeFormat.id], s)]}
+  else {edges := []}
+
 private def output (p : Protocol σ α) (s : Session σ) (m : Message) :
     Expansion Move (Session σ) :=
   match m.tag with
-  | "event" => receive p s m
+  | "event" => if (formatValue p m).isSome then advertise s m.object m.op else receive p s m
   | "sync" =>
     if s.terminal.isNone then {edges := [(.fence m.op, s)]}
     else {edges := []}
@@ -250,18 +300,18 @@ private def allows (options : Expansion α σ) (move : α) (target : σ) : Prop 
 
 -- Unsupported observations allow unknown continuations in the projection.
 -- A covered output follows a relation of hidden FIFO processing steps.
-private def localStep (p : Protocol σ α) (s : Session σ) (m : Message)
+private def localStep (p : Protocol σ α) (s : Session σ) (m : Observation)
     (moves : List Move) (target : Session σ) : Prop :=
   if scheduled p m then
     ∃ internal mid last,
-      Schedule.Run (nextRequest p) (canDeliver m) s internal mid ∧
+      Schedule.Run (nextRequest p m) (canDeliver m) s internal mid ∧
       allows (output p mid m) last target ∧ moves = internal ++ [last]
   else allows (transport s m) moves target
 
-private def cover (p : Protocol σ α) (s : Session σ) (m : Message) :
+private def cover (p : Protocol σ α) (s : Session σ) (m : Observation) :
     Expansion (List Move) (Session σ) :=
   if scheduled p m then
-    let schedule := Schedule.scan (nextRequest p) (canDeliver m) 64 s
+    let schedule := Schedule.scan (nextRequest p m) (canDeliver m) 64 s
     {edges := schedule.edges.flatMap fun (internal, server) =>
        (output p server m).edges.map fun (last, target) => (internal ++ [last], target)
      problem := schedule.problem.or (schedule.edges.findSome? (fun item => (output p item.2 m).problem))}
@@ -270,16 +320,16 @@ private def cover (p : Protocol σ α) (s : Session σ) (m : Message) :
 -- Positive certificates cannot appeal to either of the open-world cases
 -- in localStep (Run.unknown or allows via a problem). The depth bound is
 -- per observation, not a bound on the length of the recorded connection.
-def SupportedStep (p : Protocol σ α) (s : Session σ) (m : Message)
+def SupportedStep (p : Protocol σ α) (s : Session σ) (m : Observation)
     (moves : List Move) (target : Session σ) : Prop :=
   if scheduled p m then
     ∃ internal mid last,
-      Schedule.Known (nextRequest p) (canDeliver m) s internal mid ∧
+      Schedule.Known (nextRequest p m) (canDeliver m) s internal mid ∧
       internal.length ≤ 64 ∧ (last, target) ∈ (output p mid m).edges ∧ moves = internal ++ [last]
   else (moves, target) ∈ (transport s m).edges
 
 inductive SupportedRun (p : Protocol σ α) :
-    Session σ → List Segment → List Message → Session σ → Prop where
+    Session σ → List Segment → List Observation → Session σ → Prop where
   | empty : SupportedRun p s [] [] s
   | step : SupportedStep p s m moves t → SupportedRun p t rest trace u →
     SupportedRun p s (⟨m, moves⟩ :: rest) (m :: trace) u
@@ -323,12 +373,12 @@ private theorem cover_complete (complete : (cover p s m).problem = none)
     · have isMissing := Option.isSome_iff_ne_none.mp unknown
       exact (isMissing complete).elim
 
-private def expansions (p : Protocol σ α) (s : Session σ) (m : Message) :
+private def expansions (p : Protocol σ α) (s : Session σ) (m : Observation) :
     Expansion Segment (Session σ) :=
   let result := cover p s m
   {result with edges := result.edges.map fun (moves, target) => (⟨m, moves⟩, target)}
 
-def machine (p : Protocol σ α) : Machine (Session σ) Segment Message where
+def machine (p : Protocol σ α) : Machine (Session σ) Segment Observation where
   initial := {state := Wayland.initial p.initial}
   step s a t := localStep p s a.record a.moves t
   observes a m := a.record = m
@@ -419,6 +469,233 @@ theorem SupportedStep.error (h : SupportedStep p s m moves t) (tag : m.tag = "er
 #print axioms SupportedStep.barrier
 #print axioms SupportedStep.error
 
+-- Compare adjacent records, never just op numbers: a roundtrip can
+-- deliver events on several manager incarnations. The first delivery
+-- retains every FIFO cut. Each subsequent one checks the same recipient
+-- without expanding the queue a second time.
+private def consecutive (p : Protocol σ α) (a b : Observation) : Bool :=
+  !a.hold && (formatValue p a).isSome && (formatValue p b).isSome &&
+    a.object == b.object && a.formats.all b.formats.contains
+
+private def compactTail (p : Protocol σ α) (a : Observation) : List Observation → List Observation
+  | [] => []
+  | b :: rest => (if consecutive p a b then {b with hold := true} else b) :: compactTail p b rest
+
+def compact (p : Protocol σ α) : List Observation → List Observation
+  | [] => []
+  | a :: rest => a :: compactTail p a rest
+
+-- A later delivery can only remove a negative format assumption. It
+-- cannot add processing alternatives, or hide a previous search loss.
+private theorem earlier {a b : Observation} (active : a.hold = false)
+    (subset : a.formats.all b.formats.contains = true) (s : Session σ) (p : Protocol σ α) :
+    (∀ e ∈ (nextRequest p b s).edges, e ∈ (nextRequest p a s).edges) ∧
+    (∀ r, (nextRequest p b s).problem = some r → (nextRequest p a s).problem = some r) := by
+  cases hb : b.hold
+  · cases hq : s.queued <;> cases ht : s.terminal <;>
+      simp [nextRequest, active, hb, hq, ht]
+    intro move state member ok
+    refine ⟨member, ?_⟩
+    cases f : excludedFormat _ move with
+    | none => simp
+    | some n =>
+      simp [f] at ok
+      simp
+      intro h
+      exact ok (List.contains_iff_mem.mp (List.all_eq_true.mp subset n h))
+  · simp [nextRequest, hb]
+
+private theorem formatFacts {p : Protocol σ α} (m : Observation) (h : (formatValue p m).isSome = true) :
+    scheduled p m = true ∧ (∀ s : Session σ, canDeliver m s = true) ∧
+    (∀ s, output p s m = advertise s m.object m.op) := by
+  have facts : m.tag = "event" ∧ m.interface = "wl_shm" ∧ m.name = "format" ∧
+      p.tracked m.interface = true := by
+    by_cases hf : (m.tag == "event" && m.interface == ShmBuffer.managerInterface &&
+        m.name == "format" && p.tracked m.interface) = true
+    · simpa [ShmBuffer.managerInterface, and_assoc] using hf
+    · simp only [formatValue, guard, ite_eq_right hf] at h
+      contradiction
+  obtain ⟨tag, iface, name, tracked⟩ := facts
+  refine ⟨?_, by simp [canDeliver, tag], by simp [output, tag, h]⟩
+  rw [iface] at tracked
+  simp [scheduled, tag, projectedOutput, iface, name, tracked]
+
+private theorem joinRuns {p : Protocol σ α} {a b : Observation} (active : a.hold = false)
+    (subset : a.formats.all b.formats.contains = true)
+    (stop : ∀ s : Session σ, canDeliver a s = true)
+    (left : Schedule.Run (nextRequest p a) (canDeliver a) s xs t)
+    (right : Schedule.Run (nextRequest p b) (canDeliver b) t ys u) :
+    Schedule.Run (nextRequest p a) (canDeliver a) s (xs ++ ys) u := by
+  induction left with
+  | step edge _ ih => exact .step edge (ih right)
+  | unknown problem _ ih => exact .unknown problem (ih right)
+  | stop done =>
+    clear done
+    induction right with
+    | stop => exact .stop (stop _)
+    | step edge _ ih => exact .step ((earlier active subset _ p).1 _ edge) ih
+    | unknown problem _ ih => exact .unknown ((earlier active subset _ p).2 _ problem) ih
+
+private theorem advertiseAgain {id : Nat} (delivered : allows (advertise s id op) m t) :
+    ∃ last, allows (advertise s id other) last s := by
+  refine ⟨.observe other none [ShmBuffer.observeFormat.id], ?_⟩
+  unfold advertise at *
+  split at delivered <;> simp_all [allows]
+  split at delivered <;> simp_all
+  split at delivered <;> simp_all
+
+-- Move processing before the first delivery. If the first delivery was
+-- opaque it can already end in the state just before the second output.
+-- This matters for impossibility: the open-world relation is not Known.
+private theorem slide {a b : Observation} (adj : consecutive p a b = true)
+    (left : localStep p s a xs t) (right : localStep p t b ys u) :
+    ∃ mid first last, localStep p s a first mid ∧
+      localStep p mid {b with hold := true} last u := by
+  simp only [consecutive, Bool.and_eq_true, Bool.not_eq_true', beq_iff_eq] at adj
+  obtain ⟨⟨⟨⟨active, ha⟩, hb⟩, same⟩, subset⟩ := adj
+  obtain ⟨sa, ca, oa⟩ := formatFacts a ha
+  obtain ⟨sb, cb, ob⟩ := formatFacts b hb
+  rw [localStep, ite_eq_left sa] at left
+  rw [localStep, ite_eq_left sb] at right
+  obtain ⟨l, before, x, rl, al, _⟩ := left
+  obtain ⟨r, after, y, rr, ar, _⟩ := right
+  suffices h : ∃ moves, localStep p s a moves after by
+    obtain ⟨moves, step⟩ := h
+    refine ⟨after, moves, [y], step, ?_⟩
+    simp only [localStep, sb, ite_true]
+    exact ⟨[], after, y, .stop (cb _), ar, rfl⟩
+  · simp only [localStep, sa, ite_true]
+    rw [oa, same] at al
+    rcases al with real | unknown
+    · have eq : t = before := by
+        unfold advertise at real
+        split at real
+        · contradiction
+        split at real
+        · contradiction
+        split at real <;> simp at real
+        exact real.2
+      subst t
+      rw [ob] at ar
+      obtain ⟨last, allowed⟩ := advertiseAgain (other := a.op) ar
+      exact ⟨_, l ++ r, after, last, joinRuns active subset ca rl rr,
+        by rw [oa, same]; exact allowed, rfl⟩
+    · exact ⟨_, l, before, x, rl, by rw [oa, same]; exact .inr unknown, rfl⟩
+
+private def Reaches (p : Protocol σ α) (s : Session σ) (trace : List Observation)
+    (t : Session σ) : Prop :=
+  ∃ w, SpecRun (machine p) s w t ∧ ObservedPrefix (machine p) w trace
+
+private theorem reaches_cons : Reaches p s (m :: ms) t ↔
+    ∃ steps u, localStep p s m steps u ∧ Reaches p u ms t := by
+  constructor
+  · rintro ⟨w, run, obs⟩
+    cases obs with
+    | @step a _ as _ seen later =>
+      cases run with
+      | step edge suffix =>
+        change a.record = m at seen
+        subst m
+        exact ⟨a.moves, _, edge, as, suffix, later⟩
+  · rintro ⟨steps, u, localRun, w, run, obs⟩
+    exact ⟨⟨m, steps⟩ :: w, .step localRun run, .step rfl obs⟩
+
+-- Normalize right to left so a whole burst, not just a pair, can share
+-- one scan. The lemma preserves the *final session*, including all
+-- undelivered obligations, and places no bound on the semantic run.
+private theorem compactCons (h : Reaches p s (m :: ms) t) :
+    Reaches p s (m :: compactTail p m ms) t := by
+  induction ms generalizing s m with
+  | nil => exact h
+  | cons b bs ih =>
+    obtain ⟨first, u, left, rest⟩ := reaches_cons.mp h
+    have suffix := ih rest
+    rw [compactTail]
+    split
+    · rename_i adj
+      obtain ⟨last, v, right, tail⟩ := reaches_cons.mp suffix
+      obtain ⟨mid, x, y, aStep, bStep⟩ := slide adj left right
+      exact reaches_cons.mpr ⟨x, mid, aStep, reaches_cons.mpr ⟨y, v, bStep, tail⟩⟩
+    · exact reaches_cons.mpr ⟨first, u, left, suffix⟩
+
+theorem compact_complete (h : ExplainsPrefix (machine p) trace) :
+    ExplainsPrefix (machine p) (compact p trace) := by
+  obtain ⟨w, t, run, obs⟩ := h
+  cases trace with
+  | nil => exact ⟨w, t, run, obs⟩
+  | cons m ms =>
+    obtain ⟨v, steps, seen⟩ := compactCons (p := p) (m := m) (ms := ms) ⟨w, run, obs⟩
+    exact ⟨v, t, steps, seen⟩
+
+-- A held output still has to match. Its hidden schedule is necessarily
+-- empty, so it also witnesses the unrestricted observation, move for move.
+private theorem unhold (step : SupportedStep p s {m with hold := true} moves t) :
+    SupportedStep p s m moves t := by
+  unfold SupportedStep at *
+  split at step <;> rename_i cond
+  · obtain ⟨xs, u, last, run, len, member, eq⟩ := step
+    rw [ite_eq_left cond]
+    cases run with
+    | stop stop => exact ⟨[], _, last, .stop stop, len, member, eq⟩
+    | step edge _ => simp [nextRequest] at edge
+  · rwa [ite_eq_right cond]
+
+private theorem restoreTail {p : Protocol σ α} {a : Observation} {ms : List Observation}
+    (run : SupportedRun p s w (compactTail p a ms) t) :
+    ∃ v, SupportedRun p s v ms t ∧ v.map Segment.moves = w.map Segment.moves := by
+  induction ms generalizing s w a with
+  | nil => exact ⟨w, run, rfl⟩
+  | cons b bs ih =>
+    rw [compactTail] at run
+    cases run with
+    | step step tail =>
+      rename_i moves _ _
+      obtain ⟨v, restored, same⟩ := ih tail
+      refine ⟨⟨b, moves⟩ :: v, .step ?_ restored, by simp [same]⟩
+      split at step
+      · exact unhold step
+      · exact step
+
+theorem compact_supported (run : SupportedRun p s w (compact p trace) t) :
+    ∃ v, SupportedRun p s v trace t ∧ v.map Segment.moves = w.map Segment.moves := by
+  cases trace with
+  | nil => exact ⟨w, run, rfl⟩
+  | cons a ms =>
+    rw [compact] at run
+    cases run with
+    | step step tail =>
+      obtain ⟨v, restored, same⟩ := restoreTail tail
+      exact ⟨_ :: v, .step step restored, by simp [same]⟩
+
+private theorem compactTake (p : Protocol σ α) (n : Nat) (trace : List Observation) :
+    (compact p trace).take n = compact p (trace.take n) := by
+  suffices tail : ∀ k a ms, (compactTail p a ms).take k = compactTail p a (ms.take k) by
+    cases n <;> cases trace <;> simp [compact, tail]
+  intro k
+  induction k with
+  | zero => simp [compactTail]
+  | succ k ih => intro a ms; cases ms <;> simp [compactTail, ih]
+
+theorem compact_divergence (h : check (machine p) width (compact p trace) = .divergence) :
+    ¬ ExplainsPrefix (machine p) trace := fun possible => divergence_sound h (compact_complete possible)
+
+theorem compact_boundary (diverged : (lastExplained (machine p) cap (compact p trace)).1 = .divergence)
+    (kept : w ∈ (lastExplained (machine p) cap (compact p trace)).2) :
+    (∃ v t, SupportedRun p (machine p).initial v (trace.take w.length) t ∧
+      v.map Segment.moves = w.map Segment.moves) ∧
+    ¬ ExplainsPrefix (machine p) (trace.take (w.length + 1)) := by
+  obtain ⟨t, run⟩ := coverage_supported kept
+  rw [compactTake] at run
+  obtain ⟨v, steps, same⟩ := compact_supported run
+  have blocked := (firstUnexplained_sound diverged kept).2.2
+  rw [compactTake] at blocked
+  exact ⟨⟨v, t, steps, same⟩, fun h => blocked (compact_complete h)⟩
+
+#print axioms compact_complete
+#print axioms compact_supported
+#print axioms compact_divergence
+#print axioms compact_boundary
+
 private def coverageRows (segments : List Segment) : List (String × String × Nat × Nat) := Id.run do
   let mut accepted : List (String × Nat) := []
   let mut terminal : Option (ProcessResult × List String × Nat) := none
@@ -450,6 +727,52 @@ private def coverageRows (segments : List Segment) : List (String × String × N
       | _ => pure ()
   return rows
 
+-- Diagnostics only: the scheduler retains stops that could deliver the
+-- observation. At a fence, a fatal request can leave an undrained tail,
+-- so that path's last move never appears in its scan results.
+private def fatalBeforeFence (next : Session σ → Expansion Move (Session σ)) :
+    Nat → Session σ → List Move
+  | 0, _ => []
+  | n + 1, s => (next s).edges.flatMap fun (move, target) =>
+    if target.terminal.isSome then [move] else fatalBeforeFence next n target
+
+private def syncCauses (p : Protocol σ α) (width : Nat) (prior : List Observation)
+    (fence : Observation) : String := Id.run do
+  let frontier := frontierAfter (machine p) width prior
+  let mut causes : Std.TreeSet String := {}
+  for (path, state) in frontier.edges do
+    let moves := if state.terminal.isSome then path.flatMap (·.moves)
+                 else fatalBeforeFence (nextRequest p fence) 64 state
+    for move in moves do
+      let .process op _ _ result clauses := move | continue
+      let details := match result with
+        | .accepted => []
+        | .rejected fault => [("fault", toJson s!"{fault.interface}:{fault.code}")]
+        | .gap name => [("gap", toJson name)]
+      if details.isEmpty then continue
+      let request := prior.find? fun m => m.op == op &&
+        ["request", "bind", "unprojected"].contains m.tag
+      let name := request.map fun m =>
+        if m.tag == "bind" || str (field m.raw "command") == "bind" then "wl_registry.bind"
+        else s!"{m.interface}.{m.name}"
+      let cause := Json.mkObj ([("op", toJson op), ("request", toJson name),
+        ("clauses", toJson clauses)] ++ details)
+      causes := causes.insert cause.compress
+  return "[" ++ String.intercalate "," causes.toList ++ "]"
+
+private def divergenceBoundary (p : Protocol σ α) (width : Nat) (trace : List Observation)
+    (paths : List (List Segment)) : String := (do
+  let longest ← paths.head?
+  let failed ← trace[longest.length]?
+  let output := match failed.tag with
+    | "sync" => "wl_callback.done"
+    | "error" => "wl_display.error"
+    | _ => s!"{failed.interface}.{failed.name}"
+  let causes := if failed.tag == "sync" then
+    s!"\tfatal-requests={syncCauses p width (trace.take longest.length) failed}"
+    else ""
+  some s!"\tfirst-unexplained={failed.op}:{failed.tag}\tevent={output}{causes}").getD ""
+
 def replay (p : Protocol σ α) (lines : String) (maxWidth : Nat := 128)
     (useReference : Bool := false) (reportCoverage : Bool := false) : IO Unit := do
   let records ← (lines.splitOn "\n" |>.filter (· != "")).mapM fun line =>
@@ -473,7 +796,8 @@ def replay (p : Protocol σ α) (lines : String) (maxWidth : Nat := 128)
     let key := (client, incarnation)
     streams := streams.insert key (m :: (streams.get? key).getD [])
   for ((client, incarnation), backward) in streams.toList do
-    let observations := backward.reverse
+    let indexed := indexTrace p backward.reverse []
+    let observations := if useReference then indexed else compact p indexed
     let (verdict, paths) := if reportCoverage then lastExplained (machine p) maxWidth observations
       else if useReference then (reference (machine p) observations, [])
       else (check (machine p) maxWidth observations, [])
@@ -485,10 +809,11 @@ def replay (p : Protocol σ α) (lines : String) (maxWidth : Nat := 128)
     | .divergence =>
       -- The observation eliminating the last explanation need not be the
       -- offending request: e.g. it may be a sync many operations later.
-      let boundary := (do
-        let longest ← paths.head?
-        let failed ← observations[longest.length]?
-        some s!"\tfirst-unexplained={failed.op}:{failed.tag}").getD ""
+      let prior := if reportCoverage then paths else
+        match lastExplained (machine p) maxWidth observations with
+        | (.divergence, paths) => paths
+        | _ => []
+      let boundary := divergenceBoundary p maxWidth observations prior
       IO.println s!"VERDICT\t{client}\tdivergence\tconnection={incarnation}{boundary}"
     | .inconclusive reason =>
       IO.println s!"VERDICT\t{client}\tinconclusive\tconnection={incarnation}\t{reason}"

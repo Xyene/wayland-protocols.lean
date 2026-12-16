@@ -18,7 +18,9 @@ record is an executed request outside the replay interface selection. A `skipped
 record carries a runner skip result. A timed-out roundtrip leaves `sent` unknown.
 
 `sync` denotes a confirmed explicit roundtrip, and `capture_complete` describes
-the available delivery history. Implicit reads contribute positive evidence of
+the available delivery history. A connect with `boundary=registry` has an
+incomplete initial advertisement list but an intact user-operation stream.
+Implicit reads contribute positive evidence of
 client delivery only. The order of server sends relative to client requests
 cannot be recovered from the order of deliveries.
 """
@@ -219,6 +221,7 @@ class Client:
     start: int
     uncertain: bool = False
     missing_history: bool = False
+    partial_registry: bool = False
     dead: bool = False
     next_id: int = 3  # display=1, first registry=2
     next_raw: int = 0xf00000
@@ -409,6 +412,8 @@ class Replay:
                     candidate.events.pop(event, None)
                     candidate.event_origins.pop(event, None)
                     candidate.uncertain_events.add(event)
+        if c.partial_registry and iface == "wl_registry" and event == "global_remove":
+            self.opaque(name, "removal with incomplete initial registry", category="trace")
         if obj is not None and obj is c.registry:
             if event == "global":
                 c.globals[values[0]] = (values[1], values[2])
@@ -523,6 +528,8 @@ class Replay:
             if predicted is not None and wire != predicted:
                 self.contradiction(client, "bound wire ID contradicts reconstructed allocation")
         else:
+            if client.partial_registry:
+                self.opaque(name, "missing bind evidence after incomplete registry", category="trace")
             wire = predicted
             version = number(ver)
             if command != "bind!":
@@ -530,18 +537,27 @@ class Replay:
                 # global need not be the requested @K (including implicit 0).
                 if version <= 1:
                     version = 1
-                elif not client.missing_history and k < len(globals_for_iface):
+                elif not client.missing_history and not client.partial_registry and k < len(globals_for_iface):
                     version = min(version, globals_for_iface[k][1])
                 else:
                     version = None
         obj = self.new_object(client, iface, version, wire, alias, wire_observed=bound_line is not None)
-        if not client.missing_history and k < len(globals_for_iface):
+        if not client.missing_history and not client.partial_registry and k < len(globals_for_iface):
             obj.global_key = globals_for_iface[k][0]
             if iface == "wl_seat":
                 obj.seat = obj.global_key
         self.emit_bind(obj, client.registry)
 
     def emit_bind(self, obj, registry):
+        c = obj.client
+        if c.partial_registry:
+            # A slot in a suffix need not be the requested @K. The replay
+            # fallback identifies a single seat by its resource; it cannot
+            # decide aliasing, removal, or the creation of a *new* global.
+            repeated = obj.iface in {"wl_output", "wl_seat"} and any(
+                other is not obj and other.iface == obj.iface for other in c.objects)
+            if repeated or obj.iface in {"wl_fixes", "ext_transient_seat_manager_v1"}:
+                self.opaque(c.name, f"incomplete initial registry for {obj.iface}", category="trace")
         advertised = obj.client.globals.get(obj.global_key)
         fields = dict(direction="client", sent=True, version=obj.version, seat=obj.seat,
                       registry=registry.serial if registry else None,
@@ -566,7 +582,8 @@ class Replay:
                 arg, value = args[i]
                 return arg, value, obj, False
         if obj is not None:
-            uncertain = obj.client.missing_history or event in obj.uncertain_events
+            uncertain = (obj.client.missing_history or event in obj.uncertain_events or
+                         (obj.client.partial_registry and obj is obj.client.registry))
         else:
             uncertain = any(c.missing_history for c in self.clients.values())
         return None, MISSING, obj, uncertain
@@ -696,11 +713,19 @@ class Replay:
             values[i] = child
         if iface == "wl_registry" and name == "bind" and children:
             child = values[children[0][0]]
-            if isinstance(values[0], int):
-                child.global_key = values[0]
+            key = values[0]
+            advertised = c.globals.get(key) if key is not MISSING else None
+            if key is MISSING:
+                self.opaque(c.name, "unresolved registry name for explicit bind", direction="client", sent=True)
+            elif c.partial_registry and (advertised is None or advertised[0] != child.iface):
+                # A numeric name does not establish which global (if any) it names.
+                self.opaque(c.name, f"no matching registry advertisement for explicit bind {key} ({child.iface})",
+                            category="trace", direction="client", sent=True)
+            else:
+                child.global_key = key
                 if child.iface == "wl_seat":
-                    child.seat = child.global_key
-            self.emit_bind(child, obj)
+                    child.seat = key
+                self.emit_bind(child, obj)
         else:
             effect = {"effect": EFFECT[iface, name]} if (iface, name) in EFFECT else {}
             fields = dict(direction="client", sent=True, name=name, seat=obj.seat, version=obj.version,
@@ -785,6 +810,23 @@ class Replay:
         else:
             self.opaque(c.name if c else None, "could not identify renamed event object")
 
+    def registry_cut(self, name, lines):
+        # A retained tail of this very connect, *before* the next intact
+        # operation header. No user request or bind has run on the new
+        # connection; the display, registry and internal callback are the
+        # only possible recipients. Never fill in the missing globals.
+        if self.first != self.op + 1 or self.first not in self.headers:
+            return False
+        # Only row 1 may be a fragment. Require a complete, uninterrupted
+        # run of globals up to the next header, not just one matching line.
+        if not lines:
+            return False
+        if not EVENT.fullmatch(lines[0].text) and not lines[0].text.startswith("  [ev "):
+            lines = lines[1:]
+        return bool(lines) and all(
+            (m := EVENT.fullmatch(line)) and m.groups()[:4] == (name, "wl_registry", "2", "global")
+            for _, line in lines)
+
     def operation(self, tokens, lines, last, suffix_missing):
         kind = tokens[0]
         skip = self.skipped.get(self.op)
@@ -803,14 +845,18 @@ class Replay:
         if (kind == "connect" and not skip and
                 not (last and self.result.get("connect_failed"))):
             name = tokens[1]
-            prefix_lost = self.op < self.first
-            c = Client(name, self.op, uncertain=self.op in self.disabled or self.trace_incomplete,
+            partial = self.registry_cut(name, lines)
+            prefix_lost = self.op < self.first and not partial
+            c = Client(name, self.op, partial_registry=partial,
+                       uncertain=self.op in self.disabled or self.trace_incomplete,
                        missing_history=prefix_lost or self.trace_incomplete,
                        incomplete_objects=self.trace_incomplete)
             self.clients[name] = c
             display = self.new_object(c, "wl_display", 1, 1, f"{name}_display")
             c.registry = self.new_object(c, "wl_registry", 1, 2, f"{name}_registry")
-            self.emit("connect", name, direction="harness", display=display.serial, registry=c.registry.serial)
+            evidence = dict(boundary="registry", capture_complete=False) if partial else {}
+            self.emit("connect", name, direction="harness", display=display.serial, registry=c.registry.serial,
+                      **evidence)
             if prefix_lost:
                 self.opaque(name, "stderr prefix lost; events from earlier ops not fully observed",
                             category="trace", boundary="prefix", capture_complete=False)
@@ -870,7 +916,7 @@ class Replay:
                 c.finish_sync(callback)
                 if kind == "roundtrip" and self.op in self.headers:
                     self.emit("sync", c.name, direction="harness", processing_confirmed=True,
-                              capture_complete=not c.missing_history)
+                              capture_complete=not (c.missing_history or c.partial_registry))
         if kind == "disconnect" and c is not None:
             self.emit("disconnect", c.name, direction="harness", explicit=True)
             del self.clients[c.name]
