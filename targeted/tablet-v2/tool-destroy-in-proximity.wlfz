@@ -1,0 +1,47 @@
+# wlfz v1
+# Unplug a tablet while its pen is in proximity with a pending frame.
+# Checks zwp_tablet_tool_v2.removed (proximity_out must precede removed, and
+# no events such as frame may follow removed).
+connect c0
+bind c0 seat wl_seat 9
+roundtrip c0
+bind c0 manager zwp_tablet_manager_v2 1
+req manager.get_tablet_seat new:tablets o:seat
+bind c0 compositor wl_compositor 6
+bind c0 wm xdg_wm_base 5
+roundtrip c0
+bind c0 shm wl_shm 1
+roundtrip c0
+req compositor.create_surface new:window
+req wm.get_xdg_surface new:base o:window
+req base.get_toplevel new:top
+req window.commit
+roundtrip c0
+req shm.create_pool new:pool h:shm:480000 i:480000
+req pool.create_buffer new:buffer i:0 i:400 i:300 i:1600 u:1
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req window.attach o:buffer i:0 i:0
+req window.commit
+roundtrip c0
+req base.ack_configure u:$ev!:base.configure.0
+req window.attach o:buffer i:0 i:0
+req window.commit
+roundtrip c0
+ctl "synth add tablet"
+wait 50
+roundtrip c0
+ctl "synth tablet pen in 100 100; synth tablet pen move 120 120; synth unplug tablet"
+wait 50
+roundtrip c0
+req top.destroy
+req base.destroy
+req window.destroy
+req buffer.destroy
+req pool.destroy
+req wm.destroy
+req tablets.destroy
+req manager.destroy
+req seat.release
+roundtrip c0
+disconnect c0

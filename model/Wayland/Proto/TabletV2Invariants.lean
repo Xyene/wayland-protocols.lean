@@ -84,6 +84,41 @@ theorem removedToolNeverObserved
   have self : (Phase.removed == Phase.removed) = true := rfl
   simp [observe, observeWithClause, tool, Resource.removed, removed, self, Except.map]
 
+theorem liveToolRemovedInProximity
+    (tool : resource w id = some (.tool t))
+    (live : (t.phase == .removed) = false)
+    (inProximity : t.focus.isSome = true) :
+    observe w id .removed = .error "tool removed without leaving proximity" := by
+  cases hf : t.focus <;>
+    simp [hf, observe, observeWithClause, tool, Resource.removed, live, observePresent,
+      observeIf, observationClause, Clause.test, Guard.ofBool, Except.map] at inProximity ⊢
+
+theorem removedToolRequiresProximityOut
+    (_ : Reachable s)
+    (tool : resource s.world id = some (.tool t))
+    (inProximity : t.focus.isSome = true) :
+    ∀ next, observe s.world id .removed ≠ .ok next := by
+  intro next h
+  by_cases removed : (t.phase == .removed) = true
+  · simp [observe, observeWithClause, tool, Resource.removed, removed, Except.map] at h
+  · have live : (t.phase == .removed) = false := Bool.eq_false_iff.mpr removed
+    rw [liveToolRemovedInProximity tool live inProximity] at h
+    cases h
+
+theorem removedToolRejectsSubsequentEvent
+    (_ : Reachable s)
+    (tool : resource s.world id = some (.tool t))
+    (removed : observe s.world id .removed = .ok next) :
+    observe next id event = .error "event on removed tablet resource" := by
+  by_cases already : (t.phase == .removed) = true
+  · simp [observe, observeWithClause, tool, Resource.removed, already, Except.map] at removed
+  · simp [observe, observeWithClause, tool, Resource.removed, already, observePresent,
+      observeIf, observationClause, Clause.test, Guard.ofBool] at removed
+    split at removed <;> simp [Except.map] at removed
+    subst next
+    exact removedToolNeverObserved (t := {t with phase := .removed, cursor := none})
+      (by simp [resource, update, World.withData]) rfl
+
 theorem proximityRecordsSerial
     (tool : resource w id = some (.tool t))
     (entered : observe w id (.proximityIn serial tablet surface) = .ok next) :
@@ -245,6 +280,9 @@ theorem sharedCursorOverlapReachable :
 #print axioms proximityRequiresLeave
 #print axioms axisFrameResetsSource
 #print axioms removedToolNeverObserved
+#print axioms liveToolRemovedInProximity
+#print axioms removedToolRequiresProximityOut
+#print axioms removedToolRejectsSubsequentEvent
 #print axioms proximityRecordsSerial
 #print axioms inactiveAndSerialDisjoint
 #print axioms axisFeedbackGuardsDisjoint

@@ -106,6 +106,14 @@ private def observeMessage (w : TabletWorld) (m : Message) : Except String (Tabl
     | some e => (observeWithClause w m.object e).map fun (next, id) => (next, [id])
     | none => .ok (w, [])
 
+private def refuteToolEvent (w : TabletWorld) (id : Id) (event : Observation) : Bool :=
+  match resource w id with
+  | some (.tool t) =>
+    t.phase == .removed || match event with
+    | .removed => t.focus.isSome
+    | _ => false
+  | _ => false
+
 def protocol : Protocol Data Op where
   initial := {}
   interfaces
@@ -113,6 +121,7 @@ def protocol : Protocol Data Op where
   decode
   observe w m := ((observeMessage w m).map Prod.fst).toOption.getD w
   observeClauses w m := ((observeMessage w m).map Prod.snd).toOption.getD []
+  refuteEvent s m := (decodeObservation m).any (refuteToolEvent s.world m.object)
   validateEvent s m :=
     match observeMessage s.world m with
     | .ok _ => none
@@ -135,5 +144,24 @@ private def describingGroup : TabletWorld :=
 #guard protocol.observeClauses describingGroup (dialAnnouncement 1) == []
 #guard protocol.observeClauses (protocol.observe describingGroup (dialAnnouncement 2))
   (dialAnnouncement 2) == []
+
+private def toolEvent (name : String) : Message :=
+  ⟨"event", 0, 9, toolIface, name, #[], none, some 1, .null, none⟩
+
+private def focusedToolState : TabletState :=
+  let init := Wayland.initial ({} : Data)
+  {init with world := add init.world 9 (.tool {seat := 1, phase := .ready, focus := some (8, 5)})}
+
+private def unfocusedToolState : TabletState :=
+  let init := Wayland.initial ({} : Data)
+  {init with world := add init.world 9 (.tool {seat := 1, phase := .ready, focus := none})}
+
+private def removedToolState : TabletState :=
+  let init := Wayland.initial ({} : Data)
+  {init with world := add init.world 9 (.tool {seat := 1, phase := .removed})}
+
+#guard protocol.refuteEvent focusedToolState (toolEvent "removed") == true
+#guard protocol.refuteEvent unfocusedToolState (toolEvent "removed") == false
+#guard protocol.refuteEvent removedToolState (toolEvent "frame") == true
 
 end Wayland.TabletV2
